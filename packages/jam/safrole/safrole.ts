@@ -28,7 +28,7 @@ import { Logger } from "@typeberry/logger";
 import { tryAsU32, u32AsLeBytes } from "@typeberry/numbers";
 import { type State, ValidatorData } from "@typeberry/state";
 import { type SafroleSealingKeys, SafroleSealingKeysData } from "@typeberry/state/safrole-data.js";
-import { asOpaqueType, OK, Result } from "@typeberry/utils";
+import { asOpaqueType, Compatibility, GpVersion, OK, Result } from "@typeberry/utils";
 import bandersnatchVrf from "./bandersnatch-vrf.js";
 import { BandernsatchWasm } from "./bandersnatch-wasm.js";
 import type { SafroleSealState } from "./safrole-seal.js";
@@ -215,7 +215,7 @@ export class Safrole {
         const isOffender = postOffenders.has(validator.ed25519) !== false;
 
         /**
-         * Bandersnatch, ed25519 and bls keys of validators that belongs to offenders are replaced with null keys
+         * Keys of validators that belongs to offenders are replaced with null keys (including metadata)
          *
          * https://graypaper.fluffylabs.dev/#/5f542d7/0ea2000ea200
          */
@@ -224,7 +224,7 @@ export class Safrole {
             bandersnatch: Bytes.zero(BANDERSNATCH_KEY_BYTES).asOpaque(),
             ed25519: Bytes.zero(ED25519_KEY_BYTES).asOpaque(),
             bls: Bytes.zero(BLS_KEY_BYTES).asOpaque(),
-            metadata: validator.metadata,
+            metadata: Bytes.zero(VALIDATOR_META_BYTES),
           });
         }
 
@@ -484,14 +484,31 @@ export class Safrole {
   }
 
   /**
+   * Number of tickets a single validator is allowed to submit.
+   *
+   * Constrained by `N = 2` (pre GP 0.8.0):
+   * https://graypaper.fluffylabs.dev/#/ab2cdbd/446900446900?v=0.7.2
+   *
+   * Constrained by `ceil(2E / |gamma_k'|)` (post GP 0.7.2).
+   * https://graypaper.fluffylabs.dev/#/b7044ad/0f70010f7f01?v=0.8.1
+   */
+  private getTicketsPerValidator(nextValidatorData: readonly ValidatorData[]) {
+    if (Compatibility.isGreaterOrEqual(GpVersion.V0_8_0)) {
+      return Math.ceil((2 * this.chainSpec.epochLength) / nextValidatorData.length);
+    }
+
+    return this.chainSpec.ticketsPerValidator;
+  }
+
+  /**
    * Verify if attempt values are correct
    *
    * https://graypaper.fluffylabs.dev/#/5f542d7/0f23000f2400
    */
-  private areTicketAttemptsValid(tickets: readonly SignedTicket[]) {
+  private areTicketAttemptsValid(tickets: readonly SignedTicket[], ticketsPerValidator: number) {
     const ticketsLength = tickets.length;
     for (let i = 0; i < ticketsLength; i++) {
-      if (tickets[i].attempt >= this.chainSpec.ticketsPerValidator) {
+      if (tickets[i].attempt >= ticketsPerValidator) {
         return false;
       }
     }
@@ -556,10 +573,6 @@ export class Safrole {
       );
     }
 
-    if (!this.areTicketAttemptsValid(input.extrinsic)) {
-      return Result.error(SafroleErrorCode.BadTicketAttempt, () => "Safrole: bad ticket attempt value in extrinsic");
-    }
-
     const validatorKeysResult = await this.getValidatorKeys(input.slot, input.punishSet);
 
     if (validatorKeysResult.isError) {
@@ -567,12 +580,17 @@ export class Safrole {
     }
 
     const { nextValidatorData, currentValidatorData, previousValidatorData, epochRoot } = validatorKeysResult.ok;
+
+    if (!this.areTicketAttemptsValid(input.extrinsic, this.getTicketsPerValidator(nextValidatorData))) {
+      return Result.error(SafroleErrorCode.BadTicketAttempt, () => "Safrole: bad ticket attempt value in extrinsic");
+    }
+
     const entropy = this.getEntropy(input.slot, input.entropy);
     const sealingKeySeries = this.getSlotKeySequence(input.slot, currentValidatorData, entropy[2]);
     const newTicketsAccumulatorResult = await this.getNewTicketAccumulator(
       input.slot,
       input.extrinsic,
-      this.state.nextValidatorData,
+      nextValidatorData,
       epochRoot,
       entropy[2],
     );

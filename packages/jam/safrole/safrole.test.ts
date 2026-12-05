@@ -154,7 +154,7 @@ describe("Safrole", () => {
   });
 
   it("should return bad ticket attempt because of incorrect ticket attempt", async () => {
-    const state = { timeslot: 1 } as SafroleState;
+    const state = { timeslot: 1, nextValidatorData: validators } as SafroleState;
     const punishSet = SortedSet.fromArray<Ed25519Key>(hashComparator);
     const safrole = new Safrole(tinyChainSpec, blake2b, state, bwasm);
     const timeslot = tryAsTimeSlot(2);

@@ -53,6 +53,12 @@ jobs:
             output: javajam-071.txt
             artifact_name: javajam-071-results
             submodule: javajam_071
+          - display_name: jam-conformance-test-vectors-0.8.0
+            gp_version: 0.8.0
+            script: jam-conformance-test-vectors-080.ts
+            output: jam-conformance-test-vectors-080.txt
+            artifact_name: jam-conformance-test-vectors-080-results
+            submodule: jam-conformance-test-vectors_080
           # Vectors committed in-repo under `test-vectors-local/` (no external submodule).
           - display_name: local-0.7.2
             gp_version: 0.7.2

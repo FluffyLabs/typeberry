@@ -3,6 +3,8 @@ import { env } from "./env.js";
 export enum GpVersion {
   V0_7_1 = "0.7.1",
   V0_7_2 = "0.7.2",
+  V0_8_0 = "0.8.0",
+  V0_8_1 = "0.8.1",
 }
 
 export enum TestSuite {
@@ -10,7 +12,7 @@ export enum TestSuite {
 }
 
 // NOTE: Also acts as a supported versions
-const ALL_VERSIONS_IN_ORDER = [GpVersion.V0_7_1, GpVersion.V0_7_2];
+const ALL_VERSIONS_IN_ORDER = [GpVersion.V0_7_1, GpVersion.V0_7_2, GpVersion.V0_8_0, GpVersion.V0_8_1];
 
 export const DEFAULT_SUITE = TestSuite.W3F_DAVXY;
 export const DEFAULT_VERSION = GpVersion.V0_7_2;
