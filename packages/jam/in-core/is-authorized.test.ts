@@ -41,10 +41,12 @@ function buildPackage(authCodeHash: CodeHash, authToken: BytesBlob, authConfigur
     authConfiguration,
     context: RefineContext.create({
       anchor: Bytes.zero(HASH_SIZE).asOpaque(),
+      anchorSlot: tryAsTimeSlot(0),
       stateRoot: Bytes.zero(HASH_SIZE).asOpaque(),
       beefyRoot: Bytes.zero(HASH_SIZE).asOpaque(),
       lookupAnchor: Bytes.zero(HASH_SIZE).asOpaque(),
       lookupAnchorSlot: tryAsTimeSlot(16),
+      lookupAnchorStateRoot: Bytes.zero(HASH_SIZE).asOpaque(),
       prerequisites: [],
     }),
     items: FixedSizeArray.new(items, tryAsWorkItemsCount(1)),

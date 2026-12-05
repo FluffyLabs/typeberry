@@ -377,9 +377,11 @@ const createWorkReport = (
     authorizerHash: Bytes.zero(HASH_SIZE).asOpaque(),
     context: RefineContext.create({
       anchor: Bytes.zero(HASH_SIZE).asOpaque(),
+      anchorSlot: tryAsTimeSlot(0),
       beefyRoot: Bytes.zero(HASH_SIZE).asOpaque(),
       lookupAnchor: Bytes.zero(HASH_SIZE).asOpaque(),
       lookupAnchorSlot: tryAsTimeSlot(0),
+      lookupAnchorStateRoot: Bytes.zero(HASH_SIZE).asOpaque(),
       prerequisites,
       stateRoot: Bytes.zero(HASH_SIZE).asOpaque(),
     }),
@@ -406,6 +408,7 @@ const createWorkReport = (
     segmentRootLookup: [],
     workPackageSpec: WorkPackageSpec.create({
       erasureRoot: Bytes.zero(HASH_SIZE).asOpaque(),
+      erasureShards: tryAsU16(0),
       exportsCount: tryAsU16(0),
       exportsRoot: Bytes.zero(HASH_SIZE).asOpaque(),
       hash: workPackageHash,

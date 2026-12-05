@@ -13,6 +13,7 @@
     "@typeberry/bytes": "*",
     "@typeberry/collections": "*",
     "@typeberry/crypto": "*",
+    "@typeberry/hash": "*",
     "@typeberry/json-parser": "*",
     "@typeberry/numbers": "*",
     "@typeberry/utils": "*"

@@ -3,7 +3,7 @@ import { asKnownSize, type KnownSizeArray } from "@typeberry/collections";
 import type { ChainSpec } from "@typeberry/config";
 import type { Blake2bHash, OpaqueHash } from "@typeberry/hash";
 import { tryAsU16, tryAsU32, tryAsU64, type U16, type U32, type U64 } from "@typeberry/numbers";
-import { asOpaqueType, check, type Opaque } from "@typeberry/utils";
+import { asOpaqueType, Compatibility, check, GpVersion, type Opaque } from "@typeberry/utils";
 import { codecKnownSizeArray, codecWithContext } from "./codec-utils.js";
 
 /**
@@ -60,8 +60,24 @@ export function tryAsPerValidator<T>(array: T[], spec: ChainSpec): PerValidator<
   `;
   return asKnownSize(array);
 }
+
+/**
+ * Codec for a sequence of per-validator items.
+ *
+ * Since GP 0.8.0 the validator sequences are bounded (length-prefixed),
+ * before that they were fixed-length.
+ *
+ * TODO [MaSi]: `PerValidator` still assumes `validatorsCount` entries.
+ */
 export const codecPerValidator = <T, V>(val: Descriptor<T, V>): Descriptor<PerValidator<T>, SequenceView<T, V>> =>
   codecWithContext((context) => {
+    if (Compatibility.isGreaterOrEqual(GpVersion.V0_8_0)) {
+      return codecKnownSizeArray(val, {
+        minLength: 0,
+        maxLength: context.validatorsCount,
+        typicalLength: context.validatorsCount,
+      });
+    }
     return codecKnownSizeArray(val, {
       fixedLength: context.validatorsCount,
     });
