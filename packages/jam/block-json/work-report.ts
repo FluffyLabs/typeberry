@@ -6,24 +6,31 @@ import type { WorkResult } from "@typeberry/block/work-result.js";
 import { BytesBlob } from "@typeberry/bytes";
 import { FixedSizeArray } from "@typeberry/collections";
 import { json } from "@typeberry/json-parser";
+import { tryAsU16, type U16 } from "@typeberry/numbers";
 import { fromJson } from "./common.js";
 import type { JsonObject } from "./json-format.js";
 import { refineContextFromJson } from "./refine-context.js";
 import { workResultFromJson } from "./work-result.js";
 
-const workPackageSpecFromJson = json.object<JsonObject<WorkPackageSpec>, WorkPackageSpec>(
+type JsonWorkPackageSpec = Omit<JsonObject<WorkPackageSpec>, "erasure_shards"> & {
+  erasure_shards?: U16;
+};
+
+const workPackageSpecFromJson = json.object<JsonWorkPackageSpec, WorkPackageSpec>(
   {
     hash: fromJson.bytes32(),
     length: "number",
     erasure_root: fromJson.bytes32(),
+    erasure_shards: json.optional("number"),
     exports_root: fromJson.bytes32(),
     exports_count: "number",
   },
-  ({ hash, length, erasure_root, exports_root, exports_count }) =>
+  ({ hash, length, erasure_root, erasure_shards, exports_root, exports_count }) =>
     WorkPackageSpec.create({
       hash,
       length,
       erasureRoot: erasure_root,
+      erasureShards: erasure_shards ?? tryAsU16(0),
       exportsRoot: exports_root,
       exportsCount: exports_count,
     }),
