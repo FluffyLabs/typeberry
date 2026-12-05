@@ -154,7 +154,25 @@ describe("Safrole", () => {
   });
 
   it("should return bad ticket attempt because of incorrect ticket attempt", async () => {
-    const state = { timeslot: 1 } as SafroleState;
+    const state: SafroleState = {
+      timeslot: tryAsTimeSlot(1),
+      entropy: FixedSizeArray.new(
+        [
+          Bytes.zero(HASH_SIZE).asOpaque(),
+          Bytes.zero(HASH_SIZE).asOpaque(),
+          Bytes.zero(HASH_SIZE).asOpaque(),
+          Bytes.zero(HASH_SIZE).asOpaque(),
+        ],
+        4,
+      ),
+      previousValidatorData: validators,
+      currentValidatorData: validators,
+      designatedValidatorData: validators,
+      nextValidatorData: validators,
+      ticketsAccumulator: asKnownSize([]),
+      sealingKeySeries: fakeSealingKeys,
+      epochRoot: Bytes.zero(BANDERSNATCH_RING_ROOT_BYTES).asOpaque(),
+    };
     const punishSet = SortedSet.fromArray<Ed25519Key>(hashComparator);
     const safrole = new Safrole(tinyChainSpec, blake2b, state, bwasm);
     const timeslot = tryAsTimeSlot(2);
