@@ -80,10 +80,12 @@ export function newWorkReport({
   const report = Decoder.decodeObject(WorkReport.Codec, source, tinyChainSpec);
   const context = RefineContext.create({
     anchor: anchorBlock !== undefined ? anchorBlock.asOpaque() : report.context.anchor,
+    anchorSlot: report.context.anchorSlot,
     stateRoot: stateRoot !== undefined ? stateRoot.asOpaque() : report.context.stateRoot,
     beefyRoot: beefyRoot !== undefined ? beefyRoot.asOpaque() : report.context.beefyRoot,
     lookupAnchor: lookupAnchor !== undefined ? lookupAnchor.asOpaque() : report.context.lookupAnchor,
     lookupAnchorSlot: lookupAnchorSlot ?? report.context.lookupAnchorSlot,
+    lookupAnchorStateRoot: report.context.lookupAnchorStateRoot,
     prerequisites: prerequisites !== undefined ? prerequisites.map((x) => x.asOpaque()) : report.context.prerequisites,
   });
   return WorkReport.create({

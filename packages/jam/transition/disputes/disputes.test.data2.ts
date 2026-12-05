@@ -176,15 +176,18 @@ export function workReport(packageHash: WorkPackageHash, coreIndex: number) {
     hash: packageHash,
     length: tryAsU32(0),
     erasureRoot: Bytes.zero(HASH_SIZE).asOpaque(),
+    erasureShards: tryAsU16(0),
     exportsRoot: Bytes.zero(HASH_SIZE).asOpaque(),
     exportsCount: tryAsU16(0),
   });
   const context = RefineContext.create({
     anchor: Bytes.zero(HASH_SIZE).asOpaque(),
+    anchorSlot: tryAsTimeSlot(0),
     stateRoot: Bytes.zero(HASH_SIZE).asOpaque(),
     beefyRoot: Bytes.zero(HASH_SIZE).asOpaque(),
     lookupAnchor: Bytes.zero(HASH_SIZE).asOpaque(),
     lookupAnchorSlot: tryAsTimeSlot(0),
+    lookupAnchorStateRoot: Bytes.zero(HASH_SIZE).asOpaque(),
     prerequisites: [],
   });
   return WorkReport.create({

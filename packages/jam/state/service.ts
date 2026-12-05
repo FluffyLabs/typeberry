@@ -9,7 +9,7 @@ import {
 } from "@typeberry/block";
 import type { PreimageHash } from "@typeberry/block/preimage.js";
 import type { BytesBlob } from "@typeberry/bytes";
-import { type CodecRecord, codec, type DescribedBy, Descriptor, type SizeHint } from "@typeberry/codec";
+import { type CodecRecord, codec, type DescribedBy, Descriptor } from "@typeberry/codec";
 import { asKnownSize, type KnownSizeArray } from "@typeberry/collections";
 import { HASH_SIZE } from "@typeberry/hash";
 import { tryAsU64, type U32, type U64 } from "@typeberry/numbers";
@@ -33,21 +33,6 @@ export const ELECTIVE_ITEM_BALANCE = 10n;
  * https://graypaper.fluffylabs.dev/#/7e6ff6a/445400445400?v=0.6.7
  */
 export const ELECTIVE_BYTE_BALANCE = 1n;
-
-const zeroSizeHint: SizeHint = {
-  bytes: 0,
-  isExact: true,
-};
-
-/** 0-byte read, return given default value */
-export const ignoreValueWithDefault = <T>(defaultValue: T) =>
-  Descriptor.new<T>(
-    "ignoreValue",
-    zeroSizeHint,
-    (_e, _v) => {},
-    (_d) => defaultValue,
-    (_s) => {},
-  );
 
 /** Encode and decode object with leading version number. */
 export const codecWithVersion = <T, V>(val: Descriptor<T, V>): Descriptor<T, V> =>
