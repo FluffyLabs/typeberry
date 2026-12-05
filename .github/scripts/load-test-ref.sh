@@ -1,4 +1,4 @@
 #!/bin/sh
-REF=ed6db7e90f39c339dfa1a0ee6c618c9639efae76
+REF=a7d2f81a3e4e755ddf9a3b59598d98ce9f08ac22
 
 echo "TEST_VECTORS_REF=$REF" >> "$GITHUB_ENV"
