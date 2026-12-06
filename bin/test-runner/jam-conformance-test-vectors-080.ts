@@ -27,17 +27,6 @@ main(runners, "test-vectors/jam-conformance-test-vectors_080", {
     "stf/disputes/full/progress_with_bad_votes_count-1.json",
     "stf/disputes/full/progress_with_verdicts_from_resized_previous_set-1.json",
     "stf/disputes/full/progress_with_verdicts_from_resized_previous_set-2.json",
-
-    // variable-size validator sets
-    "stf/safrole/full/enact-epoch-change-with-set-resize-1.json",
-    "stf/safrole/full/enact-epoch-change-with-set-resize-2.json",
-    "stf/safrole/full/enact-epoch-change-with-set-resize-3.json",
-    "stf/safrole/full/enact-epoch-change-with-set-resize-4.json",
-
-    "stf/statistics/tiny/stats_epoch_change_with_set_resize-1.json",
-    "stf/statistics/tiny/stats_with_epoch_change-1.json",
-    "stf/statistics/full/stats_epoch_change_with_set_resize-1.json",
-    "stf/statistics/full/stats_with_epoch_change-1.json",
   ],
 })
   .then((r) => logger.log`${r}`)
