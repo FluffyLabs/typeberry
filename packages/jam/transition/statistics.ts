@@ -1,5 +1,6 @@
 import {
   type Extrinsic,
+  type PerValidator,
   type ServiceGas,
   type ServiceId,
   type TimeSlot,
@@ -8,6 +9,7 @@ import {
   tryAsServiceGas,
   type ValidatorIndex,
 } from "@typeberry/block";
+import type { AssurancesExtrinsic } from "@typeberry/block/assurances.js";
 import type { Preimage, PreimagesExtrinsic } from "@typeberry/block/preimage.js";
 import type { WorkReport } from "@typeberry/block/work-report.js";
 import type { WorkResult } from "@typeberry/block/work-result.js";
@@ -15,7 +17,7 @@ import { type ChainSpec, EC_SEGMENT_SIZE } from "@typeberry/config";
 import type { Ed25519Key } from "@typeberry/crypto";
 import { tryAsU16, tryAsU32, type U32 } from "@typeberry/numbers";
 import { ServiceStatistics, type State, StatisticsData, ValidatorStatistics } from "@typeberry/state";
-import { check } from "@typeberry/utils";
+import { Compatibility, check, GpVersion } from "@typeberry/utils";
 
 export type Input = {
   slot: TimeSlot;
@@ -78,9 +80,16 @@ export class Statistics {
       return this.state.statistics;
     }
 
-    /** e !== e' */
+    /**
+     * e !== e'
+     *
+     * NOTE: since GP 0.8.0 the size of the accumulator is given by the posterior validator set.
+     */
+    const validatorsCount = Compatibility.isGreaterOrEqual(GpVersion.V0_8_0)
+      ? this.state.currentValidatorData.length
+      : this.chainSpec.validatorsCount;
     const emptyValidators = tryAsPerValidator(
-      Array.from({ length: this.chainSpec.validatorsCount }, () => {
+      Array.from({ length: validatorsCount }, () => {
         return ValidatorStatistics.empty();
       }),
       this.chainSpec,
@@ -91,6 +100,13 @@ export class Statistics {
       current: emptyValidators,
       previous: this.state.statistics.current,
     });
+  }
+
+  private updateAssurances(validators: PerValidator<ValidatorStatistics>, assurances: AssurancesExtrinsic) {
+    for (const { validatorIndex } of assurances) {
+      const newAssurancesCount = validators[validatorIndex].assurances + 1;
+      validators[validatorIndex].assurances = tryAsU32(newAssurancesCount);
+    }
   }
 
   /** https://graypaper.fluffylabs.dev/#/68eaa1f/195601195601?v=0.6.4 */
@@ -199,6 +215,15 @@ export class Statistics {
   transition(input: Input): StatisticsStateUpdate {
     const { slot, authorIndex, extrinsic, incomingReports, availableReports } = input;
 
+    /**
+     * Since GP 0.8.0 assurances are counted before the epoch change,
+     * because the assurers are validators of the prior set.
+     */
+    const countAssurancesBeforeEpochChange = Compatibility.isGreaterOrEqual(GpVersion.V0_8_0);
+    if (countAssurancesBeforeEpochChange) {
+      this.updateAssurances(this.state.statistics.current, extrinsic.assurances);
+    }
+
     /** get statistics for the current epoch */
     const statistics = this.getStatistics(slot);
     const { current, cores, services } = statistics;
@@ -244,9 +269,8 @@ export class Statistics {
       current[index].guarantees = tryAsU32(newGuaranteesCount);
     }
 
-    for (const { validatorIndex } of extrinsic.assurances) {
-      const newAssurancesCount = current[validatorIndex].assurances + 1;
-      current[validatorIndex].assurances = tryAsU32(newAssurancesCount);
+    if (!countAssurancesBeforeEpochChange) {
+      this.updateAssurances(current, extrinsic.assurances);
     }
 
     /** Update core statistics */
