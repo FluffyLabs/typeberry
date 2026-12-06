@@ -235,7 +235,7 @@ export class Safrole {
     const { nextValidatorData, currentValidatorData } = this.state;
     const epochRootResult = await bandersnatchVrf.getRingCommitment(
       await this.bandersnatch,
-      newNextValidators.map((x) => x.bandersnatch),
+      this.getRingKeys(newNextValidators),
     );
 
     if (epochRootResult.isOk) {
@@ -380,7 +380,6 @@ export class Safrole {
   private async getNewTicketAccumulator(
     timeslot: TimeSlot,
     extrinsic: readonly SignedTicket[],
-    validators: readonly ValidatorData[],
     epochRoot: BandersnatchRingRoot,
     entropy: EntropyHash,
   ): Promise<Result<Ticket[], SafroleErrorCode>> {
@@ -395,7 +394,8 @@ export class Safrole {
         ? { isValid: true, tickets: [] }
         : await bandersnatchVrf.verifyTickets(
             await this.bandersnatch,
-            validators.length,
+            // NOTE: ring size is given by the chain spec, the validator set may be smaller.
+            this.chainSpec.validatorsCount,
             epochRoot,
             extrinsic,
             entropy,
@@ -481,6 +481,20 @@ export class Safrole {
     }
 
     return extrinsic.length === 0;
+  }
+
+  /**
+   * Bandersnatch keys of the ring.
+   *
+   * The ring size is given by the chain spec, so in case the validator set is smaller
+   * the remaining keys are filled with null keys, which are replaced with the padding point.
+   */
+  private getRingKeys(validators: readonly ValidatorData[]) {
+    const keys = validators.map((x) => x.bandersnatch);
+    while (keys.length < this.chainSpec.validatorsCount) {
+      keys.push(Bytes.zero(BANDERSNATCH_KEY_BYTES).asOpaque());
+    }
+    return keys;
   }
 
   /**
@@ -590,7 +604,6 @@ export class Safrole {
     const newTicketsAccumulatorResult = await this.getNewTicketAccumulator(
       input.slot,
       input.extrinsic,
-      nextValidatorData,
       epochRoot,
       entropy[2],
     );
