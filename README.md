@@ -19,6 +19,8 @@ Gray Paper compliance can be controlled via `GP_VERSION` environment variable.
 
 - [x] 0.7.1
 - [x] 0.7.2
+- [ ] 0.8.0
+- [ ] 0.8.1
 
 JAM Prize requirements
 
