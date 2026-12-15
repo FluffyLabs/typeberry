@@ -1,33 +1,16 @@
 import * as ed from "@noble/ed25519";
 import { Bytes, BytesBlob } from "@typeberry/bytes";
 import { ed25519 } from "@typeberry/native";
-import { check, type Opaque, safeAllocUint8Array } from "@typeberry/utils";
+import { check, safeAllocUint8Array } from "@typeberry/utils";
+import {
+  ED25519_KEY_BYTES,
+  ED25519_PRIV_KEY_BYTES,
+  ED25519_SIGNATURE_BYTES,
+  type Ed25519Key,
+  type Ed25519Signature,
+} from "./browser.js";
 
-/** ED25519 private key size. */
-export const ED25519_PRIV_KEY_BYTES = 32;
-type ED25519_PRIV_KEY_BYTES = typeof ED25519_PRIV_KEY_BYTES;
-
-/** ED25519 public key size. */
-export const ED25519_KEY_BYTES = 32;
-export type ED25519_KEY_BYTES = typeof ED25519_KEY_BYTES;
-
-/** ED25519 signature size. */
-export const ED25519_SIGNATURE_BYTES = 64;
-export type ED25519_SIGNATURE_BYTES = typeof ED25519_SIGNATURE_BYTES;
-
-/**
- * Potentially valid Ed25519 public key.
- *
- * https://graypaper.fluffylabs.dev/#/579bd12/081300081a00
- */
-export type Ed25519Key = Opaque<Bytes<ED25519_KEY_BYTES>, "Ed25519Key">;
-
-/**
- * Potentially valid Ed25519 signature.
- *
- * https://graypaper.fluffylabs.dev/#/579bd12/081300081a00
- */
-export type Ed25519Signature = Opaque<Bytes<ED25519_SIGNATURE_BYTES>, "Ed25519Signature">;
+export { ED25519_KEY_BYTES, ED25519_PRIV_KEY_BYTES, ED25519_SIGNATURE_BYTES, type Ed25519Key, type Ed25519Signature };
 
 /**
  * Ed25519 pub+priv key pair.

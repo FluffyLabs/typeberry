@@ -28,6 +28,8 @@ export class ThreadPort implements Port {
   public readonly threadId = threadId;
   private readonly events = new EventEmitter();
   private readonly pendingMessages = new Map<string, Message[]>();
+  private readonly closeCallbacks = new Set<(e: Error) => void>();
+  private isClosed = false;
 
   static new(spec: ChainSpec, port: MessagePort) {
     return new ThreadPort(spec, port);
@@ -37,6 +39,12 @@ export class ThreadPort implements Port {
     private readonly spec: ChainSpec,
     private readonly port: MessagePort,
   ) {
+    this.port.on("error", (err) => {
+      this.handleClose(err instanceof Error ? err : new Error(String(err)));
+    });
+    this.port.on("close", () => {
+      this.handleClose(new Error("closing channel"));
+    });
     this.port.on("message", (input: unknown) => {
       if (!isMessage(input)) {
         logger.error`Received a malformed data from another thread: ${input}`;
@@ -61,8 +69,10 @@ export class ThreadPort implements Port {
   }
 
   close(): void {
+    this.handleClose(new Error("closing channel"));
     this.port.close();
     this.pendingMessages.clear();
+    this.events.removeAllListeners();
   }
 
   private createListener<T>(codec: Codec<T>, callback: (msg: Envelope<T>) => void) {
@@ -84,7 +94,23 @@ export class ThreadPort implements Port {
   }
 
   onClose(callback: (e: Error) => void): void {
-    this.port.on("error", callback);
+    if (this.isClosed) {
+      callback(new Error("closing channel"));
+      return;
+    }
+    this.closeCallbacks.add(callback);
+  }
+
+  private handleClose(err: Error): void {
+    if (this.isClosed) {
+      return;
+    }
+    this.isClosed = true;
+    const callbacks = Array.from(this.closeCallbacks);
+    this.closeCallbacks.clear();
+    for (const callback of callbacks) {
+      callback(err);
+    }
   }
 
   on<T>(event: string, codec: Codec<T>, callback: (msg: Envelope<T>) => void): () => void {

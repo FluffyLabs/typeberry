@@ -5,15 +5,17 @@
   "main": "index.ts",
   "dependencies": {
     "@typeberry/block": "*",
+    "@typeberry/bytes": "*",
     "@typeberry/comms-authorship-network": "*",
     "@typeberry/hash": "*",
     "@typeberry/jam-network": "*",
     "@typeberry/listener": "*",
+    "@typeberry/logger": "*",
     "@typeberry/workers-api": "*"
   },
   "devDependencies": {
-    "@typeberry/bytes": "*",
-    "@typeberry/config": "*"
+    "@typeberry/config": "*",
+    "@typeberry/workers-api-node": "*"
   },
   "scripts": {
     "test": "tsx --test $(find . -type f -name '*.test.ts' | tr '\\n' ' ')"

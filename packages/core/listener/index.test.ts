@@ -58,4 +58,30 @@ describe("Listener", () => {
     await new Promise((resolve) => globalThis.setTimeout(resolve, 0));
     assert.strictEqual(received, 1);
   });
+
+  it("removes only one registration per off() call", () => {
+    const event = new Listener<number>();
+    const values: number[] = [];
+    const fn = (value: number) => values.push(value);
+
+    event.on(fn).on(fn).off(fn);
+    event.emit(1);
+    event.off(fn);
+    event.emit(2);
+
+    assert.deepStrictEqual(values, [1]);
+  });
+
+  it("clears subscriptions even when a onceDone listener throws", () => {
+    const event = new Listener<number>();
+    const values: number[] = [];
+    event.on((value) => values.push(value));
+    event.onceDone(() => {
+      throw new Error("done failed");
+    });
+
+    assert.throws(() => event.markDone(), /done failed/);
+    event.emit(1);
+    assert.deepStrictEqual(values, []);
+  });
 });

@@ -49,6 +49,7 @@ export interface Port {
 type PortState = {
   events: EventEmitter;
   pendingMessages: Map<string, Envelope<unknown>[]>;
+  isClosed: boolean;
 };
 
 /**
@@ -73,6 +74,10 @@ export class DirectPort implements Port {
   ) {}
 
   onClose(callback: (e: Error) => void): void {
+    if (this.inbound.isClosed) {
+      callback(new Error("closing channel"));
+      return;
+    }
     this.inbound.events.on("error", callback);
   }
 
@@ -113,6 +118,9 @@ export class DirectPort implements Port {
   }
 
   postMessage<T>(event: string, _codec: Codec<T>, msg: Envelope<T>): void {
+    if (this.outbound.isClosed) {
+      return;
+    }
     if (this.outbound.events.listenerCount(event) === 0) {
       this.queuePending(event, msg);
       return;
@@ -143,6 +151,10 @@ export class DirectPort implements Port {
   }
 
   private closeState(state: PortState) {
+    if (state.isClosed) {
+      return;
+    }
+    state.isClosed = true;
     state.events.emit("error", new Error("closing channel"));
     state.events.removeAllListeners();
     state.pendingMessages.clear();
@@ -153,5 +165,6 @@ function createPortState(): PortState {
   return {
     events: new EventEmitter(),
     pendingMessages: new Map<string, Envelope<unknown>[]>(),
+    isClosed: false,
   };
 }

@@ -67,4 +67,24 @@ describe("ThreadPort", () => {
       data: tryAsU32(42),
     });
   });
+
+  it("notifies both ends via onClose when a ThreadPort closes", async () => {
+    const tx = ThreadPort.new(spec, channel.port1);
+    const rx = ThreadPort.new(spec, channel.port2);
+
+    let localError: Error | null = null;
+    tx.onClose((e) => {
+      localError = e;
+    });
+
+    const remoteClosed = new Promise<Error>((resolve) => {
+      rx.onClose(resolve);
+    });
+
+    tx.close();
+
+    assert.match((localError as Error | null)?.message ?? "", /closing channel/);
+    const remoteError = await remoteClosed;
+    assert.match(remoteError.message, /closing channel/);
+  });
 });

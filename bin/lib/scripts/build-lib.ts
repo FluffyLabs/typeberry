@@ -173,50 +173,74 @@ function extractPackageName(importPath: string): string {
   return match !== null ? match[1] : importPath;
 }
 
+function rewriteImportPath(importPath: string, packageMap: Record<string, string>): string | null {
+  // Skip relative imports
+  if (importPath.startsWith(".")) {
+    return null;
+  }
+
+  // Extract the package name from the import path
+  const packageName = extractPackageName(importPath);
+
+  // Only rewrite if this package is in our workspace
+  if (packageMap[packageName] !== undefined && packageMap[packageName] !== "") {
+    // Prepend # to the import path
+    return `#${importPath}`;
+  }
+
+  // External package - leave unchanged
+  return null;
+}
+
 /**
  * Rewrite imports in a JavaScript or TypeScript declaration file
  *
- * Searches for all import/export statements and checks if they reference
- * packages in the package map. If so, rewrites them to use # prefix
- * which is resolved via package.json "imports" field.
+ * Searches for all import/export statements and inline `import("...")` type/dynamic
+ * references and checks if they reference packages in the package map. If so,
+ * rewrites them to use # prefix which is resolved via package.json "imports" field.
  *
- * Handles both import and export statements:
+ * Handles:
  * - `import { X } from "@typeberry/bytes"` → `import { X } from "#@typeberry/bytes"`
  * - `export * from "@typeberry/codec"` → `export * from "#@typeberry/codec"`
+ * - `import("@typeberry/workers-api/types.js").LousyProtocol` → `import("#@typeberry/workers-api/types.js").LousyProtocol`
  *
  * External packages not in the package map are left unchanged.
  *
  * @param filePath - Absolute path to the file to process
  * @param packageMap - Map of package names to their workspace paths
  */
-function rewriteImports(filePath: string, packageMap: Record<string, string>): void {
-  let content = fs.readFileSync(filePath, "utf-8");
+export function rewriteImportsContent(
+  input: string,
+  packageMap: Record<string, string>,
+): { content: string; modified: boolean } {
+  let content = input;
   let modified = false;
 
-  // Match: import ... from "...";
-  // Match: export ... from "...";
-  const importRegex = /((?:import|export)\s+(?:[\s\S]*?)\s+from\s+["'])([^"']+)(["'])/g;
-
-  content = content.replace(importRegex, (match, prefix, importPath, suffix) => {
-    // Skip relative imports
-    if (typeof importPath === "string" && importPath.startsWith(".")) {
-      return match;
-    }
-
-    // Extract the package name from the import path
-    const packageName = extractPackageName(importPath);
-
-    // Only rewrite if this package is in our workspace
-    if (packageMap[packageName] !== undefined && packageMap[packageName] !== "") {
+  const replaceSpecifiers = (regex: RegExp) => {
+    content = content.replace(regex, (match, prefix, importPath, suffix) => {
+      if (typeof importPath !== "string") {
+        return match;
+      }
+      const rewritten = rewriteImportPath(importPath, packageMap);
+      if (rewritten === null) {
+        return match;
+      }
       modified = true;
-      // Prepend # to the import path
-      const newImportPath = `#${importPath}`;
-      return `${prefix}${newImportPath}${suffix}`;
-    }
+      return `${prefix}${rewritten}${suffix}`;
+    });
+  };
 
-    // External package - leave unchanged
-    return match;
-  });
+  // Match: import ... from "..."; and export ... from "...";
+  replaceSpecifiers(/((?:import|export)\s+(?:[\s\S]*?)\s+from\s+["'])([^"']+)(["'])/g);
+  // Match: import("...") in TypeScript type queries and dynamic imports
+  replaceSpecifiers(/(\bimport\s*\(\s*["'])([^"']+)(["']\s*\))/g);
+
+  return { content, modified };
+}
+
+function rewriteImports(filePath: string, packageMap: Record<string, string>): void {
+  const input = fs.readFileSync(filePath, "utf-8");
+  const { content, modified } = rewriteImportsContent(input, packageMap);
 
   if (modified) {
     fs.writeFileSync(filePath, content);
@@ -432,27 +456,33 @@ function copyDistributionFiles(): void {
 // 3. Create a distribution package.json with "imports" field for resolution
 // 4. Copy README.md and .npmignore for npm publishing
 
-console.log("Building package map from workspace configuration...");
-const packageMap = buildPackageMap();
-console.log(`Found ${Object.keys(packageMap).length} packages in workspace`);
+function main(): void {
+  console.log("Building package map from workspace configuration...");
+  const packageMap = buildPackageMap();
+  console.log(`Found ${Object.keys(packageMap).length} packages in workspace`);
 
-console.log("\nRewriting workspace imports to internal imports...");
-console.log(`Processing: ${DIST_DIR}`);
+  console.log("\nRewriting workspace imports to internal imports...");
+  console.log(`Processing: ${DIST_DIR}`);
 
-if (!fs.existsSync(DIST_DIR)) {
-  // biome-ignore lint/suspicious/noConsole: Build script requires console output
-  console.error(`Error: Directory not found: ${DIST_DIR}`);
-  // biome-ignore lint/suspicious/noConsole: Build script requires console output
-  console.error("Please run TypeScript compilation (tsc) first.");
-  process.exit(1);
+  if (!fs.existsSync(DIST_DIR)) {
+    // biome-ignore lint/suspicious/noConsole: Build script requires console output
+    console.error(`Error: Directory not found: ${DIST_DIR}`);
+    // biome-ignore lint/suspicious/noConsole: Build script requires console output
+    console.error("Please run TypeScript compilation (tsc) first.");
+    process.exit(1);
+  }
+
+  processDirectory(DIST_DIR, packageMap);
+
+  console.log("\nCreating distribution package.json with imports field...");
+  createDistPackageJson(packageMap);
+
+  console.log("\nCopying distribution files...");
+  copyDistributionFiles();
+
+  console.log("\n✓ Build complete!");
 }
 
-processDirectory(DIST_DIR, packageMap);
-
-console.log("\nCreating distribution package.json with imports field...");
-createDistPackageJson(packageMap);
-
-console.log("\nCopying distribution files...");
-copyDistributionFiles();
-
-console.log("\n✓ Build complete!");
+if (process.argv[1] !== undefined && path.resolve(process.argv[1]) === __filename) {
+  main();
+}

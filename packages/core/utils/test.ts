@@ -36,8 +36,6 @@ export type DeepEqualOptions = {
   errorsCollector?: ErrorsCollector;
 };
 
-let oomWarningPrinted = false;
-
 /** Deeply compare `actual` and `expected` values. */
 export function deepEqual<T>(
   actual: T | undefined,
@@ -56,34 +54,9 @@ export function deepEqual<T>(
 
   if (actual === null || expected === null || actual === undefined || expected === undefined) {
     errors.tryAndCatch(() => {
-      /**
-       * There is a problem with memory in node 22.12.0+
-       *
-       * This workaround can be removed when this issue is resolved: https://github.com/nodejs/node/issues/57242
-       */
-      const nodeVersion = typeof process === "undefined" ? null : process.versions?.node;
-      const [major = 0, minor = 0] = nodeVersion?.split(".").map(Number) ?? [];
-      const isOoMWorkaroundNeeded = nodeVersion !== null && (major > 22 || (major === 22 && minor >= 12));
-      const message = isOoMWorkaroundNeeded ? new Error(`${actual} != ${expected}`) : undefined;
       const actualDisp = actual === null || actual === undefined ? actual : `${inspect(actual)}`;
       const expectedDisp = expected === null || expected === undefined ? expected : `${inspect(expected)}`;
-
-      try {
-        strictEqual(actualDisp, expectedDisp, message);
-      } catch (e) {
-        if (isOoMWorkaroundNeeded && !oomWarningPrinted) {
-          // biome-ignore lint/suspicious/noConsole: warning
-          console.warn(
-            [
-              "Stacktrace may be crappy because of a problem in nodejs.",
-              "Use older version than 22.12.0 or check this issue: https://github.com/nodejs/node/issues/57242",
-              "Maybe we do not need it anymore",
-            ].join("\n"),
-          );
-          oomWarningPrinted = true;
-        }
-        throw e;
-      }
+      strictEqual(actualDisp, expectedDisp);
     }, ctx);
     return errors.exitOrThrow();
   }
