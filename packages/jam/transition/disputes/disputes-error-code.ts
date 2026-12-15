@@ -15,4 +15,5 @@ export enum DisputesErrorCode {
   BadSignature = "bad_signature",
   BadGuarantorKey = "bad_guarantor_key",
   BadAuditorKey = "bad_auditor_key",
+  BadVotesCount = "bad_votes_count",
 }

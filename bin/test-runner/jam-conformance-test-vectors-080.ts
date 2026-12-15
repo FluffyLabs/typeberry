@@ -20,11 +20,9 @@ main(runners, "test-vectors/jam-conformance-test-vectors_080", {
     "stf/disputes/tiny/progress_invalidates_avail_assignments-1.json",
     "stf/disputes/tiny/progress_with_bad_verdict_without_culprits-1.json",
     "stf/disputes/tiny/progress_with_bad_verdict_without_culprits-2.json",
-    "stf/disputes/tiny/progress_with_bad_votes_count-1.json",
     "stf/disputes/full/progress_invalidates_avail_assignments-1.json",
     "stf/disputes/full/progress_with_bad_verdict_without_culprits-1.json",
     "stf/disputes/full/progress_with_bad_verdict_without_culprits-2.json",
-    "stf/disputes/full/progress_with_bad_votes_count-1.json",
     "stf/disputes/full/progress_with_verdicts_from_resized_previous_set-1.json",
     "stf/disputes/full/progress_with_verdicts_from_resized_previous_set-2.json",
 
