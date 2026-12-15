@@ -53,22 +53,24 @@ The following JSON-RPC methods are available according to the JIP-2 specificatio
 ### JavaScript/TypeScript
 
 ```javascript
-import WebSocket from 'ws';
+import WebSocket from "ws";
 
-const ws = new WebSocket('ws://localhost:19800');
+const ws = new WebSocket("ws://localhost:19800");
 
-ws.on('open', () => {
-  ws.send(JSON.stringify({
-    jsonrpc: '2.0',
-    id: 1,
-    method: 'bestBlock',
-    params: []
-  }));
+ws.on("open", () => {
+  ws.send(
+    JSON.stringify({
+      jsonrpc: "2.0",
+      id: 1,
+      method: "bestBlock",
+      params: [],
+    }),
+  );
 });
 
-ws.on('message', (data) => {
+ws.on("message", (data) => {
   const response = JSON.parse(data);
-  console.log('Best block:', response.result);
+  console.log("Best block:", response.result);
 });
 ```
 
@@ -101,6 +103,7 @@ The server returns standard JSON-RPC 2.0 error responses:
 ```
 
 Common error codes:
+
 - `-32700` - Parse error
 - `-32600` - Invalid request
 - `-32601` - Method not found

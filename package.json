@@ -69,7 +69,7 @@
   ],
   "engines": {
     "node": ">=26",
-    "npm": ">=10"
+    "npm": ">=11"
   },
   "scripts": {
     "build": "tsc",
@@ -90,18 +90,16 @@
   "license": "MPL-2.0",
   "type": "module",
   "devDependencies": {
-    "@biomejs/biome": "^2.3.4",
-    "@eslint/js": "^9.39.1",
-    "@tsconfig/node24": "^24.0.4",
-    "@types/eslint__js": "^8.42.3",
-    "eslint": "^9.39.1",
-    "eslint-plugin-import": "^2.32.0",
-    "tsx": "^4.20.6",
-    "typedoc-github-theme": "^0.3.1",
-    "typescript": "^5.9.3",
-    "typescript-eslint": "^8.46.4"
+    "@biomejs/biome": "^2.6.11",
+    "@tsconfig/node26": "^26.0.2",
+    "eslint": "^10.17.0",
+    "eslint-plugin-import-x": "^4.20.1",
+    "tsx": "^4.23.16",
+    "typedoc-github-theme": "^0.4.0",
+    "typescript": "^6.0.3",
+    "typescript-eslint": "^8.75.0"
   },
   "dependencies": {
-    "rollup": "^4.53.2"
+    "rollup": "^4.71.0"
   }
 }

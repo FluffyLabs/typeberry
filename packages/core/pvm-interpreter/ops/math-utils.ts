@@ -148,6 +148,7 @@ export function maxBigInt(...args: bigint[]) {
   if (args.length === 0) {
     throw new Error("No arguments provided");
   }
+  // biome-ignore lint/complexity/useMathMinMax: Math.max does not support bigint.
   return args.reduce((max, current) => (current > max ? current : max));
 }
 
@@ -155,5 +156,6 @@ export function minBigInt(...args: bigint[]) {
   if (args.length === 0) {
     throw new Error("No arguments provided");
   }
+  // biome-ignore lint/complexity/useMathMinMax: Math.min does not support bigint.
   return args.reduce((max, current) => (current < max ? current : max));
 }

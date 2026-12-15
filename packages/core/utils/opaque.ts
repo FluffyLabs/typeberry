@@ -29,9 +29,8 @@ export type WithOpaque<Token extends string> = {
 
 export type TokenOf<OpaqueType, Type> = OpaqueType extends Opaque<Type, infer Token> ? Token : never;
 
-export type Opaque<Type, Token extends string> = Token extends StringLiteral<Token>
-  ? Type & WithOpaque<Token>
-  : Uninstantiable;
+export type Opaque<Type, Token extends string> =
+  Token extends StringLiteral<Token> ? Type & WithOpaque<Token> : Uninstantiable;
 
 export function asOpaqueType<T, Token extends string>(v: T): Opaque<T, Token> {
   return v as Opaque<T, Token>;

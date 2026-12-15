@@ -12,10 +12,12 @@
     "test": "tsx --test $(find . -type f -name '*.test.ts' | tr '\\n' ' ')"
   },
   "dependencies": {
+    "@matrixai/logger": "4.0.3",
     "@matrixai/quic": "2.0.9",
-    "@opentelemetry/api": "1.9.0",
-    "@peculiar/webcrypto": "1.5.0",
-    "@peculiar/x509": "1.12.3",
+    "@opentelemetry/api": "1.10.0",
+    "@peculiar/webcrypto": "2.0.0",
+    "@peculiar/x509": "3.1.0",
+    "reflect-metadata": "0.2.2",
     "@typeberry/bytes": "*",
     "@typeberry/config": "*",
     "@typeberry/crypto": "*",

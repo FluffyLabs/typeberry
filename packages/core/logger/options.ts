@@ -39,7 +39,7 @@ export function findLevel(options: Options, moduleName: string): Level {
       return options.defaultLevel;
     }
 
-    parentModuleName = moduleName.substring(0, lastSlash);
+    parentModuleName = moduleName.slice(0, lastSlash);
   }
 }
 

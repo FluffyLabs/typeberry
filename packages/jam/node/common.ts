@@ -28,9 +28,9 @@ export function getDatabasePath(
   genesisHeader: BytesBlob,
   databaseBasePath: string,
 ) {
-  const nodeNameHash = blake2b.hashString(nodeName).toString().substring(2, 10);
+  const nodeNameHash = blake2b.hashString(nodeName).toString().slice(2, 10);
   const genesisHeaderHash = blake2b.hashBytes(genesisHeader).asOpaque<HeaderHash>();
-  const genesisHeaderHashNibbles = genesisHeaderHash.toString().substring(2, 10);
+  const genesisHeaderHashNibbles = genesisHeaderHash.toString().slice(2, 10);
 
   const dbPath = `${databaseBasePath}/${nodeNameHash}/${genesisHeaderHashNibbles}`;
   return {

@@ -318,25 +318,21 @@ export async function main(
         const testName = `${testGroupName} tests [${i + 1}/${totalBatches}]`;
         logger.info`Running ${testName}`;
         const timeout = 5 * 60 * 1000;
-        test.describe(
-          testName,
-          {
-            concurrency: 100,
-            timeout,
-          },
-          () => {
-            const runnersBatch = testRunners.slice(i * batchSize, (i + 1) * batchSize);
-            for (const runner of runnersBatch) {
-              const fileName = runner.file.replace(pathToReplace, "");
-              const testCase = `${runner.variant}` !== "" ? `[${runner.variant}] ${fileName}` : fileName;
-              if (runner.shouldSkip) {
-                test.it.skip(testCase, runner.test);
-              } else {
-                test.it(testCase, { timeout }, runner.test);
-              }
+        test.describe(testName, {
+          concurrency: 100,
+          timeout,
+        }, () => {
+          const runnersBatch = testRunners.slice(i * batchSize, (i + 1) * batchSize);
+          for (const runner of runnersBatch) {
+            const fileName = runner.file.replace(pathToReplace, "");
+            const testCase = `${runner.variant}` !== "" ? `[${runner.variant}] ${fileName}` : fileName;
+            if (runner.shouldSkip) {
+              test.it.skip(testCase, runner.test);
+            } else {
+              test.it(testCase, { timeout }, runner.test);
             }
-          },
-        );
+          }
+        });
       });
     }
   }

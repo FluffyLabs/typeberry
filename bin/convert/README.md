@@ -67,12 +67,13 @@ When using `to-repl`, the tool starts an interactive JavaScript REPL with:
 
 - Your converted data available in the `data` variable
 - Utility functions:
-  - `inspect(obj)` - Pretty-print objects 
+  - `inspect(obj)` - Pretty-print objects
   - `toJson(obj)` - Dump the object into JSON
   - `type` - Shows the data type name
 - Standard REPL commands (`.help`, `.exit`, etc.)
 
 Example REPL session:
+
 ```javascript
 header> data.timeSlotIndex
 42

@@ -30,7 +30,7 @@
     "@typeberry/transition": "*",
     "@typeberry/trie": "*",
     "@typeberry/utils": "*",
-    "json-bigint-patch": "0.0.8",
+    "json-bigint-patch": "0.0.9",
     "minimist": "^1.2.8"
   },
   "scripts": {
