@@ -29,9 +29,14 @@ jobs:
 
     - name: Get latest test vectors ref
       id: latest_ref
+      shell: bash
       run: |
-        LATEST_REF=$(curl -s https://api.github.com/repos/FluffyLabs/test-vectors/commits/main | jq -r '.sha')
-        echo "latest_ref=$LATEST_REF" >> $GITHUB_OUTPUT
+        LATEST_REF=$(git ls-remote --exit-code https://github.com/FluffyLabs/test-vectors.git refs/heads/main | cut -f1)
+        if [[ ! "$LATEST_REF" =~ ^[0-9a-f]{40}$ ]]; then
+          echo "::error::Invalid commit SHA for FluffyLabs/test-vectors main"
+          exit 1
+        fi
+        echo "latest_ref=$LATEST_REF" >> "$GITHUB_OUTPUT"
         echo "Latest test vectors ref: $LATEST_REF"
 
     - name: Check if update is needed

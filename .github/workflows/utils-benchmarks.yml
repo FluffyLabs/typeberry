@@ -4,12 +4,9 @@ name: Utils - Benchmarks
 
 on:
   workflow_dispatch:
-  pull_request:
-    branches: [ "main" ]
-  #merge_group: # no need to run benchmarks again
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -21,13 +18,6 @@ jobs:
         node-version: [26.x]
 
     steps:
-      - name: Delete previous comment on PR
-        # Don't attempt to comment if PR is coming from a fork.
-        if: ${{ always() && github.event.pull_request.head.repo.full_name == github.repository }}
-        uses: thollander/actions-comment-pull-request@v3
-        with:
-          mode: delete
-          comment-tag: benchmarks
       - uses: actions/checkout@v6
       - name: Use Node.js ${{ matrix.node-version }}
         uses: actions/setup-node@v6
@@ -44,12 +34,6 @@ jobs:
       - name: Display results
         if: always()
         run: cat ./dist/benchmarks/results.txt
-      - name: Comment PR
-        if: ${{ always() && github.event.pull_request.head.repo.full_name == github.repository }}
-        uses: thollander/actions-comment-pull-request@v3
-        with:
-          file-path: ./dist/benchmarks/results.txt
-          comment-tag: benchmarks
       - name: Upload new transaction log
         if: failure()
         uses: actions/upload-artifact@v7
