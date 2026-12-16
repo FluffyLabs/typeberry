@@ -94,7 +94,7 @@ export class ChainSpec extends WithDebug {
     this.name = data.name;
     this.validatorsCount = data.validatorsCount;
     this.thirdOfValidators = tryAsU16(Math.floor(data.validatorsCount / 3));
-    this.validatorsSuperMajority = tryAsU16(Math.floor(data.validatorsCount / 3) * 2 + 1);
+    this.validatorsSuperMajority = tryAsU16(Math.floor((2 * data.validatorsCount) / 3) + 1);
     this.coresCount = data.coresCount;
     this.slotDuration = data.slotDuration;
     this.epochLength = data.epochLength;

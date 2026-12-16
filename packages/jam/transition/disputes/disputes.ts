@@ -13,7 +13,7 @@ import {
   type PerCore,
   tryAsPerCore,
 } from "@typeberry/state";
-import { Result } from "@typeberry/utils";
+import { Compatibility, GpVersion, Result } from "@typeberry/utils";
 import { DisputesErrorCode } from "./disputes-error-code.js";
 import type { DisputesState, DisputesStateUpdate } from "./disputes-state.js";
 import { isUniqueSortedBy, isUniqueSortedByIndex } from "./sort-utils.js";
@@ -184,6 +184,15 @@ export class Disputes {
       }
 
       const k = votesEpoch === currentEpoch ? this.state.currentValidatorData : this.state.previousValidatorData;
+
+      // NOTE: before GP 0.8.0 the number of votes was guaranteed by the codec (fixed-length).
+      if (Compatibility.isGreaterOrEqual(GpVersion.V0_8_0) && votes.length !== Math.floor((2 * k.length) / 3) + 1) {
+        return Result.error(
+          DisputesErrorCode.BadVotesCount,
+          () => `Bad votes count: ${votes.length} in epoch ${votesEpoch}`,
+        );
+      }
+
       for (const { index } of votes) {
         const key = k[index]?.ed25519;
 
