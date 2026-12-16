@@ -1,3 +1,5 @@
+# check=skip=FromPlatformFlagConstDisallowed
+# Forced to linux/amd64 until @fjall-js/fjall and @typeberry/native publish linux-arm64 binaries.
 # ---- Stage 1: build ----
 FROM --platform=linux/amd64 node:26-trixie-slim AS builder
 
