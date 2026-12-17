@@ -1,13 +1,12 @@
 // @ts-check
 
-import * as pluginImport from "eslint-plugin-import";
+import { defineConfig } from "eslint/config";
+import { importX } from "eslint-plugin-import-x";
 import tseslint from "typescript-eslint";
 
-const baseImport = pluginImport.flatConfigs?.recommended;
-
-export default tseslint.config(
+export default defineConfig(
   tseslint.configs.base,
-  { plugins: baseImport.plugins },
+  { plugins: { "import-x": importX } },
   {
     ignores: [".context/**", "dist/**", "docs/**", "packages/misc/builder/pkg.ts", "./web/docs/**"],
   },
@@ -21,7 +20,7 @@ export default tseslint.config(
     },
     rules: {
       "no-unused-expressions": ["error", { allowTaggedTemplates: true }],
-      "import/no-extraneous-dependencies": "error",
+      "import-x/no-extraneous-dependencies": "error",
       "@typescript-eslint/strict-boolean-expressions": [
         "error",
         {
@@ -30,7 +29,7 @@ export default tseslint.config(
           allowString: false,
         },
       ],
-      "import/no-relative-packages": "error",
+      "import-x/no-relative-packages": "error",
     },
   },
 );

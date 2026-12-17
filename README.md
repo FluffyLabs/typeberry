@@ -25,15 +25,15 @@ Gray Paper compliance can be controlled via `GP_VERSION` environment variable.
 JAM Prize requirements
 
 - [x] Milestone 1
-    - [x] Block import
-    - [x] W3F test vectors
-    - [x] JAM Conformance Fuzzer
-    - [x] Performance optimisations
+  - [x] Block import
+  - [x] W3F test vectors
+  - [x] JAM Conformance Fuzzer
+  - [x] Performance optimisations
 - [ ] Milestone 2
-    - [x] Networking (partial)
-    - [x] Fast PVM (ananas)
+  - [x] Networking (partial)
+  - [x] Fast PVM (ananas)
 - [ ] Milestone 3
-    - [ ] PVM Recompiler
+  - [ ] PVM Recompiler
 - [ ] Milestone 4
 - [ ] Milestone 5
 
@@ -87,7 +87,7 @@ $ docker run -e JAM_LOG=trace GP_VERSION=0.7.2 typeberry
 $ docker run -v $(pwd)/database:/app/database typeberry
 ```
 
-This is a two-stage build on `node:26-bookworm-slim`: the first stage compiles the
+This is a two-stage build on `node:26-trixie-slim`: the first stage compiles the
 project into a single bundle (one per worker thread) and the final image runs that
 bundle directly via the `index.js` entrypoint, forwarding all arguments to it.
 
@@ -106,7 +106,7 @@ $ npm start -w @typeberry/rpc
 - [@typeberry/convert](bin/convert/README.md) - convert common JAM formats
 - [@typeberry/jam](bin/jam/README.md) - main typeberry/jam node binary
 - [@typeberry/lib](bin/lib/README.md) - typeberry-as-library. All utilities exposed as ESM, browser-compatible
-    library.
+  library.
 - [JAM search](https://github.com/fluffylabs/jam-search) - search across all public JAM-related channels
 - [State Viewer](https://github.com/fluffylabs/state-viewer) - load & inspect state of test vectors
 - [PVM Debugger](https://github.com/fluffylabs/pvm-debugger) - load & inspect a PVM program
@@ -129,6 +129,7 @@ $ npm run lint   # lint the code & organise imports
 ```
 
 A shorthand to run all the checks and apply safe fixes all at once is:
+
 ```bash
 $ npm run qa-fix
 ```
@@ -140,11 +141,13 @@ $ npm run test
 ```
 
 Running tests from a single package:
+
 ```bash
 $ npm run test -w @typeberry/trie
 ```
 
 ### Running benchmarks
+
 This command will run all benchmarks from `./benchmarks/` folder
 
 ```bash
@@ -152,6 +155,7 @@ $ npm start -w @typeberry/benchmark
 ```
 
 Since each benchmark file is also runnable, it's easy to run just one benchmark, e.g:
+
 ```bash
 $ npm exec tsx ./benchmarks/math/mul_overflow.ts
 ```
@@ -195,7 +199,7 @@ by testing only one implementation at a time.
 
 ### Running JSON RPC E2E tests
 
-To run JSON RPC E2E test-vectors [test-vectors](https://github.com/fluffylabs/test-vectors) 
+To run JSON RPC E2E test-vectors [test-vectors](https://github.com/fluffylabs/test-vectors)
 repository needs to be checked out with ref matching our tests. Then to run tests:
 
 ```bash
@@ -219,15 +223,16 @@ in [CODESTYLE](./CODESTYLE.md).
 ## Add Typeberry's remote notes to Gray Paper Reader
 
 1. Open **Gray Paper Reader** and go to **Notes** > **Settings** (⚙️).<br/>
-![gpr-source-notes-1](https://github.com/user-attachments/assets/945152f4-a8f1-4167-af86-9c1e41102615)
+   ![gpr-source-notes-1](https://github.com/user-attachments/assets/945152f4-a8f1-4167-af86-9c1e41102615)
 2. Click **"+ New Source"**.
-![gpr-source-notes-2](https://github.com/user-attachments/assets/7356dbe3-fa05-4fcb-99c3-28cb4b9553df)
+   ![gpr-source-notes-2](https://github.com/user-attachments/assets/7356dbe3-fa05-4fcb-99c3-28cb4b9553df)
 3. Set **Source Name** to **Typeberry**.
 4. Paste the following in **Source URL:**
 ```
 https://fluffylabs.dev/typeberry/links.json
 ```
+
 5. Select **All Versions**.
-![gpr-source-notes-3](https://github.com/user-attachments/assets/877a6494-75fd-4c0c-b531-55af6f676c89)
+   ![gpr-source-notes-3](https://github.com/user-attachments/assets/877a6494-75fd-4c0c-b531-55af6f676c89)
 6. Click **OK**.
 7. Ensure the ✅ next to **Typeberry** is enabled.

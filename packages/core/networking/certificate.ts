@@ -1,4 +1,5 @@
-import crypto, { type JsonWebKey } from "node:crypto";
+import "reflect-metadata";
+import crypto from "node:crypto";
 import type { CryptoKey } from "@peculiar/webcrypto";
 import * as peculiarWebcrypto from "@peculiar/webcrypto";
 import * as x509 from "@peculiar/x509";
@@ -10,6 +11,7 @@ import { base32 } from "./base32.js";
 import type { PeerId } from "./peers.js";
 
 const logger = Logger.new(import.meta.filename, "net");
+type JsonWebKey = crypto.webcrypto.JsonWebKey;
 
 // TODO [ToDr] Might not be relevant any more and we can use built-in webcrypto.
 // overwrite crypto provider to use the @peculiar version
@@ -158,7 +160,7 @@ export async function generateCertificate({
     "SHA-256",
     await webcrypto.subtle.exportKey("spki", issuerPublicCryptoKey),
   );
-  const serialNumber = certId.toString().substring(2);
+  const serialNumber = certId.toString().slice(2);
   const subjectNodeIdEncoded = Buffer.from(subjectNodeId).toString("hex");
   const issuerNodeIdEncoded = Buffer.from(issuerNodeId).toString("hex");
   // The entire subject attributes and issuer attributes

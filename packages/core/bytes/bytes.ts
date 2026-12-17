@@ -41,7 +41,7 @@ export class BytesBlob {
     if (this.raw.length > 32) {
       const start = bytesToHexString(this.raw.subarray(0, 16));
       const end = bytesToHexString(this.raw.subarray(this.raw.length - 16));
-      return `${start}...${end.substring(2)} (${bytes})`;
+      return `${start}...${end.slice(2)} (${bytes})`;
     }
     return `${this.toString()} (${bytes})`;
   }
@@ -144,7 +144,7 @@ export class BytesBlob {
     const buffer = new ArrayBuffer(len / 2);
     const bytes = new Uint8Array(buffer);
     for (let i = 0; i < len - 1; i += 2) {
-      const c = v.substring(i, i + 2);
+      const c = v.slice(i, i + 2);
       bytes[i / 2] = byteFromString(c);
     }
 
@@ -156,7 +156,7 @@ export class BytesBlob {
     if (!v.startsWith("0x")) {
       throw new Error(`Missing 0x prefix: ${v}.`);
     }
-    return BytesBlob.parseBlobNoPrefix(v.substring(2));
+    return BytesBlob.parseBlobNoPrefix(v.slice(2));
   }
 
   /**
@@ -245,7 +245,7 @@ export class Bytes<T extends number> extends BytesBlob {
     if (this.raw.length > 8) {
       const start = bytesToHexString(this.raw.subarray(0, 2));
       const end = bytesToHexString(this.raw.subarray(this.raw.length - 2));
-      return `${start}...${end.substring(2)}`;
+      return `${start}...${end.slice(2)}`;
     }
     return `${this.toString()}`;
   }

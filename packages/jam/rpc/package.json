@@ -27,14 +27,14 @@
     "@typeberry/state": "*",
     "@typeberry/transition": "*",
     "@typeberry/utils": "*",
-    "ws": "^8.20.1",
-    "zod": "^4.1.13"
+    "ws": "^8.23.2",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@typeberry/config-node": "*",
     "@typeberry/node": "*",
     "@typeberry/rpc-client": "*",
     "@typeberry/workers-api-node": "*",
-    "@types/ws": "^8.18.1"
+    "@types/ws": "^8.18.2"
   }
 }

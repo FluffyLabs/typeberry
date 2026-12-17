@@ -1,5 +1,9 @@
 // biome-ignore-all lint/suspicious/noConsole: bin file
 
+// NOTE: Keep json-bigint-patch pinned to 0.0.8. On Node 21+ (where JSON.rawJSON
+// exists), 0.0.9 checks `context.source != value.toString()`, which leaks unsafe
+// `number`s instead of `bigint` for exact float64 integers > MAX_SAFE_INTEGER
+// (e.g. 2^53 = 9007199254740992, 10^16) and skips user revivers.
 import "json-bigint-patch";
 import fs from "node:fs";
 import { start as startRepl } from "node:repl";
