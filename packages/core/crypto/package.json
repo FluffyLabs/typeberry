@@ -10,7 +10,7 @@
     "@noble/ed25519": "3.3.0",
     "@typeberry/bytes": "*",
     "@typeberry/hash": "*",
-    "@typeberry/native": "0.6.0",
+    "@typeberry/native": "0.6.1",
     "@typeberry/numbers": "*",
     "@typeberry/utils": "*"
   },
