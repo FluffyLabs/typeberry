@@ -61,4 +61,27 @@ describe("Workers Channels", () => {
     assert.deepStrictEqual(blocksReceived, [15n]);
     assert.strictEqual(response, true);
   });
+
+  it("propagates request handler rejections back to the sender", async () => {
+    const [txPort, rxPort] = DirectPort.pair();
+    const tx = Channel.tx(protocol, txPort);
+    const rx = Channel.rx(protocol, rxPort);
+
+    tx.setOnGeneratedBlock(async () => {
+      throw new Error("handler boom");
+    });
+
+    await assert.rejects(rx.sendGeneratedBlock(tryAsU64(1)), /handler boom/);
+  });
+
+  it("rejects sends made after the channel is destroyed", async () => {
+    const [txPort, rxPort] = DirectPort.pair();
+    const tx = Channel.tx(protocol, txPort);
+    const rx = Channel.rx(protocol, rxPort);
+
+    rx.destroy();
+
+    await assert.rejects(tx.sendFinish(), /closing channel/);
+    await assert.rejects(rx.sendGeneratedBlock(tryAsU64(1)), /closing channel/);
+  });
 });

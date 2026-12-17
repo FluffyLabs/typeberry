@@ -1,5 +1,8 @@
 import type { Codec } from "@typeberry/codec";
+import { Logger } from "@typeberry/logger";
 import { EventEmitter } from "eventemitter3";
+
+const logger = Logger.new(import.meta.filename, "workers/api");
 
 /**
  * Our specific message envelope.
@@ -49,6 +52,8 @@ export interface Port {
 type PortState = {
   events: EventEmitter;
   pendingMessages: Map<string, Envelope<unknown>[]>;
+  closeCallbacks: Set<(e: Error) => void>;
+  isClosed: boolean;
 };
 
 /**
@@ -73,7 +78,11 @@ export class DirectPort implements Port {
   ) {}
 
   onClose(callback: (e: Error) => void): void {
-    this.inbound.events.on("error", callback);
+    if (this.inbound.isClosed) {
+      callback(new Error("closing channel"));
+      return;
+    }
+    this.inbound.closeCallbacks.add(callback);
   }
 
   on<T>(event: string, _codec: Codec<T>, callback: (msg: Envelope<T>) => void): () => void {
@@ -113,6 +122,9 @@ export class DirectPort implements Port {
   }
 
   postMessage<T>(event: string, _codec: Codec<T>, msg: Envelope<T>): void {
+    if (this.outbound.isClosed) {
+      return;
+    }
     if (this.outbound.events.listenerCount(event) === 0) {
       this.queuePending(event, msg);
       return;
@@ -143,9 +155,22 @@ export class DirectPort implements Port {
   }
 
   private closeState(state: PortState) {
-    state.events.emit("error", new Error("closing channel"));
+    if (state.isClosed) {
+      return;
+    }
+    state.isClosed = true;
+    const callbacks = Array.from(state.closeCallbacks);
+    state.closeCallbacks.clear();
     state.events.removeAllListeners();
     state.pendingMessages.clear();
+    const err = new Error("closing channel");
+    for (const callback of callbacks) {
+      try {
+        callback(err);
+      } catch (e) {
+        logger.error`Error while handling channel close: ${e}`;
+      }
+    }
   }
 }
 
@@ -153,5 +178,7 @@ function createPortState(): PortState {
   return {
     events: new EventEmitter(),
     pendingMessages: new Map<string, Envelope<unknown>[]>(),
+    closeCallbacks: new Set<(e: Error) => void>(),
+    isClosed: false,
   };
 }

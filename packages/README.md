@@ -43,6 +43,7 @@ Contains JAM (Join-Accumulate Machine) specific packages:
 - **in-core** - In-core execution utilities (refine phase)
 - **jam-host-calls** - JAM-specific host calls
 - **jamnp-s** - JAM network protocol implementation
+- **networking-offline** - Programmatically controlled offline JAM networking worker
 - **node** - JAM node implementation
 - **rpc-client** - JAM JSON-RPC client
 - **rpc-validation** - Validation schemas and type definitions for JSON-RPC client and server.

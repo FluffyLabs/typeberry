@@ -47,6 +47,7 @@
     "packages/jam/jam-host-calls",
     "packages/jam/jamnp-s",
     "packages/jam/merkleization",
+    "packages/jam/networking-offline",
     "packages/jam/node",
     "packages/jam/rpc",
     "packages/jam/rpc-client",
