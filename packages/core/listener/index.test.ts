@@ -84,4 +84,47 @@ describe("Listener", () => {
     event.emit(1);
     assert.deepStrictEqual(values, []);
   });
+
+  it("does not invoke a once listener twice during nested emissions", () => {
+    const event = new Listener<number>();
+    const onceValues: number[] = [];
+
+    event.on((value) => {
+      if (value === 1) {
+        event.emit(2);
+      }
+    });
+    event.once((value) => {
+      onceValues.push(value);
+    });
+
+    event.emit(1);
+    assert.deepStrictEqual(onceValues, [2]);
+  });
+
+  it("isolates per-listener errors when onError is provided", () => {
+    const event = new Listener<number>();
+    const values: number[] = [];
+    const errors: unknown[] = [];
+    const doneCalls: string[] = [];
+
+    event.on(() => {
+      throw new Error("first listener failed");
+    });
+    event.on((value) => values.push(value));
+    event.onceDone(() => {
+      doneCalls.push("first");
+      throw new Error("first done failed");
+    });
+    event.onceDone(() => {
+      doneCalls.push("second");
+    });
+
+    event.emit(42, (e) => errors.push(e));
+    event.markDone((e) => errors.push(e));
+
+    assert.deepStrictEqual(values, [42]);
+    assert.deepStrictEqual(doneCalls, ["first", "second"]);
+    assert.strictEqual(errors.length, 2);
+  });
 });

@@ -72,9 +72,12 @@ describe("ThreadPort", () => {
     const tx = ThreadPort.new(spec, channel.port1);
     const rx = ThreadPort.new(spec, channel.port2);
 
-    let localError: Error | null = null;
+    const localErrors: Error[] = [];
+    tx.onClose(() => {
+      throw new Error("first close callback failed");
+    });
     tx.onClose((e) => {
-      localError = e;
+      localErrors.push(e);
     });
 
     const remoteClosed = new Promise<Error>((resolve) => {
@@ -83,7 +86,8 @@ describe("ThreadPort", () => {
 
     tx.close();
 
-    assert.match((localError as Error | null)?.message ?? "", /closing channel/);
+    assert.strictEqual(localErrors.length, 1);
+    assert.match(localErrors[0].message, /closing channel/);
     const remoteError = await remoteClosed;
     assert.match(remoteError.message, /closing channel/);
   });

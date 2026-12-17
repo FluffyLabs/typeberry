@@ -74,4 +74,31 @@ describe("DirectPort", () => {
       data: tryAsU32(10),
     });
   });
+
+  it("notifies all close callbacks and clears pending messages even if a callback throws", () => {
+    const [txPort, rxPort] = DirectPort.pair();
+
+    txPort.postMessage("queued", codec.u32, {
+      responseId: "1",
+      data: tryAsU32(99),
+    });
+
+    const receivedCloseErrors: string[] = [];
+    rxPort.onClose(() => {
+      throw new Error("first close callback failed");
+    });
+    rxPort.onClose((e) => {
+      receivedCloseErrors.push(e.message);
+    });
+
+    txPort.close();
+
+    assert.deepStrictEqual(receivedCloseErrors, ["closing channel"]);
+
+    let receivedAfterClose = false;
+    rxPort.on("queued", codec.u32, () => {
+      receivedAfterClose = true;
+    });
+    assert.strictEqual(receivedAfterClose, false);
+  });
 });

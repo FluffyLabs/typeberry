@@ -157,19 +157,36 @@ describe("OfflineNetworking", () => {
     const header = WithHash.new(Bytes.zero(HASH_SIZE).asOpaque<HeaderHash>(), block.header.view());
     const tickets = TicketsMessage.create({ epochIndex: tryAsEpoch(3), tickets: [] });
 
+    let secondHeaderReceived: typeof header | null = null;
+    let secondTicketsReceived: TicketsMessage | null = null;
+    let secondReplacementReceived: TicketsMessage | null = null;
+
     worker.offline.announcedHeaders.on(() => {
       throw new Error("header observer failed");
+    });
+    worker.offline.announcedHeaders.on((value) => {
+      secondHeaderReceived = value;
     });
     worker.offline.announcedTickets.on(() => {
       throw new Error("tickets observer failed");
     });
+    worker.offline.announcedTickets.on((value) => {
+      secondTicketsReceived = value;
+    });
     worker.offline.ticketPoolReplacements.on(() => {
       throw new Error("replacement observer failed");
+    });
+    worker.offline.ticketPoolReplacements.on((value) => {
+      secondReplacementReceived = value;
     });
 
     await worker.network.sendNewHeader(header);
     await authorship.sendTickets(tickets);
     await authorship.sendReplaceTicketPool(tickets);
+
+    assert.strictEqual(secondHeaderReceived, header);
+    assert.strictEqual(secondTicketsReceived, tickets);
+    assert.strictEqual(secondReplacementReceived, tickets);
 
     worker.network.setOnBlocks(async () => {
       throw new Error("importer failed");
@@ -178,8 +195,11 @@ describe("OfflineNetworking", () => {
 
     const doneEvents: string[] = [];
     worker.offline.announcedHeaders.onceDone(() => {
-      doneEvents.push("headers");
+      doneEvents.push("headers-1");
       throw new Error("headers onceDone failed");
+    });
+    worker.offline.announcedHeaders.onceDone(() => {
+      doneEvents.push("headers-2");
     });
     worker.offline.announcedTickets.onceDone(() => {
       doneEvents.push("tickets");
@@ -189,7 +209,7 @@ describe("OfflineNetworking", () => {
     });
 
     await worker.finish();
-    assert.deepStrictEqual(doneEvents, ["headers", "tickets", "replacements"]);
+    assert.deepStrictEqual(doneEvents, ["headers-1", "headers-2", "tickets", "replacements"]);
     authorship.destroy();
   });
 
@@ -363,8 +383,11 @@ describe("OfflineNetworking", () => {
         const subpath = parts.slice(2).join("/");
         const pkgDir = fs.realpathSync(path.join(repoRoot, "node_modules", pkgName));
         if (subpath.length === 0) {
-          const pkgJson = JSON.parse(fs.readFileSync(path.join(pkgDir, "package.json"), "utf8")) as { main?: string };
-          const mainFile = pkgJson.main ?? "index.ts";
+          const pkgJson: unknown = JSON.parse(fs.readFileSync(path.join(pkgDir, "package.json"), "utf8"));
+          const mainFile =
+            typeof pkgJson === "object" && pkgJson !== null && "main" in pkgJson && typeof pkgJson.main === "string"
+              ? pkgJson.main
+              : "index.ts";
           return path.join(pkgDir, mainFile);
         }
         const target = path.join(pkgDir, subpath.replace(/\.js$/, ".ts"));

@@ -69,10 +69,13 @@ export class ThreadPort implements Port {
   }
 
   close(): void {
-    this.handleClose(new Error("closing channel"));
-    this.port.close();
-    this.pendingMessages.clear();
-    this.events.removeAllListeners();
+    try {
+      this.handleClose(new Error("closing channel"));
+    } finally {
+      this.port.close();
+      this.pendingMessages.clear();
+      this.events.removeAllListeners();
+    }
   }
 
   private createListener<T>(codec: Codec<T>, callback: (msg: Envelope<T>) => void) {
@@ -109,7 +112,11 @@ export class ThreadPort implements Port {
     const callbacks = Array.from(this.closeCallbacks);
     this.closeCallbacks.clear();
     for (const callback of callbacks) {
-      callback(err);
+      try {
+        callback(err);
+      } catch (e) {
+        logger.error`Error while handling channel close: ${e}`;
+      }
     }
   }
 

@@ -159,19 +159,15 @@ export class OfflineNetworking {
 }
 
 function emitSafely<T>(listener: Listener<T>, value: T, name: string): void {
-  try {
-    listener.emit(value);
-  } catch (e) {
+  listener.emit(value, (e) => {
     logger.error`Observer error in ${name}: ${e}`;
-  }
+  });
 }
 
 function markDoneSafely<T>(listener: Listener<T>, name: string): void {
-  try {
-    listener.markDone();
-  } catch (e) {
+  listener.markDone((e) => {
     logger.error`Observer error in ${name}.onceDone: ${e}`;
-  }
+  });
 }
 
 export type OfflineNetworkingWorker = {

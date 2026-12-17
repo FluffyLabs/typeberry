@@ -1,5 +1,8 @@
 import type { Codec } from "@typeberry/codec";
+import { Logger } from "@typeberry/logger";
 import { EventEmitter } from "eventemitter3";
+
+const logger = Logger.new(import.meta.filename, "workers/api");
 
 /**
  * Our specific message envelope.
@@ -49,6 +52,7 @@ export interface Port {
 type PortState = {
   events: EventEmitter;
   pendingMessages: Map<string, Envelope<unknown>[]>;
+  closeCallbacks: Set<(e: Error) => void>;
   isClosed: boolean;
 };
 
@@ -78,7 +82,7 @@ export class DirectPort implements Port {
       callback(new Error("closing channel"));
       return;
     }
-    this.inbound.events.on("error", callback);
+    this.inbound.closeCallbacks.add(callback);
   }
 
   on<T>(event: string, _codec: Codec<T>, callback: (msg: Envelope<T>) => void): () => void {
@@ -155,9 +159,18 @@ export class DirectPort implements Port {
       return;
     }
     state.isClosed = true;
-    state.events.emit("error", new Error("closing channel"));
+    const callbacks = Array.from(state.closeCallbacks);
+    state.closeCallbacks.clear();
     state.events.removeAllListeners();
     state.pendingMessages.clear();
+    const err = new Error("closing channel");
+    for (const callback of callbacks) {
+      try {
+        callback(err);
+      } catch (e) {
+        logger.error`Error while handling channel close: ${e}`;
+      }
+    }
   }
 }
 
@@ -165,6 +178,7 @@ function createPortState(): PortState {
   return {
     events: new EventEmitter(),
     pendingMessages: new Map<string, Envelope<unknown>[]>(),
+    closeCallbacks: new Set<(e: Error) => void>(),
     isClosed: false,
   };
 }
