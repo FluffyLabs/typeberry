@@ -3,7 +3,6 @@ import { events, QUICClient, type QUICConnection, QUICServer, QUICSocket } from 
 import { BytesBlob } from "@typeberry/bytes";
 import type { Ed25519Pair } from "@typeberry/crypto/ed25519.js";
 import { Level, Logger } from "@typeberry/logger";
-import { now } from "@typeberry/utils";
 import {
   altNameRaw,
   certToPEM,
@@ -14,7 +13,6 @@ import {
   verifyCertificate,
 } from "./certificate.js";
 import { getQuicClientCrypto, getQuicServerCrypto } from "./crypto.js";
-import * as metrics from "./metrics.js";
 import type { DialOptions } from "./network.js";
 import { peerVerification } from "./peer-verification.js";
 import { type PeerAddress, PeersManagement } from "./peers.js";
@@ -45,8 +43,6 @@ enum CloseReason {
 export class Quic {
   /** Setup QUIC socket and start listening for connections. */
   static async setup({ host, port, protocols, key }: Options): Promise<QuicNetwork> {
-    const networkMetrics = metrics.createMetrics();
-
     const quicLoggerLvl = logger.getLevel() > Level.TRACE ? LogLevel.WARN : LogLevel.DEBUG;
     const quicLogger = new QuicLogger("quic", quicLoggerLvl, [
       new StreamHandler(formatting.format`${formatting.level}:${formatting.keys}:${formatting.msg}`),
@@ -98,15 +94,11 @@ export class Quic {
     // handling incoming session
     addEventListener(server, events.EventQUICServerConnection, async (ev) => {
       const conn = ev.detail;
-      const peerAddress = `${conn.remoteHost}:${conn.remotePort}`;
-
-      networkMetrics.recordConnectingIn(peerAddress);
 
       // Verify the peer's certificate and extract peer info.
       const remoteCerts = conn.getRemoteCertsChain();
       const verification = await verifyCertificate(remoteCerts);
       if (verification.isError) {
-        networkMetrics.recordConnectInFailed("cert_verification_failed");
         await conn.stop();
         return;
       }
@@ -114,94 +106,70 @@ export class Quic {
 
       if (peerInfo.key.isEqualTo(key.pubKey)) {
         logger.log`🛜 Rejecting connection from ourself from ${conn.remoteHost}:${conn.remotePort}`;
-        networkMetrics.recordConnectionRefused(peerAddress);
         await conn.stop({ isApp: true, errorCode: CloseReason.ConnectionFromOurself });
         return;
       }
 
       if (peers.isConnected(peerInfo.id)) {
         logger.log`🛜 Rejecting duplicate connection with peer ${peerInfo.id} from ${conn.remoteHost}:${conn.remotePort}`;
-        networkMetrics.recordConnectionRefused(peerAddress);
         await conn.stop({ isApp: true, errorCode: CloseReason.DuplicateConnection, force: false });
         return;
       }
 
       logger.log`🛜 Server handshake with ${conn.remoteHost}:${conn.remotePort}`;
 
-      newPeer(conn, peerInfo, "in");
-      networkMetrics.recordConnectedIn(peerInfo.id);
+      newPeer(conn, peerInfo);
       await conn.start();
     });
 
     // connecting to a peer
     async function dial(peer: PeerAddress, options: DialOptions): Promise<QuicPeer> {
-      return doDial();
+      const peerDetails = peerVerification();
 
-      async function doDial() {
-        const peerAddress = `${peer.host}:${peer.port}`;
-        const peerDetails = peerVerification();
+      const client = await QUICClient.createQUICClient(
+        {
+          socket: socket,
+          host: peer.host,
+          port: peer.port,
+          crypto: getQuicClientCrypto(),
+          config: {
+            ...config,
+            verifyCallback: peerDetails.verifyCallback,
+          },
+          logger: quicLogger.getChild("client"),
+        },
+        {
+          signal: options.signal,
+        },
+      );
 
-        try {
-          const clientLater = QUICClient.createQUICClient(
-            {
-              socket: socket,
-              host: peer.host,
-              port: peer.port,
-              crypto: getQuicClientCrypto(),
-              config: {
-                ...config,
-                verifyCallback: peerDetails.verifyCallback,
-              },
-              logger: quicLogger.getChild("client"),
-            },
-            {
-              signal: options.signal,
-            },
-          );
-          const client = await clientLater;
-
-          networkMetrics.recordConnectingOut(peerDetails.info?.id ?? "unknown", peerAddress);
-
-          if (peerDetails.info === null) {
-            networkMetrics.recordConnectOutFailed("no_peer_info");
-            await client.destroy({ isApp: true, errorCode: CloseReason.PeerIdMismatch });
-            throw new Error("Client connected, but there is no peer details!");
-          }
-
-          if (options.verifyName !== undefined && options.verifyName !== peerDetails.info.id) {
-            networkMetrics.recordConnectOutFailed("peer_id_mismatch");
-            await client.destroy({ isApp: true, errorCode: CloseReason.PeerIdMismatch });
-            throw new Error(
-              `Client connected, but the id didn't match. Expected: ${options.verifyName}, got: ${peerDetails.info.id}`,
-            );
-          }
-
-          addEventListener(client, events.EventQUICClientClose, () => {
-            logger.log`⚰️ Client connection closed.`;
-          });
-
-          addEventListener(client, events.EventQUICClientError, (error) => {
-            logger.error`🔴 Client error: ${error.detail}`;
-          });
-
-          logger.log`🤝 Client handshake with: ${peer.host}:${peer.port}`;
-          const newPeerInstance = newPeer(client.connection, peerDetails.info, "out");
-          networkMetrics.recordConnectedOut(peerDetails.info.id);
-          return newPeerInstance;
-        } catch (error) {
-          networkMetrics.recordConnectOutFailed(String(error));
-          throw error;
-        }
+      if (peerDetails.info === null) {
+        await client.destroy({ isApp: true, errorCode: CloseReason.PeerIdMismatch });
+        throw new Error("Client connected, but there is no peer details!");
       }
+
+      if (options.verifyName !== undefined && options.verifyName !== peerDetails.info.id) {
+        await client.destroy({ isApp: true, errorCode: CloseReason.PeerIdMismatch });
+        throw new Error(
+          `Client connected, but the id didn't match. Expected: ${options.verifyName}, got: ${peerDetails.info.id}`,
+        );
+      }
+
+      addEventListener(client, events.EventQUICClientClose, () => {
+        logger.log`⚰️ Client connection closed.`;
+      });
+
+      addEventListener(client, events.EventQUICClientError, (error) => {
+        logger.error`🔴 Client error: ${error.detail}`;
+      });
+
+      logger.log`🤝 Client handshake with: ${peer.host}:${peer.port}`;
+      return newPeer(client.connection, peerDetails.info);
     }
 
-    function newPeer(conn: QUICConnection, peerInfo: PeerInfo, side: "in" | "out") {
+    function newPeer(conn: QUICConnection, peerInfo: PeerInfo) {
       const peer = QuicPeer.new(conn, peerInfo);
-      const connectionStartTime = now();
-      addEventListener(peer.conn, events.EventQUICConnectionClose, (ev) => {
-        const duration = now() - connectionStartTime;
-        const reason = String(ev.detail) ?? "normal";
-        networkMetrics.recordDisconnected(peer.id, side, reason, duration);
+      addEventListener(peer.conn, events.EventQUICConnectionClose, () => {
         peers.peerDisconnected(peer);
       });
       peers.peerConnected(peer);

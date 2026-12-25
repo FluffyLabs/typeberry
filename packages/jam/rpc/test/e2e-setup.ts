@@ -17,7 +17,7 @@ async function main() {
     pvmBackend: NODE_DEFAULTS.pvm,
   });
   try {
-    const api = await node(jamConfig, withRelPath, null);
+    const api = await node(jamConfig, withRelPath);
     await importBlocks(api, blocksToImport);
   } catch (e) {
     console.error(`${e}`);

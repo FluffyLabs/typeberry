@@ -35,7 +35,6 @@ import { runWorkItemTest, workItemFromJson } from "./codec/work-item.js";
 import { runWorkPackageTest, workPackageFromJson } from "./codec/work-package.js";
 import { DisputesTest, runDisputesTest } from "./disputes.js";
 import { ed25519TestsFromJson, runEd25519Test } from "./ed25519.js";
-import { EcTest, runEcTest } from "./erasure-coding.js";
 import { PreImagesTest, runPreImagesTest } from "./preimages.js";
 import { PvmTest, runPvmTest } from "./pvm.js";
 import { PvmGasCostTest, runPvmGasCostTest } from "./pvm-gas-cost.js";
@@ -60,7 +59,6 @@ export const runners = [
   ...codecRunners("tiny"),
   ...codecRunners("full"),
   runner("disputes", runDisputesTest, tinyFull).fromJson(DisputesTest.fromJson),
-  runner("erasure_coding", runEcTest, tinyFull).fromJson(EcTest.fromJson),
   runner("history", runHistoryTest, tinyFull).fromJson(HistoryTest.fromJson),
   runner("schema", ignoreSchemaFiles).fromJson(JsonSchema.fromJson), // ignore schema files
   runner("preimages", runPreImagesTest, tinyFull).fromJson(PreImagesTest.fromJson),

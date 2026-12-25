@@ -9,7 +9,6 @@ import { BlockVerifier, BlockVerifierError } from "@typeberry/transition/block-v
 import { DbHeaderChain, OnChain, type StfError } from "@typeberry/transition/chain-stf.js";
 import { type ErrorResult, measure, Result, resultToString, type TaggedError } from "@typeberry/utils";
 import type { Finalizer } from "./finality.js";
-import * as metrics from "./metrics.js";
 import { type ImporterEventsListener, ImporterStats } from "./stats.js";
 
 export enum ImporterErrorKind {
@@ -60,7 +59,6 @@ export class Importer {
   private readonly state: SerializedState<LeafDb>;
   // Hash of the block that we have the posterior state for in `state`.
   private currentHash: HeaderHash;
-  private readonly metrics: ReturnType<typeof metrics.createMetrics>;
 
   private readonly hasher: TransitionHasher;
   private readonly logger: Logger;
@@ -91,8 +89,6 @@ export class Importer {
     this.states = args.states;
     this.options = args.options ?? {};
     this.events = args.events ?? ImporterStats.new(() => this.states.diskSizeInBytes?.() ?? null);
-
-    this.metrics = metrics.createMetrics();
 
     this.verifier = BlockVerifier.new(args.hasher, args.blocks);
     this.stf = OnChain.assemble({
@@ -130,7 +126,6 @@ export class Importer {
     const timeSlot = extractTimeSlot(block);
 
     const onEnd = this.events.onBlockImportingStarted(timeSlot);
-    this.metrics.recordBlockImportingStarted(timeSlot);
 
     let maybeBestHeader: Result<WithHash<HeaderHash, HeaderView>, ImporterError> | null = null;
     try {
@@ -138,17 +133,15 @@ export class Importer {
       return maybeBestHeader;
     } finally {
       const isOk = maybeBestHeader?.isOk ?? false;
-      const duration = onEnd(isOk);
+      onEnd(isOk);
 
       // eslint-disable-next-line @typescript-eslint/strict-boolean-expressions
       if (maybeBestHeader?.isOk) {
         const bestHeader = maybeBestHeader.ok;
         this.logger.info`🧊 Best: #${timeSlot} (${bestHeader.hash.toStringTruncated()})`;
-        this.metrics.recordBlockImportComplete(duration, true);
       } else {
         this.logger
           .log`❌ Rejected #${timeSlot}: ${maybeBestHeader !== null ? resultToString(maybeBestHeader) : "exception"}`;
-        this.metrics.recordBlockImportComplete(duration, false);
       }
     }
   }
@@ -165,11 +158,9 @@ export class Importer {
     });
     if (hash.isError) {
       logger.log`${timerVerify}`;
-      this.metrics.recordBlockVerificationFailed(resultToString(hash));
       return importerError(ImporterErrorKind.Verifier, hash);
     }
     logger.log`${hash.ok} ${timerVerify}`;
-    this.metrics.recordBlockVerified(timerVerify.duration());
 
     // TODO [ToDr] This is incomplete/temporary fork support!
     const parentHash = block.header.view().parentHeaderHash.materialize();
@@ -197,10 +188,8 @@ export class Importer {
     const res = await this.stf.transition(block, headerHash);
     logger.log`${headerHash} ${timerStf}`;
     if (res.isError) {
-      this.metrics.recordBlockExecutionFailed(resultToString(res));
       return importerError(ImporterErrorKind.Stf, res);
     }
-    this.metrics.recordBlockExecuted(timerStf.duration(), 0);
     // modify the state
     const update = res.ok;
     const timerState = MEASURE.importState();

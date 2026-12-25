@@ -11,7 +11,6 @@ export * as config_node from "./exports/config-node.js";
 export * as crypto from "./exports/crypto.js";
 export * as crypto_browser from "./exports/crypto-browser.js";
 export * as database from "./exports/database.js";
-export * as erasure_coding from "./exports/erasure-coding.js";
 export * as fuzz_proto from "./exports/fuzz-proto.js";
 export * as hash from "./exports/hash.js";
 export * as importer from "./exports/importer.js";

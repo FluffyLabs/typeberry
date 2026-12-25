@@ -3,11 +3,12 @@ import { type BlockView, Header, type HeaderHash, type StateRootHash, type TimeS
 import { Bytes } from "@typeberry/bytes";
 import { Encoder } from "@typeberry/codec";
 import { PvmBackend } from "@typeberry/config";
-import { type FuzzVersion, startFuzzTarget } from "@typeberry/ext-ipc";
 import { v1 as fuzzV1 } from "@typeberry/fuzz-proto";
+import { startIpcServer } from "@typeberry/fuzz-proto/ipc-server.js";
 import { HASH_SIZE } from "@typeberry/hash";
 import { Logger } from "@typeberry/logger";
-import type { StateEntries } from "@typeberry/state-merkleization";
+import { tryAsU32 } from "@typeberry/numbers";
+import { StateEntries } from "@typeberry/state-merkleization";
 import { type Closer, CURRENT_VERSION, Result, version } from "@typeberry/utils";
 import { FjallRoot, logHostEnvironment } from "@typeberry/workers-api-node";
 import { getChainSpec } from "./common.js";
@@ -16,7 +17,7 @@ import type { NodeApi } from "./main.js";
 import { mainImporter, type StateBackend } from "./main-importer.js";
 
 export type FuzzConfig = {
-  version: FuzzVersion;
+  version: number;
   jamNodeConfig: JamConfig;
   socket: string | null;
   initGenesisFromAncestry: boolean;
@@ -103,155 +104,174 @@ export async function mainFuzz(fuzzConfig: FuzzConfig, withRelPath: (v: string) 
   let activeReset: Promise<StateRootHash> | null = null;
 
   const chainSpec = getChainSpec(config.node.flavor);
+  const details = getFuzzDetails();
 
-  const closeFuzzTarget = startFuzzTarget(fuzzConfig.version, fuzzConfig.socket, {
-    ...getFuzzDetails(),
-    chainSpec,
-    importBlock: async (blockView: BlockView): Promise<Result<StateRootHash, string>> => {
+  const handler: fuzzV1.FuzzMessageHandler = {
+    async getSerializedState(hash: HeaderHash): Promise<fuzzV1.KeyValue[]> {
       if (runningNode === null) {
-        return Result.error("node not running", () => "Fuzzer: node not running when importing block");
+        logger.warn`Fuzzer requested non-existing state for: ${hash}`;
+        return [];
       }
-      const importResult = await runningNode.importBlock(blockView);
-      return importResult;
+      const state = await runningNode.getStateEntries(hash);
+      if (state === null) {
+        logger.warn`Fuzzer requested non-existing state for: ${hash}`;
+        return [];
+      }
+      return Array.from(state).map(([key, value]) => ({ key, value }));
     },
-    getBestStateRootHash: async (): Promise<StateRootHash> => {
+    initialize(value: fuzzV1.Initialize): Promise<StateRootHash> {
+      const { keyvals, header, ancestry } = value;
+      const entries = StateEntries.fromEntriesUnsafe(keyvals.map(({ key, value }) => [key.asOpaque(), value]));
+      return resetState(
+        header,
+        entries,
+        ancestry.map((x) => [x.headerHash, x.slot]),
+      );
+    },
+    async importBlock(blockView: BlockView): Promise<Result<StateRootHash, fuzzV1.ErrorMessage>> {
       if (runningNode === null) {
+        return Result.error(
+          fuzzV1.ErrorMessage.create({ message: "node not running" }),
+          () => "Fuzzer: node not running when importing block",
+        );
+      }
+      const res = await runningNode.importBlock(blockView);
+      if (res.isOk) {
+        return res;
+      }
+      logger.log`Rejecting block with error: ${res.error}. ${res.details()}`;
+      return Result.error(fuzzV1.ErrorMessage.create({ message: res.error }), res.details);
+    },
+    async getPeerInfo(value: fuzzV1.PeerInfo): Promise<fuzzV1.PeerInfo> {
+      logger.info`Fuzzer ${value} connected.`;
+      return fuzzV1.PeerInfo.create({
+        name: details.nodeName,
+        appVersion: details.nodeVersion,
+        jamVersion: details.gpVersion,
+        fuzzVersion: value.fuzzVersion,
+        features: tryAsU32(fuzzV1.Features.Ancestry | fuzzV1.Features.Fork),
+      });
+    },
+  };
+
+  const resetState = (
+    header: Header,
+    state: StateEntries,
+    ancestry: [HeaderHash, TimeSlot][],
+  ): Promise<StateRootHash> => {
+    const reset = (async () => {
+      if (isClosing) {
         return Bytes.zero(HASH_SIZE).asOpaque();
       }
-      return runningNode.getBestStateRootHash();
-    },
-    getPostSerializedState: async (hash: HeaderHash): Promise<StateEntries | null> => {
-      if (runningNode === null) {
-        return null;
+      if (runningNode !== null) {
+        const finish = runningNode.close();
+        runningNode = null;
+        await finish;
       }
-      return runningNode.getStateEntries(hash);
-    },
-    resetState: (header: Header, state: StateEntries, ancestry: [HeaderHash, TimeSlot][]): Promise<StateRootHash> => {
-      const reset = (async () => {
-        if (isClosing) {
-          return Bytes.zero(HASH_SIZE).asOpaque();
-        }
-        if (runningNode !== null) {
-          const finish = runningNode.close();
-          runningNode = null;
-          await finish;
-        }
 
-        // Increment reset counter for periodic fjall session rebuilds.
-        resetCount++;
+      // Increment reset counter for periodic fjall session rebuilds.
+      resetCount++;
 
-        const buildNode = (databaseBasePath: string | undefined) => {
-          const isPersistent = databaseBasePath !== undefined;
-          return mainImporter(
-            {
-              ...config,
-              node: {
-                ...config.node,
-                databaseBasePath,
-                chainSpec: {
-                  ...config.node.chainSpec,
-                  genesisHeader: Encoder.encodeObject(Header.Codec, header, chainSpec),
-                  genesisState: new Map(state),
-                },
+      const buildNode = (databaseBasePath: string | undefined) => {
+        const isPersistent = databaseBasePath !== undefined;
+        return mainImporter(
+          {
+            ...config,
+            node: {
+              ...config.node,
+              databaseBasePath,
+              chainSpec: {
+                ...config.node.chainSpec,
+                genesisHeader: Encoder.encodeObject(Header.Codec, header, chainSpec),
+                genesisState: new Map(state),
               },
-              ancestry,
-              network: null,
             },
-            withRelPath,
-            {
-              initGenesisFromAncestry: fuzzConfig.initGenesisFromAncestry,
-              // Hybrid keeps leaf sets in RAM, so they must be windowed exactly
-              // like the in-memory backend; only the large values live on disk.
-              dummyFinalityDepth: 20,
-              pruneBlocks: true,
-              // The on-disk fuzz db is throwaway (we wipe it), so open it ephemeral and
-              // skip the fsync, we do not need durability here. On full spec ephemeral
-              // also turns on compression further down, so the big values do not grow the
-              // db too much. Tiny stays uncompressed, its db is small and speed matters more.
-              ephemeral: isPersistent,
-              stateBackend: isPersistent ? hybridStateBackend : "fjall",
-              // Reuse the keyspace for both fjall backends. Nothing to pass for
-              // the in-memory fallback.
-              sharedFjallKeyspace: fjallKeyspace ?? undefined,
-            },
-          );
-        };
-
-        if (fuzzDbBase !== undefined) {
-          try {
-            const fjallKeyspacePath = withRelPath(fuzzDbBase);
-            if (hybridStateBackend === FUZZ_DB_FJALL) {
-              // fjall-hybrid: values pile up across resets, so rebuild the
-              // keyspace periodically to avoid LSM read amplification.
-              if (resetCount === 1 || fjallKeyspace === null) {
-                // First reset: start from a clean slate.
-                await wipeFuzzDb(fuzzDbBase);
-                fjallKeyspace = await FjallRoot.open(fjallKeyspacePath, {
-                  ephemeral: true,
-                  cacheSizeBytes: FUZZ_FJALL_CACHE_BYTES,
-                });
-                logger.info`🗄️ Opened reusable fjall keyspace at ${fjallKeyspacePath}`;
-              } else if (resetCount % REBUILD_FJALL_KEYSPACE_EVERY === 0) {
-                // Periodic rebuild: close, wipe keyspace dir, and reopen.
-                const keyspace = fjallKeyspace;
-                fjallKeyspace = null;
-                await keyspace.close().catch(() => {});
-                await wipeFuzzDb(fuzzDbBase).catch(() => {});
-                fjallKeyspace = await FjallRoot.open(fjallKeyspacePath, {
-                  ephemeral: true,
-                  cacheSizeBytes: FUZZ_FJALL_CACHE_BYTES,
-                });
-                logger.info`🗄️ Rebuilt reusable fjall keyspace at ${fjallKeyspacePath}`;
-              }
-            } else {
-              // full-fjall: keep one keyspace open and recycle only the five
-              // partitions used by FjallBlocks/FjallStates.
-              if (resetCount === 1 || fjallKeyspace === null) {
-                await wipeFuzzDb(fuzzDbBase);
-                fjallKeyspace = await FjallRoot.open(fjallKeyspacePath, {
-                  ephemeral: true,
-                  cacheSizeBytes: FUZZ_FJALL_CACHE_BYTES,
-                });
-                logger.info`🗄️ Opened reusable fjall keyspace at ${fjallKeyspacePath}`;
-              } else if (resetCount % REBUILD_FJALL_KEYSPACE_EVERY === 0) {
-                // Periodic rebuild: delete/recreate keeps correctness, but a
-                // long-lived keyspace accumulates fjall write amplification.
-                const keyspace = fjallKeyspace;
-                fjallKeyspace = null;
-                await keyspace.close().catch(() => {});
-                await wipeFuzzDb(fuzzDbBase).catch(() => {});
-                fjallKeyspace = await FjallRoot.open(fjallKeyspacePath, {
-                  ephemeral: true,
-                  cacheSizeBytes: FUZZ_FJALL_CACHE_BYTES,
-                });
-                logger.info`🗄️ Rebuilt reusable fjall keyspace at ${fjallKeyspacePath}`;
-              } else if (fjallKeyspace !== null) {
-                const keyspace = fjallKeyspace;
-                await Promise.all(FUZZ_FJALL_PARTITIONS.map((name) => keyspace.deletePartition(name)));
-              }
-            }
-            runningNode = await buildNode(fuzzDbBase);
-            return await runningNode.getBestStateRootHash();
-          } catch (e) {
-            // A partially-opened db may leak on failure; acceptable for this degraded fallback (proper cleanup belongs in mainImporter).
-            logger.warn`Failed to open persistent fuzz db at ${fuzzDbBase}, falling back to in-memory: ${e}`;
-            runningNode = null;
-          }
-        }
-
-        runningNode = await buildNode(undefined);
-        return await runningNode.getBestStateRootHash();
-      })();
-      activeReset = reset;
-      const clearActiveReset = () => {
-        if (activeReset === reset) {
-          activeReset = null;
-        }
+            ancestry,
+            network: null,
+          },
+          withRelPath,
+          {
+            initGenesisFromAncestry: fuzzConfig.initGenesisFromAncestry,
+            dummyFinalityDepth: 20,
+            pruneBlocks: true,
+            ephemeral: isPersistent,
+            stateBackend: isPersistent ? hybridStateBackend : "fjall",
+            sharedFjallKeyspace: fjallKeyspace ?? undefined,
+          },
+        );
       };
-      reset.then(clearActiveReset, clearActiveReset);
-      return reset;
-    },
-  });
+
+      if (fuzzDbBase !== undefined) {
+        try {
+          const fjallKeyspacePath = withRelPath(fuzzDbBase);
+          if (hybridStateBackend === FUZZ_DB_FJALL) {
+            if (resetCount === 1 || fjallKeyspace === null) {
+              await wipeFuzzDb(fuzzDbBase);
+              fjallKeyspace = await FjallRoot.open(fjallKeyspacePath, {
+                ephemeral: true,
+                cacheSizeBytes: FUZZ_FJALL_CACHE_BYTES,
+              });
+              logger.info`🗄️ Opened reusable fjall keyspace at ${fjallKeyspacePath}`;
+            } else if (resetCount % REBUILD_FJALL_KEYSPACE_EVERY === 0) {
+              const keyspace = fjallKeyspace;
+              fjallKeyspace = null;
+              await keyspace.close().catch(() => {});
+              await wipeFuzzDb(fuzzDbBase).catch(() => {});
+              fjallKeyspace = await FjallRoot.open(fjallKeyspacePath, {
+                ephemeral: true,
+                cacheSizeBytes: FUZZ_FJALL_CACHE_BYTES,
+              });
+              logger.info`🗄️ Rebuilt reusable fjall keyspace at ${fjallKeyspacePath}`;
+            }
+          } else {
+            if (resetCount === 1 || fjallKeyspace === null) {
+              await wipeFuzzDb(fuzzDbBase);
+              fjallKeyspace = await FjallRoot.open(fjallKeyspacePath, {
+                ephemeral: true,
+                cacheSizeBytes: FUZZ_FJALL_CACHE_BYTES,
+              });
+              logger.info`🗄️ Opened reusable fjall keyspace at ${fjallKeyspacePath}`;
+            } else if (resetCount % REBUILD_FJALL_KEYSPACE_EVERY === 0) {
+              const keyspace = fjallKeyspace;
+              fjallKeyspace = null;
+              await keyspace.close().catch(() => {});
+              await wipeFuzzDb(fuzzDbBase).catch(() => {});
+              fjallKeyspace = await FjallRoot.open(fjallKeyspacePath, {
+                ephemeral: true,
+                cacheSizeBytes: FUZZ_FJALL_CACHE_BYTES,
+              });
+              logger.info`🗄️ Rebuilt reusable fjall keyspace at ${fjallKeyspacePath}`;
+            } else if (fjallKeyspace !== null) {
+              const keyspace = fjallKeyspace;
+              await Promise.all(FUZZ_FJALL_PARTITIONS.map((name) => keyspace.deletePartition(name)));
+            }
+          }
+          runningNode = await buildNode(fuzzDbBase);
+          return await runningNode.getBestStateRootHash();
+        } catch (e) {
+          logger.warn`Failed to open persistent fuzz db at ${fuzzDbBase}, falling back to in-memory: ${e}`;
+          runningNode = null;
+        }
+      }
+
+      runningNode = await buildNode(undefined);
+      return await runningNode.getBestStateRootHash();
+    })();
+    activeReset = reset;
+    const clearActiveReset = () => {
+      if (activeReset === reset) {
+        activeReset = null;
+      }
+    };
+    reset.then(clearActiveReset, clearActiveReset);
+    return reset;
+  };
+
+  if (fuzzConfig.version !== 1) {
+    throw new Error(`Unsupported fuzz protocol version: ${fuzzConfig.version}`);
+  }
+  const socketName = fuzzConfig.socket ?? "jam_target.sock";
+  const closeFuzzTarget = startIpcServer(socketName, (sender) => fuzzV1.FuzzTarget.new(handler, sender, chainSpec));
 
   return {
     close: async () => {

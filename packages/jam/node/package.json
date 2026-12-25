@@ -4,7 +4,6 @@
   "description": "The main typeberry node.",
   "main": "index.ts",
   "dependencies": {
-    "@opentelemetry/api": "1.10.0",
     "@typeberry/block": "*",
     "@typeberry/block-authorship": "*",
     "@typeberry/block-json": "*",
@@ -16,7 +15,6 @@
     "@typeberry/config-node": "*",
     "@typeberry/configs": "*",
     "@typeberry/crypto": "*",
-    "@typeberry/ext-ipc": "*",
     "@typeberry/fuzz-proto": "*",
     "@typeberry/hash": "*",
     "@typeberry/importer": "*",

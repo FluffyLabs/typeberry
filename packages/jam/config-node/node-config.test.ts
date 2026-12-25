@@ -1,14 +1,17 @@
 import assert from "node:assert";
 import fs from "node:fs";
 import { beforeEach, describe, it, mock } from "node:test";
-import { configs } from "@typeberry/configs";
-import polkajamConfig from "@typeberry/configs/typeberry-polkajam-dev.json" with { type: "json" };
+import { getDefaultConfig, getDevTinyConfig } from "@typeberry/configs";
 import { parseFromJson } from "@typeberry/json-parser";
 import { workspacePathFix } from "@typeberry/utils";
 import { KnownChainSpec, loadConfig, NodeConfiguration } from "./node-config.js";
 import { RpcOptions } from "./rpc.js";
 
 const withRelPath = workspacePathFix(`${import.meta.dirname}/../..`);
+const defaultConfig = getDefaultConfig();
+const devTinyConfig = getDevTinyConfig();
+const defaultChainSpec = defaultConfig.chain_spec as Record<string, unknown>;
+const devTinyChainSpec = devTinyConfig.chain_spec as Record<string, unknown>;
 
 const NODE_CONFIG_TEST = {
   $schema: "https://typeberry.dev/schemas/config-v1.schema.json",
@@ -95,13 +98,13 @@ describe("loadConfig", () => {
 
   it("should load default config", () => {
     const config = loadConfig(["default"], withRelPath);
-    assert.deepStrictEqual(config, parseFromJson(configs.default, NodeConfiguration.fromJson));
+    assert.deepStrictEqual(config, parseFromJson(defaultConfig, NodeConfiguration.fromJson));
     assert.deepStrictEqual(config.rpc, RpcOptions.new({ port: 19800 }));
   });
 
   it("should load dev config", () => {
     const config = loadConfig(["dev"], withRelPath);
-    assert.deepStrictEqual(config, parseFromJson(configs.devTiny, NodeConfiguration.fromJson));
+    assert.deepStrictEqual(config, parseFromJson(devTinyConfig, NodeConfiguration.fromJson));
   });
 
   it("should parse inline json config and deep merge onto previous entries", () => {
@@ -113,9 +116,9 @@ describe("loadConfig", () => {
       config,
       parseFromJson(
         {
-          ...configs.default,
+          ...defaultConfig,
           database_base_path: "/test/path",
-          chain_spec: { ...configs.default.chain_spec, bootnodes: [] },
+          chain_spec: { ...defaultChainSpec, bootnodes: [] },
         },
         NodeConfiguration.fromJson,
       ),
@@ -125,12 +128,12 @@ describe("loadConfig", () => {
   it("should load config from file if a valid file path is specified", () => {
     mock.method(fs, "readFileSync", (src: string) => {
       if (src === withRelPath("file.json")) {
-        return JSON.stringify(polkajamConfig);
+        return JSON.stringify(NODE_CONFIG_TEST);
       }
       throw new Error(`File ${src} not found`);
     });
     const config = loadConfig(["file.json"], withRelPath);
-    assert.deepStrictEqual(config, parseFromJson(polkajamConfig, NodeConfiguration.fromJson));
+    assert.deepStrictEqual(config, parseFromJson(NODE_CONFIG_TEST, NodeConfiguration.fromJson));
   });
 
   it("should load config from file and deep merge onto previous entries", () => {
@@ -145,8 +148,8 @@ describe("loadConfig", () => {
       config,
       parseFromJson(
         {
-          ...configs.default,
-          chain_spec: { ...configs.default.chain_spec, bootnodes: [] },
+          ...defaultConfig,
+          chain_spec: { ...defaultChainSpec, bootnodes: [] },
         },
         NodeConfiguration.fromJson,
       ),
@@ -159,8 +162,8 @@ describe("loadConfig", () => {
       config,
       parseFromJson(
         {
-          ...configs.default,
-          chain_spec: { ...configs.default.chain_spec, bootnodes: [] },
+          ...defaultConfig,
+          chain_spec: { ...defaultChainSpec, bootnodes: [] },
         },
         NodeConfiguration.fromJson,
       ),
@@ -173,8 +176,8 @@ describe("loadConfig", () => {
       config,
       parseFromJson(
         {
-          ...configs.default,
-          chain_spec: { ...configs.default.chain_spec, bootnodes: [] },
+          ...defaultConfig,
+          chain_spec: { ...defaultChainSpec, bootnodes: [] },
         },
         NodeConfiguration.fromJson,
       ),
@@ -193,8 +196,8 @@ describe("loadConfig", () => {
       config,
       parseFromJson(
         {
-          ...configs.default,
-          chain_spec: { ...configs.default.chain_spec, bootnodes: [] },
+          ...defaultConfig,
+          chain_spec: { ...defaultChainSpec, bootnodes: [] },
         },
         NodeConfiguration.fromJson,
       ),
@@ -215,9 +218,9 @@ describe("loadConfig", () => {
       config,
       parseFromJson(
         {
-          ...configs.devTiny,
+          ...devTinyConfig,
           database_base_path: "/test/path-1",
-          chain_spec: { ...configs.devTiny.chain_spec, bootnodes: [] },
+          chain_spec: { ...devTinyChainSpec, bootnodes: [] },
         },
         NodeConfiguration.fromJson,
       ),
