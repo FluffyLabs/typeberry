@@ -9,6 +9,7 @@
   "author": "Fluffy Labs",
   "license": "MPL-2.0",
   "dependencies": {
+    "@bloodberry/state-store": "file:../../../../bloodberry/packages/state-store",
     "@fjall-js/fjall": "0.5.0",
     "@typeberry/block": "*",
     "@typeberry/bytes": "*",

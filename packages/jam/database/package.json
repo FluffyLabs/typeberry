@@ -4,6 +4,7 @@
   "description": "Database abstraction for typeberry.",
   "main": "index.ts",
   "dependencies": {
+    "@bloodberry/state-store": "file:../../../../bloodberry/packages/state-store",
     "@typeberry/block": "*",
     "@typeberry/bytes": "*",
     "@typeberry/codec": "*",
