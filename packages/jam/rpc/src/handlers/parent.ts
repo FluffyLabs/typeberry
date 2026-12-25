@@ -17,7 +17,7 @@ export const parent: Handler<"parent"> = async ([headerHash], { db }) => {
     );
   }
 
-  const parentHash = header.parentHeaderHash.materialize();
+  const parentHash = header.parentHeaderHash;
 
   if (parentHash.isEqualTo(Bytes.zero(HASH_SIZE).asOpaque())) {
     throw new RpcError(RpcErrorCode.Other, `Parent not found for block: ${hashOpaque.toString()}`);
@@ -33,6 +33,6 @@ export const parent: Handler<"parent"> = async ([headerHash], { db }) => {
 
   return {
     header_hash: parentHash.raw,
-    slot: parentHeader.timeSlotIndex.materialize(),
+    slot: parentHeader.timeSlotIndex,
   };
 };

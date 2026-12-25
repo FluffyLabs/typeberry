@@ -14,55 +14,45 @@ import {
   ENTROPY_ENTRIES,
   PrivilegedServices,
   RecentBlocks,
-  type RecentBlocksView,
   ServiceAccountInfo,
   type State,
   StatisticsData,
-  type StatisticsDataView,
   type StorageKey,
   validatorsDataCodec,
 } from "@typeberry/state";
 import { AccumulationOutput, accumulationOutputComparator } from "@typeberry/state/accumulation-output.js";
 import { recentlyAccumulatedCodec } from "@typeberry/state/recently-accumulated.js";
-import { SafroleData, type SafroleDataView } from "@typeberry/state/safrole-data.js";
-import type { StateView } from "@typeberry/state/state-view.js";
+import { SafroleData } from "@typeberry/state/safrole-data.js";
 import type { U32 } from "@typeberry/utils";
 import { type StateKey, StateKeyIdx, stateKeys } from "./keys.js";
 
-export type StateCodec<T, V = T> = {
+export type StateCodec<T> = {
   key: StateKey;
-  Codec: Descriptor<T, V>;
+  Codec: Descriptor<T>;
   extract: (s: State) => T;
 };
 
 /** Serialization for particular state entries. */
 export namespace serialize {
-  /** C(1): https://graypaper.fluffylabs.dev/#/7e6ff6a/3b15013b1501?v=0.6.7 */
-  export const authPools: StateCodec<State["authPools"], ReturnType<StateView["authPoolsView"]>> = {
+  export const authPools: StateCodec<State["authPools"]> = {
     key: stateKeys.index(StateKeyIdx.Alpha),
     Codec: authPoolsCodec,
     extract: (s) => s.authPools,
   };
 
-  /** C(2): https://graypaper.fluffylabs.dev/#/7e6ff6a/3b31013b3101?v=0.6.7 */
-  export const authQueues: StateCodec<State["authQueues"], ReturnType<StateView["authQueuesView"]>> = {
+  export const authQueues: StateCodec<State["authQueues"]> = {
     key: stateKeys.index(StateKeyIdx.Phi),
     Codec: authQueuesCodec,
     extract: (s) => s.authQueues,
   };
 
-  /**
-   * C(3): Recent blocks with compatibility
-   *  https://graypaper.fluffylabs.dev/#/7e6ff6a/3b3e013b3e01?v=0.6.7
-   */
-  export const recentBlocks: StateCodec<RecentBlocks, RecentBlocksView> = {
+  export const recentBlocks: StateCodec<RecentBlocks> = {
     key: stateKeys.index(StateKeyIdx.Beta),
     Codec: RecentBlocks.Codec,
     extract: (s) => s.recentBlocks,
   };
 
-  /** C(4): https://graypaper.fluffylabs.dev/#/7e6ff6a/3b63013b6301?v=0.6.7 */
-  export const safrole: StateCodec<SafroleData, SafroleDataView> = {
+  export const safrole: StateCodec<SafroleData> = {
     key: stateKeys.index(StateKeyIdx.Gamma),
     Codec: SafroleData.Codec,
     extract: (s) =>
@@ -74,96 +64,67 @@ export namespace serialize {
       }),
   };
 
-  /** C(5): https://graypaper.fluffylabs.dev/#/7e6ff6a/3bba013bba01?v=0.6.7 */
   export const disputesRecords: StateCodec<DisputesRecords> = {
     key: stateKeys.index(StateKeyIdx.Psi),
     Codec: DisputesRecords.Codec,
     extract: (s) => s.disputesRecords,
   };
 
-  /** C(6): https://graypaper.fluffylabs.dev/#/7e6ff6a/3bf3013bf301?v=0.6.7 */
   export const entropy: StateCodec<State["entropy"]> = {
     key: stateKeys.index(StateKeyIdx.Eta),
     Codec: codecFixedSizeArray(codec.bytes(HASH_SIZE).asOpaque<EntropyHash>(), ENTROPY_ENTRIES),
     extract: (s) => s.entropy,
   };
 
-  /** C(7): https://graypaper.fluffylabs.dev/#/7e6ff6a/3b00023b0002?v=0.6.7 */
-  export const designatedValidators: StateCodec<
-    State["designatedValidatorData"],
-    ReturnType<StateView["designatedValidatorDataView"]>
-  > = {
+  export const designatedValidators: StateCodec<State["designatedValidatorData"]> = {
     key: stateKeys.index(StateKeyIdx.Iota),
     Codec: validatorsDataCodec,
     extract: (s) => s.designatedValidatorData,
   };
 
-  /** C(8): https://graypaper.fluffylabs.dev/#/7e6ff6a/3b0d023b0d02?v=0.6.7 */
-  export const currentValidators: StateCodec<
-    State["currentValidatorData"],
-    ReturnType<StateView["currentValidatorDataView"]>
-  > = {
+  export const currentValidators: StateCodec<State["currentValidatorData"]> = {
     key: stateKeys.index(StateKeyIdx.Kappa),
     Codec: validatorsDataCodec,
     extract: (s) => s.currentValidatorData,
   };
 
-  /** C(9): https://graypaper.fluffylabs.dev/#/7e6ff6a/3b1a023b1a02?v=0.6.7 */
-  export const previousValidators: StateCodec<
-    State["previousValidatorData"],
-    ReturnType<StateView["previousValidatorDataView"]>
-  > = {
+  export const previousValidators: StateCodec<State["previousValidatorData"]> = {
     key: stateKeys.index(StateKeyIdx.Lambda),
     Codec: validatorsDataCodec,
     extract: (s) => s.previousValidatorData,
   };
 
-  /** C(10): https://graypaper.fluffylabs.dev/#/7e6ff6a/3b27023b2702?v=0.6.7 */
-  export const availabilityAssignment: StateCodec<
-    State["availabilityAssignment"],
-    ReturnType<StateView["availabilityAssignmentView"]>
-  > = {
+  export const availabilityAssignment: StateCodec<State["availabilityAssignment"]> = {
     key: stateKeys.index(StateKeyIdx.Rho),
     Codec: availabilityAssignmentsCodec,
     extract: (s) => s.availabilityAssignment,
   };
 
-  /** C(11): https://graypaper.fluffylabs.dev/#/7e6ff6a/3b3e023b3e02?v=0.6.7 */
   export const timeslot: StateCodec<State["timeslot"]> = {
     key: stateKeys.index(StateKeyIdx.Tau),
     Codec: codec.u32.asOpaque<TimeSlot>(),
     extract: (s) => s.timeslot,
   };
 
-  /** C(12): https://graypaper.fluffylabs.dev/#/7e6ff6a/3b4c023b4c02?v=0.6.7 */
   export const privilegedServices: StateCodec<State["privilegedServices"]> = {
     key: stateKeys.index(StateKeyIdx.Chi),
     Codec: PrivilegedServices.Codec,
     extract: (s) => s.privilegedServices,
   };
 
-  /** C(13): https://graypaper.fluffylabs.dev/#/7e6ff6a/3b5e023b5e02?v=0.6.7 */
-  export const statistics: StateCodec<StatisticsData, StatisticsDataView> = {
+  export const statistics: StateCodec<StatisticsData> = {
     key: stateKeys.index(StateKeyIdx.Pi),
     Codec: StatisticsData.Codec,
     extract: (s) => s.statistics,
   };
 
-  /** C(14): https://graypaper.fluffylabs.dev/#/1c979cb/3bf0023bf002?v=0.7.1 */
-  export const accumulationQueue: StateCodec<
-    State["accumulationQueue"],
-    ReturnType<StateView["accumulationQueueView"]>
-  > = {
+  export const accumulationQueue: StateCodec<State["accumulationQueue"]> = {
     key: stateKeys.index(StateKeyIdx.Omega),
     Codec: accumulationQueueCodec,
     extract: (s) => s.accumulationQueue,
   };
 
-  /** C(15): https://graypaper.fluffylabs.dev/#/7e6ff6a/3b96023b9602?v=0.6.7 */
-  export const recentlyAccumulated: StateCodec<
-    State["recentlyAccumulated"],
-    ReturnType<StateView["recentlyAccumulatedView"]>
-  > = {
+  export const recentlyAccumulated: StateCodec<State["recentlyAccumulated"]> = {
     key: stateKeys.index(StateKeyIdx.Xi),
     Codec: recentlyAccumulatedCodec,
     extract: (s) => s.recentlyAccumulated,
@@ -216,5 +177,4 @@ export const dumpCodec = Descriptor.new<BytesBlob>(
   { bytes: 64, isExact: false },
   (e, v) => e.bytes(Bytes.fromBlob(v.raw, v.raw.length)),
   (d) => BytesBlob.blobFrom(d.bytes(d.source.length - d.bytesRead()).raw),
-  (s) => s.bytes(s.decoder.source.length - s.decoder.bytesRead()),
 );

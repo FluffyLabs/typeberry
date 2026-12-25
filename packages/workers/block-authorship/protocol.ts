@@ -20,7 +20,7 @@ export const protocol = createProtocol("block-authorship", {
   },
   fromWorker: {
     block: {
-      request: Block.Codec.View,
+      request: Block.Codec,
       response: codec.nothing,
     },
   },

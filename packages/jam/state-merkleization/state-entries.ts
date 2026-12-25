@@ -40,7 +40,6 @@ export class StateEntries {
     },
     (e, v) => stateEntriesSequenceCodec.encode(e, Array.from(v.dictionary)),
     (d) => StateEntries.fromEntriesUnsafe(stateEntriesSequenceCodec.decode(d)),
-    (s) => stateEntriesSequenceCodec.skip(s),
   );
 
   /** Turn in-memory state into it's serialized form. */

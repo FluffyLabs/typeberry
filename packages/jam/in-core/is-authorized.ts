@@ -46,10 +46,10 @@ export class IsAuthorized {
     coreIndex: CoreIndex,
     packageFetchData: WorkPackageFetchData,
   ): Promise<Result<AuthorizationOk, AuthorizationError>> {
-    const packageView = packageFetchData.packageView;
-    const authCodeHost = packageView.authCodeHost.materialize();
-    const authCodeHash = packageView.authCodeHash.materialize();
-    const authConfiguration = packageView.authConfiguration.materialize();
+    const packageView = packageFetchData.workPackage;
+    const authCodeHost = packageView.authCodeHost;
+    const authCodeHash = packageView.authCodeHash;
+    const authConfiguration = packageView.authConfiguration;
 
     // Look up the authorizer code from the auth code host service
     const service = state.getService(authCodeHost);

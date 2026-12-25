@@ -1,5 +1,4 @@
 import {
-  reencodeAsView,
   type ServiceId,
   type TimeSlot,
   tryAsCoreIndex,
@@ -9,20 +8,13 @@ import {
   tryAsTimeSlot,
   tryAsValidatorIndex,
 } from "@typeberry/block";
-import { codecKnownSizeArray, codecWithContext } from "@typeberry/block/codec-utils.js";
-import {
-  Credential,
-  GuaranteesExtrinsicBounds,
-  type GuaranteesExtrinsicView,
-  guaranteesExtrinsicCodec,
-  ReportGuarantee,
-} from "@typeberry/block/guarantees.js";
+import { Credential, type GuaranteesExtrinsic, type ReportGuarantee } from "@typeberry/block/guarantees.js";
 import { RefineContext, type WorkPackageHash, type WorkPackageInfo } from "@typeberry/block/refine-context.js";
 import { testWorkReportHex } from "@typeberry/block/test-helpers.js";
 import { WorkReport } from "@typeberry/block/work-report.js";
 import { WorkExecResult, WorkRefineLoad, WorkResult } from "@typeberry/block/work-result.js";
 import { asKnownSize, Bytes, BytesBlob, FixedSizeArray, HashDictionary, HashSet } from "@typeberry/bytes";
-import { codec, Decoder } from "@typeberry/codec";
+import { Decoder } from "@typeberry/codec";
 import { type ChainSpec, tinyChainSpec } from "@typeberry/config";
 import {
   BANDERSNATCH_KEY_BYTES,
@@ -118,33 +110,11 @@ export function newWorkReport({
 }
 
 export function guaranteesAsView(
-  spec: ChainSpec,
+  _spec: ChainSpec,
   guarantees: readonly ReportGuarantee[],
-  { disableCredentialsRangeCheck = false }: { disableCredentialsRangeCheck?: boolean } = {},
-): GuaranteesExtrinsicView {
-  if (disableCredentialsRangeCheck) {
-    const fakeCodec = codecWithContext((context) =>
-      codecKnownSizeArray(
-        codec.Class(ReportGuarantee, {
-          report: WorkReport.Codec,
-          slot: codec.u32.asOpaque<TimeSlot>(),
-          credentials: codecKnownSizeArray(Credential.Codec, {
-            minLength: 0,
-            maxLength: 5,
-          }),
-        }),
-        {
-          minLength: 0,
-          maxLength: context.coresCount,
-          typicalLength: context.coresCount,
-        },
-        GuaranteesExtrinsicBounds,
-      ),
-    );
-    return reencodeAsView(fakeCodec, asOpaqueType(guarantees), spec);
-  }
-
-  return reencodeAsView(guaranteesExtrinsicCodec, asOpaqueType(guarantees), spec);
+  _options: { disableCredentialsRangeCheck?: boolean } = {},
+): GuaranteesExtrinsic {
+  return asOpaqueType(guarantees);
 }
 
 export async function newReports(options: Parameters<typeof newReportsState>[0] = {}) {

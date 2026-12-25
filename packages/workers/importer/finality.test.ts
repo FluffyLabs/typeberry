@@ -1,16 +1,9 @@
 import assert from "node:assert";
 import { before, describe, it } from "node:test";
-import {
-  Block,
-  DisputesExtrinsic,
-  Extrinsic,
-  Header,
-  type HeaderHash,
-  reencodeAsView,
-  tryAsTimeSlot,
-} from "@typeberry/block";
+import { Block, DisputesExtrinsic, Extrinsic, Header, type HeaderHash, tryAsTimeSlot } from "@typeberry/block";
 
 import { asKnownSize } from "@typeberry/bytes";
+import { Encoder } from "@typeberry/codec";
 import { tinyChainSpec } from "@typeberry/config";
 import { Blake2b, WithHash } from "@typeberry/crypto";
 import { InMemoryBlocks } from "@typeberry/database";
@@ -49,8 +42,10 @@ async function createBlock(db: InMemoryBlocks, parent: HeaderHash, slot = 0): Pr
     }),
   });
 
-  const blockView = reencodeAsView(Block.Codec, block, tinyChainSpec);
-  const headerHash = blake2b.hashBytes(blockView.header.view().encoded()).asOpaque<HeaderHash>();
+  const blockView = block;
+  const headerHash = blake2b
+    .hashBytes(Encoder.encodeObject(Header.Codec, blockView.header, tinyChainSpec))
+    .asOpaque<HeaderHash>();
 
   await db.insertBlock(WithHash.new(headerHash, blockView));
 

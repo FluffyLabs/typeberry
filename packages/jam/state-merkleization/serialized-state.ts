@@ -14,31 +14,26 @@ import {
   type StorageKey,
   tryAsLookupHistorySlots,
 } from "@typeberry/state";
-import type { StateView, WithStateView } from "@typeberry/state/state-view.js";
-import type { U32 } from "@typeberry/utils";
-import { TEST_COMPARE_USING } from "@typeberry/utils";
+import { TEST_COMPARE_USING, type U32 } from "@typeberry/utils";
 import type { StateKey } from "./keys.js";
 import { serialize } from "./serialize.js";
-import { type SerializedStateBackend, SerializedStateView } from "./serialized-state-view.js";
 import type { StateEntries } from "./state-entries.js";
 
+/** Abstraction over a backend containing serialized state entries. */
+export interface SerializedStateBackend {
+  get(key: StateKey): BytesBlob | null;
+}
+
 /**
- * State object which reads it's entries from some backend.
- *
- * It differs from `InMemoryState` by needing to serialize the keys before accessing them.
- *
- * NOTE: the object has no way of knowing if all of the required data is present
- * in the backend layer, so it MAY fail during runtime.
+ * State object which reads its entries from some serialized backend.
  */
 export class SerializedState<T extends SerializedStateBackend = SerializedStateBackend>
-  implements State, WithStateView, EnumerableState
+  implements State, EnumerableState
 {
-  /** Create a state-like object from collection of serialized entries. */
   static fromStateEntries(spec: ChainSpec, blake2b: Blake2b, state: StateEntries, recentServices: ServiceId[] = []) {
     return new SerializedState(spec, blake2b, state, recentServices);
   }
 
-  /** Create a state-like object backed by some DB. */
   static new<T extends SerializedStateBackend>(
     spec: ChainSpec,
     blake2b: Blake2b,
@@ -49,37 +44,21 @@ export class SerializedState<T extends SerializedStateBackend = SerializedStateB
   }
 
   private dataCache: HashDictionary<StateKey, unknown> = HashDictionary.new();
-  private viewCache: HashDictionary<StateKey, unknown> = HashDictionary.new();
 
   private constructor(
     private readonly spec: ChainSpec,
     private readonly blake2b: Blake2b,
     public backend: T,
-    /** Best-effort list of recently active services. */
     private readonly recentlyUsedServices: ServiceId[],
   ) {}
 
-  /** Comparing the serialized states, just means comparing their backends. */
   [TEST_COMPARE_USING]() {
     return this.backend;
   }
 
-  /** Return a non-decoding version of the state. */
-  view(): StateView {
-    return SerializedStateView.new({
-      spec: this.spec,
-      backend: this.backend,
-      recentlyUsedServices: this.recentlyUsedServices,
-      viewCache: this.viewCache,
-    });
-  }
-
-  // TODO [ToDr] Temporary method to update the state,
-  // without changing references.
   public updateBackend(newBackend: T) {
     this.backend = newBackend;
     this.dataCache = HashDictionary.new();
-    this.viewCache = HashDictionary.new();
   }
 
   recentServiceIds(): readonly ServiceId[] {
@@ -88,7 +67,7 @@ export class SerializedState<T extends SerializedStateBackend = SerializedStateB
 
   getService(id: ServiceId): SerializedService | null {
     const serviceData = this.retrieveOptional(serialize.serviceData(id));
-    if (serviceData === undefined) {
+    if (serviceData === undefined || serviceData === null) {
       return null;
     }
 

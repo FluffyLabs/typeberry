@@ -3,11 +3,10 @@ import {
   type EntropyHash,
   encodeUnsealedHeader,
   Header,
-  reencodeAsView,
   type TimeSlot,
   type ValidatorIndex,
 } from "@typeberry/block";
-import { type BlockView, Extrinsic } from "@typeberry/block/block.js";
+import { Extrinsic } from "@typeberry/block/block.js";
 import { DisputesExtrinsic } from "@typeberry/block/disputes.js";
 import type { SignedTicket } from "@typeberry/block/tickets.js";
 import { Bytes, BytesBlob, HashSet } from "@typeberry/bytes";
@@ -86,9 +85,9 @@ export class BlockGenerator {
     sealPayload: BlockSealInput,
     timeSlot: TimeSlot,
     pendingTickets: { ticket: SignedTicket; id: EntropyHash }[] = [],
-  ): Promise<BlockView> {
+  ): Promise<Block> {
     const newBlock = await this.nextBlock(validatorIndex, bandersnatchSecret, sealPayload, timeSlot, pendingTickets);
-    return reencodeAsView(Block.Codec, newBlock, this.chainSpec);
+    return newBlock;
   }
 
   /**
@@ -208,8 +207,8 @@ export class BlockGenerator {
       }),
     });
 
-    const extrinsicView = reencodeAsView(Extrinsic.Codec, extrinsic, this.chainSpec);
-    const extrinsicHash = hasher.extrinsic(extrinsicView).hash;
+    const extrinsicView = extrinsic;
+    const extrinsicHash = hasher.extrinsic(extrinsicView, this.chainSpec).hash;
 
     const safrole = new Safrole(this.chainSpec, this.blake2b, lastState);
     const safroleResult = await safrole.blockAuthorshipTransition({
@@ -245,7 +244,7 @@ export class BlockGenerator {
       this.bandersnatch,
       bandersnatchSecret,
       sealPayload,
-      encodeUnsealedHeader(reencodeAsView(Header.Codec, unsealedHeader, this.chainSpec)),
+      encodeUnsealedHeader(unsealedHeader, this.chainSpec),
     );
 
     if (sealResult.isError) {

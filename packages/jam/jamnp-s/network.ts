@@ -1,5 +1,5 @@
 import { setTimeout } from "node:timers/promises";
-import type { BlockView, HeaderHash } from "@typeberry/block";
+import type { Block, HeaderHash } from "@typeberry/block";
 import type { ChainSpec } from "@typeberry/config";
 import type { ed25519 } from "@typeberry/crypto";
 import { Blake2b } from "@typeberry/crypto";
@@ -22,7 +22,7 @@ export async function setup(
   spec: ChainSpec,
   blocks: BlocksDb,
   // TODO [ToDr] handle back pressure?
-  onNewBlocks: (blocks: BlockView[]) => Promise<void>,
+  onNewBlocks: (blocks: Block[]) => Promise<void>,
 ) {
   const blake2b = await Blake2b.createHasher();
   const genesisFirstBytes = genesisHash.toString().slice(2, 10);

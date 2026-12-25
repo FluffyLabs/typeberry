@@ -1,4 +1,4 @@
-import { Block, emptyBlock, Header, type HeaderHash, reencodeAsView, type TimeSlot } from "@typeberry/block";
+import { Block, emptyBlock, Header, type HeaderHash, type TimeSlot } from "@typeberry/block";
 import { Bytes, type BytesBlob } from "@typeberry/bytes";
 import { Decoder } from "@typeberry/codec";
 import { type ChainSpec, fullChainSpec, tinyChainSpec } from "@typeberry/config";
@@ -78,7 +78,7 @@ export async function initializeDatabase(
   const genesisHeader = Decoder.decodeObject(Header.Codec, config.genesisHeader, spec);
   const genesisExtrinsic = emptyBlock().extrinsic;
   const genesisBlock = Block.create({ header: genesisHeader, extrinsic: genesisExtrinsic });
-  const blockView = reencodeAsView(Block.Codec, genesisBlock, spec);
+  const blockView = genesisBlock;
   logger.log`🧬 Writing genesis block #${genesisHeader.timeSlotIndex}: ${genesisHeaderHash}`;
 
   const { genesisStateSerialized, genesisStateRootHash } = loadGenesisState(spec, blake2b, config.genesisState);
@@ -90,7 +90,7 @@ export async function initializeDatabase(
   await blocks.insertBlock(WithHash.new(initialBlockHash, blockView));
   // insert fake blocks for ancestry data
   for (const [hash, slot] of ancestry) {
-    await blocks.insertBlock(WithHash.new(hash, reencodeAsView(Block.Codec, emptyBlock(slot), spec)));
+    await blocks.insertBlock(WithHash.new(hash, emptyBlock(slot)));
   }
   await states.insertInitialState(initialBlockHash, genesisStateSerialized);
   await blocks.setPostStateRoot(initialBlockHash, genesisStateRootHash);

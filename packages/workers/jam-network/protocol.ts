@@ -1,11 +1,9 @@
-import type { HeaderHash } from "@typeberry/block";
+import { Block, type HeaderHash, headerWithHashCodec } from "@typeberry/block";
 import { type CodecRecord, codec } from "@typeberry/codec";
 import { ED25519_PRIV_KEY_BYTES, type Ed25519SecretSeed, HASH_SIZE } from "@typeberry/crypto";
 import type { U16 } from "@typeberry/utils";
 import { WithDebug } from "@typeberry/utils";
-
-export type { NetworkingApi, NetworkingInternal } from "./messages.js";
-export { protocol } from "./messages.js";
+import { type Api, createProtocol, type Internal } from "@typeberry/workers-api";
 
 /** Network-specific worker initialisatation. */
 export class NetworkingConfig extends WithDebug {
@@ -36,3 +34,25 @@ export class NetworkingConfig extends WithDebug {
     super();
   }
 }
+
+export const protocol = createProtocol("net", {
+  toWorker: {
+    newHeader: {
+      request: headerWithHashCodec,
+      response: codec.nothing,
+    },
+    finish: {
+      request: codec.nothing,
+      response: codec.nothing,
+    },
+  },
+  fromWorker: {
+    blocks: {
+      request: codec.sequenceVarLen(Block.Codec),
+      response: codec.nothing,
+    },
+  },
+});
+
+export type NetworkingInternal = Internal<typeof protocol>;
+export type NetworkingApi = Api<typeof protocol>;

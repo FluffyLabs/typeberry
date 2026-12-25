@@ -1,5 +1,5 @@
 import { asKnownSize } from "@typeberry/bytes";
-import { type CodecRecord, codec, type DescribedBy } from "@typeberry/codec";
+import { type CodecRecord, codec } from "@typeberry/codec";
 import { WithDebug } from "@typeberry/utils";
 import { type AssurancesExtrinsic, assurancesExtrinsicCodec } from "./assurances.js";
 import { type TimeSlot, tryAsTimeSlot } from "./common.js";
@@ -60,9 +60,6 @@ export class Extrinsic extends WithDebug {
   }
 }
 
-/** Undecoded View of an [`Extrinsic`]. */
-export type ExtrinsicView = DescribedBy<typeof Extrinsic.Codec.View>;
-
 /**
  * The block consists of the header and some external input data (extrinsic).
  *
@@ -88,9 +85,6 @@ export class Block extends WithDebug {
     super();
   }
 }
-
-/** Undecoded View of a [`Block`]. */
-export type BlockView = DescribedBy<typeof Block.Codec.View>;
 
 export function emptyBlock(slot: TimeSlot = tryAsTimeSlot(0)) {
   const header = Header.create({ ...Header.empty(), timeSlotIndex: slot });

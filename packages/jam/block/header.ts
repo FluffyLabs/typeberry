@@ -1,5 +1,6 @@
 import { Bytes, BytesBlob } from "@typeberry/bytes";
-import { type CodecRecord, codec, type DescribedBy } from "@typeberry/codec";
+import { type CodecRecord, codec, Encoder } from "@typeberry/codec";
+import type { ChainSpec } from "@typeberry/config";
 import {
   BANDERSNATCH_KEY_BYTES,
   type BandersnatchKey,
@@ -63,8 +64,6 @@ export class TicketsMarker extends WithDebug {
   }
 }
 
-export type TicketsMarkerView = DescribedBy<typeof TicketsMarker.Codec.View>;
-
 /**
  * For the first block in a new epoch, the epoch marker is set
  * and contains the epoch randomness and validator keys
@@ -95,17 +94,13 @@ export class EpochMarker extends WithDebug {
   }
 }
 
-export type EpochMarkerView = DescribedBy<typeof EpochMarker.Codec.View>;
-
 /**
  * Return an encoded header without the seal components.
  *
  * https://graypaper.fluffylabs.dev/#/68eaa1f/370202370302?v=0.6.4
  */
-export const encodeUnsealedHeader = (view: HeaderView): BytesBlob => {
-  // we basically need to omit the last field, perhaps there is better
-  // way to do that, but this seems like the most straightforward
-  const encodedFullHeader = view.encoded().raw;
+export const encodeUnsealedHeader = (header: Header, spec: ChainSpec): BytesBlob => {
+  const encodedFullHeader = Encoder.encodeObject(Header.Codec, header, spec).raw;
   const encodedUnsealedLen = encodedFullHeader.length - BANDERSNATCH_VRF_SIGNATURE_BYTES;
   return BytesBlob.blobFrom(encodedFullHeader.subarray(0, encodedUnsealedLen));
 };
@@ -178,20 +173,10 @@ export class Header extends WithDebug {
   }
 }
 
-/** Undecoded View of the [`Header`]. */
-export type HeaderView = DescribedBy<typeof Header.Codec.View>;
-
-/**
- *  A codec-aware header with hash.
- *
- * TODO [ToDr] It seems that it's impossible to create a codec for generic class.
- * The typescript type system really needs concrete objects to resolve the types:
- * `DescriptorRecord` or `CodecRecord` for some reason.
- */
-class HeaderViewWithHash extends WithHash<HeaderHash, HeaderView> {
+class HeaderViewWithHash extends WithHash<HeaderHash, Header> {
   static Codec = codec.Class(HeaderViewWithHash, {
     hash: codec.bytes(HASH_SIZE).asOpaque<HeaderHash>(),
-    data: Header.Codec.View,
+    data: Header.Codec,
   });
 
   static create({ hash, data }: CodecRecord<HeaderViewWithHash>) {
@@ -199,4 +184,4 @@ class HeaderViewWithHash extends WithHash<HeaderHash, HeaderView> {
   }
 }
 /** Encoding of header + hash. */
-export const headerViewWithHashCodec = HeaderViewWithHash.Codec;
+export const headerWithHashCodec = HeaderViewWithHash.Codec;

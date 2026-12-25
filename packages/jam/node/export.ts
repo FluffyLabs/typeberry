@@ -62,7 +62,7 @@ export async function exportBlocks(jamNodeConfig: JamConfig, output: string, wit
 
     if (header !== null) {
       hashes.push(currentHash);
-      currentHash = header.parentHeaderHash.materialize();
+      currentHash = header.parentHeaderHash;
     } else {
       break;
     }
@@ -82,8 +82,8 @@ export async function exportBlocks(jamNodeConfig: JamConfig, output: string, wit
     }
 
     const block = BlockCodec.create({
-      header: header.materialize(),
-      extrinsic: extrinsic.materialize(),
+      header: header,
+      extrinsic: extrinsic,
     });
     const encodedBlock = Encoder.encodeObject(BlockCodec.Codec, block, chainSpec);
 
@@ -91,7 +91,7 @@ export async function exportBlocks(jamNodeConfig: JamConfig, output: string, wit
       fs.appendFileSync(output, encodedBlock.raw);
       logger.log`✅ Exported block ${i + 1}/${hashes.length}`;
     } else {
-      const filename = `${header.timeSlotIndex.materialize().toString().padStart(8, "0")}.bin`;
+      const filename = `${header.timeSlotIndex.toString().padStart(8, "0")}.bin`;
       const filepath = path.join(output, filename);
       fs.writeFileSync(filepath, encodedBlock.raw);
       logger.log`✅ Exported block ${i + 1}/${hashes.length}: ${filename}`;

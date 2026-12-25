@@ -1,4 +1,4 @@
-import { type BlockView, type HeaderHash, type HeaderView, type StateRootHash, tryAsTimeSlot } from "@typeberry/block";
+import { type Block, type Header, type HeaderHash, type StateRootHash, tryAsTimeSlot } from "@typeberry/block";
 import type { ChainSpec } from "@typeberry/config";
 import { WithHash } from "@typeberry/crypto";
 import type { BlocksDb, LeafDb, StatesDb, StateUpdateError } from "@typeberry/database";
@@ -25,7 +25,7 @@ export type ImporterError =
 const importerError = <Kind extends ImporterErrorKind, Err extends ImporterError["error"]>(
   kind: Kind,
   nested: ErrorResult<Err>,
-) => Result.taggedError<WithHash<HeaderHash, HeaderView>, Kind, Err>(ImporterErrorKind, kind, nested);
+) => Result.taggedError<WithHash<HeaderHash, Header>, Kind, Err>(ImporterErrorKind, kind, nested);
 
 export type ImporterOptions = {
   initGenesisFromAncestry?: boolean;
@@ -89,7 +89,7 @@ export class Importer {
     this.options = args.options ?? {};
     this.events = args.events ?? ImporterStats.new(() => this.states.diskSizeInBytes?.() ?? null);
 
-    this.verifier = BlockVerifier.new(args.hasher, args.blocks);
+    this.verifier = BlockVerifier.new(args.hasher, args.blocks, args.spec);
     this.stf = OnChain.assemble({
       chainSpec: args.spec,
       state,
@@ -113,7 +113,7 @@ export class Importer {
     }
   }
 
-  public async importBlockWithStateRoot(block: BlockView): Promise<Result<StateRootHash, ImporterError>> {
+  public async importBlockWithStateRoot(block: Block): Promise<Result<StateRootHash, ImporterError>> {
     const res = await this.importBlock(block);
     if (res.isOk) {
       return Result.ok(this.state.backend.getStateRoot(this.hasher.blake2b));
@@ -121,12 +121,12 @@ export class Importer {
     return res;
   }
 
-  public async importBlock(block: BlockView): Promise<Result<WithHash<HeaderHash, HeaderView>, ImporterError>> {
+  public async importBlock(block: Block): Promise<Result<WithHash<HeaderHash, Header>, ImporterError>> {
     const timeSlot = extractTimeSlot(block);
 
     const onEnd = this.events.onBlockImportingStarted(timeSlot);
 
-    let maybeBestHeader: Result<WithHash<HeaderHash, HeaderView>, ImporterError> | null = null;
+    let maybeBestHeader: Result<WithHash<HeaderHash, Header>, ImporterError> | null = null;
     try {
       maybeBestHeader = await this.importBlockInternal(block);
       return maybeBestHeader;
@@ -145,9 +145,7 @@ export class Importer {
     }
   }
 
-  private async importBlockInternal(
-    block: BlockView,
-  ): Promise<Result<WithHash<HeaderHash, HeaderView>, ImporterError>> {
+  private async importBlockInternal(block: Block): Promise<Result<WithHash<HeaderHash, Header>, ImporterError>> {
     const logger = this.logger;
     logger.log`🧱 Attempting to import a new block`;
 
@@ -162,7 +160,7 @@ export class Importer {
     logger.log`${hash.ok} ${timerVerify}`;
 
     // TODO [ToDr] This is incomplete/temporary fork support!
-    const parentHash = block.header.view().parentHeaderHash.materialize();
+    const parentHash = block.header.parentHeaderHash;
     if (!this.currentHash.isEqualTo(parentHash)) {
       const state = this.states.getState(parentHash);
       if (state === null) {
@@ -180,7 +178,7 @@ export class Importer {
       this.currentHash = parentHash;
     }
 
-    const timeSlot = block.header.view().timeSlotIndex.materialize();
+    const timeSlot = block.header.timeSlotIndex;
     const headerHash = hash.ok;
     logger.log`🧱 Verified block: Got hash ${headerHash} for block at slot ${timeSlot}.`;
     const timerStf = MEASURE.importStf();
@@ -234,7 +232,7 @@ export class Importer {
       }
     }
 
-    return Result.ok(WithHash.new(headerHash, block.header.view()));
+    return Result.ok(WithHash.new(headerHash, block.header));
   }
 
   getBestStateRootHash() {
@@ -263,9 +261,9 @@ export class Importer {
  *
  * NOTE: it may fail if encoding is invalid.
  */
-function extractTimeSlot(block: BlockView) {
+function extractTimeSlot(block: Block) {
   try {
-    return block.header.view().timeSlotIndex.materialize();
+    return block.header.timeSlotIndex;
   } catch {
     return tryAsTimeSlot(2 ** 32 - 1);
   }

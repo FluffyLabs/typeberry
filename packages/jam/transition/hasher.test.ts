@@ -45,7 +45,7 @@ describe("TransitionHasher", () => {
         },
       });
       const encodedBlock = Encoder.encodeObject(Extrinsic.Codec, extrinsic, spec);
-      return Decoder.decodeObject(Extrinsic.Codec.View, encodedBlock, spec);
+      return Decoder.decodeObject(Extrinsic.Codec, encodedBlock, spec);
     }
 
     function prepareTickets() {
@@ -124,7 +124,7 @@ describe("TransitionHasher", () => {
         HASH_SIZE,
       ).asOpaque();
 
-      const result = hasher.extrinsic(extrinsicView).hash;
+      const result = hasher.extrinsic(extrinsicView, tinyChainSpec).hash;
 
       deepEqual(result, expectedResult);
     });
@@ -138,7 +138,7 @@ describe("TransitionHasher", () => {
         HASH_SIZE,
       ).asOpaque();
 
-      const result = hasher.extrinsic(extrinsicView).hash;
+      const result = hasher.extrinsic(extrinsicView, tinyChainSpec).hash;
 
       deepEqual(result, expectedResult);
     });
@@ -156,7 +156,7 @@ describe("TransitionHasher", () => {
         HASH_SIZE,
       ).asOpaque();
 
-      const result = hasher.extrinsic(extrinsicView).hash;
+      const result = hasher.extrinsic(extrinsicView, tinyChainSpec).hash;
 
       deepEqual(result, expectedResult);
     });

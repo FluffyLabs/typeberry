@@ -1,5 +1,5 @@
-import type { GuaranteesExtrinsicView } from "@typeberry/block/guarantees.js";
-import type { State, StateView } from "@typeberry/state";
+import type { GuaranteesExtrinsic } from "@typeberry/block/guarantees.js";
+import type { State } from "@typeberry/state";
 import { OK, Result, sumU64 } from "@typeberry/utils";
 import { ReportsError } from "./error.js";
 
@@ -7,13 +7,12 @@ import { ReportsError } from "./error.js";
 export const G_A = 10_000_000;
 
 export function verifyPostSignatureChecks(
-  input: GuaranteesExtrinsicView,
+  input: GuaranteesExtrinsic,
   availabilityAssignment: State["availabilityAssignment"],
-  authPools: ReturnType<StateView["authPoolsView"]>,
+  authPools: State["authPools"],
   services: State["getService"],
 ): Result<OK, ReportsError> {
-  for (const guaranteeView of input) {
-    const guarantee = guaranteeView.materialize();
+  for (const guarantee of input) {
     const report = guarantee.report;
     const coreIndex = report.coreIndex;
     /**
@@ -34,8 +33,7 @@ export function verifyPostSignatureChecks(
      * https://graypaper.fluffylabs.dev/#/ab2cdbd/155102155302?v=0.7.2
      */
     const authorizerHash = report.authorizerHash;
-    const authorizerPool = authPools.get(coreIndex);
-    const pool = authorizerPool?.materialize() ?? [];
+    const pool = authPools[coreIndex] ?? [];
     if (pool.find((hash) => hash.isEqualTo(authorizerHash)) === undefined) {
       return Result.error(
         ReportsError.CoreUnauthorized,

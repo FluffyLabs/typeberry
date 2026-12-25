@@ -1,5 +1,5 @@
-import { Block, type BlockView, type HeaderHash } from "@typeberry/block";
-import { BytesBlob } from "@typeberry/bytes";
+import { Block, type HeaderHash } from "@typeberry/block";
+import type { BytesBlob } from "@typeberry/bytes";
 import { type CodecRecord, codec, Decoder, Encoder } from "@typeberry/codec";
 import type { ChainSpec } from "@typeberry/config";
 import { HASH_SIZE } from "@typeberry/crypto";
@@ -69,7 +69,7 @@ export class ServerHandler implements StreamHandler<typeof STREAM_KIND> {
 
   static new(
     chainSpec: ChainSpec,
-    getBlockSequence: (streamId: StreamId, hash: HeaderHash, direction: Direction, maxBlocks: U32) => BlockView[],
+    getBlockSequence: (streamId: StreamId, hash: HeaderHash, direction: Direction, maxBlocks: U32) => Block[],
   ) {
     return new ServerHandler(chainSpec, getBlockSequence);
   }
@@ -81,7 +81,7 @@ export class ServerHandler implements StreamHandler<typeof STREAM_KIND> {
       hash: HeaderHash,
       direction: Direction,
       maxBlocks: U32,
-    ) => BlockView[],
+    ) => Block[],
   ) {}
 
   onStreamMessage(sender: StreamMessageSender, message: BytesBlob): void {
@@ -91,7 +91,7 @@ export class ServerHandler implements StreamHandler<typeof STREAM_KIND> {
     const blocks = this.getBlockSequence(sender.streamId, request.headerHash, request.direction, request.maxBlocks);
 
     sender.bufferAndSend(
-      Encoder.encodeObject(codec.sequenceFixLen(Block.Codec.View, blocks.length), blocks, this.chainSpec),
+      Encoder.encodeObject(codec.sequenceFixLen(Block.Codec, blocks.length), blocks, this.chainSpec),
     );
     sender.close();
   }
@@ -102,7 +102,7 @@ export class ServerHandler implements StreamHandler<typeof STREAM_KIND> {
 export class ClientHandler implements StreamHandler<typeof STREAM_KIND> {
   kind = STREAM_KIND;
 
-  private promiseResolvers: Map<StreamId, (value: BlockView[]) => void> = new Map();
+  private promiseResolvers: Map<StreamId, (value: Block[]) => void> = new Map();
   private promiseRejectors: Map<StreamId, (reason?: unknown) => void> = new Map();
 
   static new(chainSpec: ChainSpec) {
@@ -116,7 +116,7 @@ export class ClientHandler implements StreamHandler<typeof STREAM_KIND> {
     if (!this.promiseResolvers.has(streamId)) {
       throw new Error("Received an unexpected message from the server.");
     }
-    const blocks = Decoder.decodeSequence(Block.Codec.View, message, this.chainSpec);
+    const blocks = Decoder.decodeSequence(Block.Codec, message, this.chainSpec);
     logger.log`[${streamId}] Server returned ${blocks.length} blocks in ${message.length} bytes of data.`;
     this.promiseResolvers.get(streamId)?.(blocks);
     this.promiseResolvers.delete(streamId);
@@ -134,7 +134,7 @@ export class ClientHandler implements StreamHandler<typeof STREAM_KIND> {
     headerHash: HeaderHash,
     direction: Direction,
     maxBlocks: U32,
-  ): Promise<BlockView[]> {
+  ): Promise<Block[]> {
     const { streamId } = sender;
     if (this.promiseResolvers.has(streamId)) {
       throw new Error("It is disallowed to use the same stream for multiple requests.");
@@ -162,23 +162,22 @@ export enum BlockSequenceError {
 
 /** Handle request for block sequence by looking them up in the db. */
 export function handleGetBlockSequence(
-  chainSpec: ChainSpec,
+  _chainSpec: ChainSpec,
   blocks: BlocksDb,
   startHash: HeaderHash,
   direction: Direction,
   limit: U32,
-): Result<BlockView[], BlockSequenceError> {
-  const getBlockView = (hash: HeaderHash): BlockView | null => {
+): Result<Block[], BlockSequenceError> {
+  const getBlock = (hash: HeaderHash): Block | null => {
     const header = blocks.getHeader(hash);
     const extrinsic = blocks.getExtrinsic(hash);
     if (header === null || extrinsic === null) {
       return null;
     }
-    const blockView = BytesBlob.blobFromParts(header.encoded().raw, extrinsic.encoded().raw);
-    return Decoder.decodeObject(Block.Codec.View, blockView, chainSpec);
+    return Block.create({ header, extrinsic });
   };
 
-  const startBlock = getBlockView(startHash);
+  const startBlock = getBlock(startHash);
   if (startBlock === null) {
     return Result.error(
       BlockSequenceError.NoStartBlock,
@@ -190,12 +189,12 @@ export function handleGetBlockSequence(
     // Since we don't have an index of all blocks, we need to start from
     // the last block and reach the `startBlock`.
     const response: HeaderHash[] = [];
-    const startIndex = startBlock.header.view().timeSlotIndex.materialize();
+    const startIndex = startBlock.header.timeSlotIndex;
     let currentHash = blocks.getBestHeaderHash();
     for (;;) {
       const currentHeader = blocks.getHeader(currentHash);
       // some errornuous situation, we didn't really reach the block?
-      if (currentHeader === null || currentHeader.timeSlotIndex.materialize() < startIndex) {
+      if (currentHeader === null || currentHeader.timeSlotIndex < startIndex) {
         return Result.error(
           BlockSequenceError.BlockOnFork,
           () => `Block sequence error: start block ${startHash} appears to be on a fork`,
@@ -208,14 +207,14 @@ export function handleGetBlockSequence(
             .reverse()
             .slice(0, limit)
             .flatMap((hash) => {
-              const view = getBlockView(hash);
+              const view = getBlock(hash);
               return view === null ? [] : [view];
             }),
         );
       }
       // otherwise include current hash in potential response and move further down.
       response.push(currentHash);
-      currentHash = currentHeader.parentHeaderHash.materialize();
+      currentHash = currentHeader.parentHeaderHash;
     }
   }
 
@@ -224,7 +223,7 @@ export function handleGetBlockSequence(
 
   // now iterate a bit over ancestor blocks
   for (let i = 0; i < limit; i++) {
-    const parent = getBlockView(currentBlock.header.view().parentHeaderHash.materialize());
+    const parent = getBlock(currentBlock.header.parentHeaderHash);
     if (parent === null) {
       break;
     }

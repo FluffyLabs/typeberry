@@ -196,7 +196,7 @@ export const SUPPORTED_TYPES: readonly SupportedType[] = [
         if (option === "as-block") {
           return looseType({
             encode: Block.Codec,
-            value: test.block.materialize(),
+            value: test.block,
           });
         }
 
@@ -212,7 +212,7 @@ export const SUPPORTED_TYPES: readonly SupportedType[] = [
         }
 
         if (option === "as-state-fuzz-message") {
-          const blockHeader = test.block.header.materialize();
+          const blockHeader = test.block.header;
           const init = v1.Initialize.create({
             header: Header.empty(),
             keyvals: test.pre_state.keyvals,

@@ -1,4 +1,4 @@
-import { Block, type BlockView, Header, type HeaderHash, type StateRootHash, type TimeSlot } from "@typeberry/block";
+import { Block, Header, type HeaderHash, type StateRootHash, type TimeSlot } from "@typeberry/block";
 import type { BytesBlob } from "@typeberry/bytes";
 import { type CodecRecord, codec } from "@typeberry/codec";
 import { HASH_SIZE, TRUNCATED_HASH_SIZE, type TruncatedHash } from "@typeberry/crypto";
@@ -220,7 +220,7 @@ export type MessageData =
   | { type: MessageType.PeerInfo; value: PeerInfo }
   | { type: MessageType.Initialize; value: Initialize }
   | { type: MessageType.StateRoot; value: StateRoot }
-  | { type: MessageType.ImportBlock; value: BlockView }
+  | { type: MessageType.ImportBlock; value: Block }
   | { type: MessageType.GetState; value: GetState }
   | { type: MessageType.State; value: KeyValue[] }
   | { type: MessageType.Error; value: ErrorMessage };
@@ -254,7 +254,7 @@ export const messageCodec = codec.custom<MessageData>(
         stateRootCodec.encode(e, msg.value);
         break;
       case MessageType.ImportBlock:
-        Block.Codec.View.encode(e, msg.value);
+        Block.Codec.encode(e, msg.value);
         break;
       case MessageType.GetState:
         getStateCodec.encode(e, msg.value);
@@ -279,41 +279,13 @@ export const messageCodec = codec.custom<MessageData>(
       case MessageType.StateRoot:
         return { type: MessageType.StateRoot, value: stateRootCodec.decode(d) };
       case MessageType.ImportBlock:
-        return { type: MessageType.ImportBlock, value: Block.Codec.View.decode(d) };
+        return { type: MessageType.ImportBlock, value: Block.Codec.decode(d) };
       case MessageType.GetState:
         return { type: MessageType.GetState, value: getStateCodec.decode(d) };
       case MessageType.State:
         return { type: MessageType.State, value: stateCodec.decode(d) };
       case MessageType.Error:
         return { type: MessageType.Error, value: ErrorMessage.Codec.decode(d) };
-      default:
-        throw new Error(`Unknown message type: ${type}`);
-    }
-  },
-  (s) => {
-    const type = s.decoder.u8();
-    switch (type) {
-      case MessageType.PeerInfo:
-        PeerInfo.Codec.View.skip(s);
-        break;
-      case MessageType.Initialize:
-        Initialize.Codec.View.skip(s);
-        break;
-      case MessageType.StateRoot:
-        stateRootCodec.View.skip(s);
-        break;
-      case MessageType.ImportBlock:
-        Block.Codec.View.skip(s);
-        break;
-      case MessageType.GetState:
-        getStateCodec.View.skip(s);
-        break;
-      case MessageType.State:
-        stateCodec.View.skip(s);
-        break;
-      case MessageType.Error:
-        ErrorMessage.Codec.View.skip(s);
-        break;
       default:
         throw new Error(`Unknown message type: ${type}`);
     }

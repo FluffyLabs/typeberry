@@ -2,7 +2,7 @@ import { codecPerValidator, type PerEpochBlock, type PerValidator, tryAsPerEpoch
 import { codecWithContext } from "@typeberry/block/codec-utils.js";
 import { Ticket } from "@typeberry/block/tickets.js";
 import { asKnownSize, type KnownSizeArray } from "@typeberry/bytes";
-import { type CodecRecord, codec, type DescribedBy } from "@typeberry/codec";
+import { type CodecRecord, codec } from "@typeberry/codec";
 import { BANDERSNATCH_KEY_BYTES, type BandersnatchKey } from "@typeberry/crypto";
 import { BANDERSNATCH_RING_ROOT_BYTES, type BandersnatchRingRoot } from "@typeberry/crypto/bandersnatch.js";
 import { seeThrough, WithDebug } from "@typeberry/utils";
@@ -94,5 +94,3 @@ export class SafroleData {
     public readonly ticketsAccumulator: KnownSizeArray<Ticket, "0...EpochLength">,
   ) {}
 }
-
-export type SafroleDataView = DescribedBy<typeof SafroleData.Codec.View>;

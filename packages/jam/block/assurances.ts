@@ -1,5 +1,5 @@
 import type { BitVec, KnownSizeArray } from "@typeberry/bytes";
-import { type CodecRecord, codec, type DescribedBy } from "@typeberry/codec";
+import { type CodecRecord, codec } from "@typeberry/codec";
 import { ED25519_SIGNATURE_BYTES, type Ed25519Signature, HASH_SIZE } from "@typeberry/crypto";
 import { WithDebug } from "@typeberry/utils";
 import { codecKnownSizeArray, codecWithContext } from "./codec-utils.js";
@@ -69,5 +69,3 @@ export const assurancesExtrinsicCodec = codecWithContext((context) => {
     AssurancesExtrinsicBounds,
   );
 });
-
-export type AssurancesExtrinsicView = DescribedBy<typeof assurancesExtrinsicCodec.View>;

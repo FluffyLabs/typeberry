@@ -1,5 +1,5 @@
 import { rm } from "node:fs/promises";
-import { type BlockView, Header, type HeaderHash, type StateRootHash, type TimeSlot } from "@typeberry/block";
+import { type Block, Header, type HeaderHash, type StateRootHash, type TimeSlot } from "@typeberry/block";
 import { Bytes } from "@typeberry/bytes";
 import { Encoder } from "@typeberry/codec";
 import { CURRENT_VERSION } from "@typeberry/config";
@@ -128,7 +128,7 @@ export async function mainFuzz(fuzzConfig: FuzzConfig, withRelPath: (v: string) 
         ancestry.map((x) => [x.headerHash, x.slot]),
       );
     },
-    async importBlock(blockView: BlockView): Promise<Result<StateRootHash, fuzzV1.ErrorMessage>> {
+    async importBlock(blockView: Block): Promise<Result<StateRootHash, fuzzV1.ErrorMessage>> {
       if (runningNode === null) {
         return Result.error(
           fuzzV1.ErrorMessage.create({ message: "node not running" }),

@@ -1,6 +1,7 @@
 import { type PerValidator, type TimeSlot, tryAsTimeSlot, type WorkReportHash } from "@typeberry/block";
-import type { GuaranteesExtrinsicView } from "@typeberry/block/guarantees.js";
+import type { GuaranteesExtrinsic } from "@typeberry/block/guarantees.js";
 import type { WorkPackageHash, WorkPackageInfo } from "@typeberry/block/refine-context.js";
+import { WorkReport } from "@typeberry/block/work-report.js";
 import {
   asKnownSize,
   type BytesBlob,
@@ -10,11 +11,12 @@ import {
   type KnownSizeArray,
   SortedSet,
 } from "@typeberry/bytes";
+import { Encoder } from "@typeberry/codec";
 import type { ChainSpec } from "@typeberry/config";
 import type { Blake2b } from "@typeberry/crypto";
 import { type Ed25519Key, ed25519 } from "@typeberry/crypto";
 import type { SafroleStateUpdate } from "@typeberry/safrole";
-import { AvailabilityAssignment, type State, type StateView, tryAsPerCore, type WithStateView } from "@typeberry/state";
+import { AvailabilityAssignment, type State, tryAsPerCore } from "@typeberry/state";
 import { asOpaqueType, OK, Result } from "@typeberry/utils";
 import { ReportsError } from "./error.js";
 import { generateCoreAssignment, rotationIndex } from "./guarantor-assignment.js";
@@ -27,9 +29,14 @@ import { verifyPostSignatureChecks } from "./verify-post-signature.js";
 
 export type ReportsState = Pick<
   State,
-  "availabilityAssignment" | "entropy" | "getService" | "recentBlocks" | "accumulationQueue" | "recentlyAccumulated"
-> &
-  WithStateView<Pick<StateView, "authPoolsView">>;
+  | "availabilityAssignment"
+  | "entropy"
+  | "getService"
+  | "recentBlocks"
+  | "accumulationQueue"
+  | "recentlyAccumulated"
+  | "authPools"
+>;
 
 /** Reports state update. */
 export type ReportsStateUpdate = Pick<ReportsState, "availabilityAssignment">;
@@ -112,7 +119,7 @@ export class Reports {
     const availabilityAssignment = input.assurancesAvailAssignment.slice();
 
     for (const guarantee of input.guarantees) {
-      const workReport = guarantee.view().report.materialize();
+      const workReport = guarantee.report;
       availabilityAssignment[workReport.coreIndex] = AvailabilityAssignment.create({
         workReport,
         timeout: input.slot,
@@ -137,10 +144,12 @@ export class Reports {
     });
   }
 
-  workReportHashes(input: GuaranteesExtrinsicView, blake2b: Blake2b): KnownSizeArray<WorkReportHash, "Guarantees"> {
+  workReportHashes(input: GuaranteesExtrinsic, blake2b: Blake2b): KnownSizeArray<WorkReportHash, "Guarantees"> {
     const workReportHashes: WorkReportHash[] = [];
     for (const guarantee of input) {
-      workReportHashes.push(asOpaqueType(blake2b.hashBytes(guarantee.view().report.encoded())));
+      workReportHashes.push(
+        asOpaqueType(blake2b.hashBytes(Encoder.encodeObject(WorkReport.Codec, guarantee.report, this.chainSpec))),
+      );
     }
     return asKnownSize(workReportHashes);
   }
@@ -158,11 +167,10 @@ export class Reports {
   }
 
   verifyPostSignatureChecks(
-    input: GuaranteesExtrinsicView,
+    input: GuaranteesExtrinsic,
     assurancesAvailAssignment: ReportsInput["assurancesAvailAssignment"],
   ) {
-    const authPoolsView = this.state.view().authPoolsView();
-    return verifyPostSignatureChecks(input, assurancesAvailAssignment, authPoolsView, (id) =>
+    return verifyPostSignatureChecks(input, assurancesAvailAssignment, this.state.authPools, (id) =>
       this.state.getService(id),
     );
   }

@@ -9,7 +9,6 @@ export * from "./header.js";
 export * from "./preimage.js";
 export * from "./refine-context.js";
 export * from "./tickets.js";
-export * from "./utils.js";
 export * from "./work-item.js";
 export * from "./work-item-segment.js";
 export * from "./work-package.js";

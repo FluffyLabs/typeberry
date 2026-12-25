@@ -32,7 +32,7 @@ class Input {
     disputesAvailAssignment: State["availabilityAssignment"],
   ): AssurancesInput {
     const encoded = Encoder.encodeObject(assurancesExtrinsicCodec, input.assurances, chainSpec);
-    const assurances = Decoder.decodeObject(assurancesExtrinsicCodec.View, encoded, chainSpec);
+    const assurances = Decoder.decodeObject(assurancesExtrinsicCodec, encoded, chainSpec);
 
     return {
       assurances,

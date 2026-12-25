@@ -1,4 +1,7 @@
+import { RefineContext } from "@typeberry/block/refine-context.js";
+import { WorkPackage } from "@typeberry/block/work-package.js";
 import type { BytesBlob } from "@typeberry/bytes";
+import { Encoder } from "@typeberry/codec";
 import type { ChainSpec } from "@typeberry/config";
 import { general } from "@typeberry/pvm";
 import {
@@ -21,36 +24,33 @@ export class IsAuthorizedFetchExternalities implements general.IIsAuthorizedFetc
   }
 
   workPackage(): BytesBlob {
-    return this.pkg.packageView.encoded();
+    return Encoder.encodeObject(WorkPackage.Codec, this.pkg.workPackage, this.chainSpec);
   }
 
   authConfiguration(): BytesBlob {
-    return this.pkg.packageView.authConfiguration.view();
+    return this.pkg.workPackage.authConfiguration;
   }
 
   authToken(): BytesBlob {
-    return this.pkg.packageView.authToken.view();
+    return this.pkg.workPackage.authToken;
   }
 
   refineContext(): BytesBlob {
-    return this.pkg.packageView.context.encoded();
+    return Encoder.encodeObject(RefineContext.Codec, this.pkg.workPackage.context, this.chainSpec);
   }
 
   allWorkItems(): BytesBlob {
-    return this.pkg.workItemSummaries.encoded();
+    return this.pkg.allWorkItemSummaries;
   }
 
   oneWorkItem(workItem: U64): BytesBlob | null {
     const idx = u64ToArrayIndex(workItem, this.pkg.workItemSummaries.length);
-    return idx === null ? null : (this.pkg.workItemSummaries.get(idx)?.encoded() ?? null);
+    return idx === null ? null : (this.pkg.workItemSummaries[idx] ?? null);
   }
 
   workItemPayload(workItem: U64): BytesBlob | null {
-    const items = this.pkg.packageView.items.view();
+    const items = this.pkg.workPackage.items;
     const idx = u64ToArrayIndex(workItem, items.length);
-    if (idx === null) {
-      return null;
-    }
-    return items.get(idx)?.view().payload.view() ?? null;
+    return idx === null ? null : (items[idx]?.payload ?? null);
   }
 }

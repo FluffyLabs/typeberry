@@ -1,8 +1,10 @@
 import assert from "node:assert";
 import * as fs from "node:fs";
 import { afterEach, before, beforeEach, describe, it } from "node:test";
+import { Header } from "@typeberry/block";
 import { testBlockView } from "@typeberry/block/test-helpers.js";
 import { Bytes } from "@typeberry/bytes";
+import { Encoder } from "@typeberry/codec";
 import { tinyChainSpec } from "@typeberry/config";
 import { Blake2b, HASH_SIZE, WithHash } from "@typeberry/crypto";
 import { FjallBlocks } from "./blocks.js";
@@ -63,11 +65,11 @@ describe("Fjall blocks database", () => {
     const blocks = await FjallBlocks.open(tinyChainSpec, root);
     try {
       const block = testBlockView();
-      const headerHash = blake2b.hashBytes(block.header.view().encoded()).asOpaque();
+      const headerHash = blake2b.hashBytes(Encoder.encodeObject(Header.Codec, block.header, tinyChainSpec)).asOpaque();
       await blocks.insertBlock(WithHash.new(headerHash, block));
 
-      assert.deepStrictEqual(blocks.getHeader(headerHash)?.materialize(), block.header.materialize());
-      assert.deepStrictEqual(blocks.getExtrinsic(headerHash)?.materialize(), block.extrinsic.materialize());
+      assert.deepStrictEqual(blocks.getHeader(headerHash), block.header);
+      assert.deepStrictEqual(blocks.getExtrinsic(headerHash), block.extrinsic);
     } finally {
       await blocks.close();
       await root.close();

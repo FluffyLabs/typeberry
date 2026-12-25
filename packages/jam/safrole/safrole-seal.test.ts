@@ -2,7 +2,6 @@ import assert from "node:assert";
 import { describe, it } from "node:test";
 import {
   Header,
-  reencodeAsView,
   tryAsPerEpochBlock,
   tryAsPerValidator,
   tryAsTimeSlot,
@@ -50,10 +49,9 @@ describe("Safrole Seal verification", () => {
         BANDERSNATCH_VRF_SIGNATURE_BYTES,
       ).asOpaque(),
     });
-    const spec = tinyChainSpec;
-    const headerView = reencodeAsView(Header.Codec, header, spec);
+    const headerView = header;
 
-    const safroleSeal = new SafroleSeal(bandersnatch);
+    const safroleSeal = new SafroleSeal(tinyChainSpec, bandersnatch);
     const result = await safroleSeal.verifyHeaderSeal(headerView, {
       currentValidatorData: TEST_VALIDATOR_DATA,
       sealingKeySeries: SEALING_KEYS,
@@ -96,10 +94,9 @@ describe("Safrole Seal verification", () => {
         BANDERSNATCH_VRF_SIGNATURE_BYTES,
       ).asOpaque(),
     });
-    const spec = tinyChainSpec;
-    const headerView = reencodeAsView(Header.Codec, header, spec);
+    const headerView = header;
 
-    const safroleSeal = new SafroleSeal(bandersnatch);
+    const safroleSeal = new SafroleSeal(tinyChainSpec, bandersnatch);
     const result = await safroleSeal.verifyHeaderSeal(headerView, {
       currentValidatorData: TEST_VALIDATOR_DATA,
       sealingKeySeries: SEALING_KEYS,

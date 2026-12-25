@@ -1,10 +1,8 @@
 import {
   type EntropyHash,
   EpochMarker,
-  type EpochMarkerView,
   type PerValidator,
   TicketsMarker,
-  type TicketsMarkerView,
   type TimeSlot,
   tryAsPerEpochBlock,
   tryAsTimeSlot,
@@ -19,7 +17,7 @@ import {
   type ImmutableSortedSet,
   SortedSet,
 } from "@typeberry/bytes";
-import { type Codec, Decoder, type DescriptorRecord, Encoder, type ViewOf } from "@typeberry/codec";
+import { type Codec, Decoder, Encoder } from "@typeberry/codec";
 import type { ChainSpec } from "@typeberry/config";
 import { Compatibility, GpVersion } from "@typeberry/config";
 import type { Blake2b } from "@typeberry/crypto";
@@ -86,9 +84,9 @@ export type Input = {
   /** Punish set from disputes */
   punishSet: ImmutableSortedSet<Ed25519Key>;
   /** Epoch marker from header */
-  epochMarker: EpochMarkerView | null;
+  epochMarker: EpochMarker | null;
   /** Tickets marker from header */
-  ticketsMarker: TicketsMarkerView | null;
+  ticketsMarker: TicketsMarker | null;
 };
 
 export enum SafroleErrorCode {
@@ -650,25 +648,24 @@ export class Safrole {
   }
 }
 
-function compareWithEncoding<T, D extends DescriptorRecord<T>>(
+function compareWithEncoding<T>(
   chainSpec: ChainSpec,
   error: SafroleErrorCode,
   actual: T | null,
-  expected: ViewOf<T, D> | null,
+  expected: T | null,
   codec: Codec<T>,
 ): Result<OK, SafroleErrorCode> {
   if (actual === null || expected === null) {
-    // if one of them is `null`, both need to be.
     if (actual !== expected) {
       return Result.error(error, () => `${SafroleErrorCode[error]} Expected: ${expected}, got: ${actual}`);
     }
     return Result.ok(OK);
   }
 
-  // compare the literal encoding.
   const encoded = Encoder.encodeObject(codec, actual, chainSpec);
-  if (!encoded.isEqualTo(expected.encoded())) {
-    return Result.error(error, () => `${SafroleErrorCode[error]} Expected: ${expected.encoded()}, got: ${encoded}`);
+  const expectedEncoded = Encoder.encodeObject(codec, expected, chainSpec);
+  if (!encoded.isEqualTo(expectedEncoded)) {
+    return Result.error(error, () => `${SafroleErrorCode[error]} Expected: ${expectedEncoded}, got: ${encoded}`);
   }
 
   return Result.ok(OK);

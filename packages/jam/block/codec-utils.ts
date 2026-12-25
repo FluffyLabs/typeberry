@@ -1,6 +1,6 @@
 import type { Comparator } from "@typeberry/bytes";
 import { asKnownSize, FixedSizeArray, HashDictionary, type KnownSizeArray } from "@typeberry/bytes";
-import { codec, Descriptor, type SequenceVarLenOptions, type SequenceView } from "@typeberry/codec";
+import { codec, Descriptor, type SequenceVarLenOptions } from "@typeberry/codec";
 import { ChainSpec, fullChainSpec } from "@typeberry/config";
 import type { OpaqueHash } from "@typeberry/crypto";
 import { seeThrough, tryAsU32 } from "@typeberry/utils";
@@ -10,10 +10,10 @@ import { seeThrough, tryAsU32 } from "@typeberry/utils";
  *
  * NOTE: the returned values are cached based on the `ChainSpec` reference.
  */
-export function codecWithContext<T, V>(chooser: (ctx: ChainSpec) => Descriptor<T, V>): Descriptor<T, V> {
+export function codecWithContext<T>(chooser: (ctx: ChainSpec) => Descriptor<T>): Descriptor<T> {
   const defaultContext = fullChainSpec;
   const { name, sizeHint } = chooser(defaultContext);
-  const cache = new Map<ChainSpec, Descriptor<T, V>>();
+  const cache = new Map<ChainSpec, Descriptor<T>>();
   return codec.select(
     {
       name,
@@ -49,15 +49,14 @@ export const ignoreValueWithDefault = <T>(defaultValue: T) =>
     { bytes: 0, isExact: true },
     (_e, _v) => {},
     (_d) => defaultValue,
-    (_s) => {},
   );
 
 /** Codec for a known-size array with length validation. */
-export const codecKnownSizeArray = <F extends string, T, V>(
-  val: Descriptor<T, V>,
+export const codecKnownSizeArray = <F extends string, T>(
+  val: Descriptor<T>,
   options: SequenceVarLenOptions | { fixedLength: number },
   _id?: F,
-): Descriptor<KnownSizeArray<T, F>, SequenceView<T, V>> => {
+): Descriptor<KnownSizeArray<T, F>> => {
   if ("fixedLength" in options) {
     return codec.readonlyArray(codec.sequenceFixLen(val, options.fixedLength)).convert(seeThrough, asKnownSize);
   }
@@ -66,10 +65,10 @@ export const codecKnownSizeArray = <F extends string, T, V>(
 };
 
 /** Codec for a fixed-size array with length validation. */
-export const codecFixedSizeArray = <N extends number, T, V>(
-  val: Descriptor<T, V>,
+export const codecFixedSizeArray = <N extends number, T>(
+  val: Descriptor<T>,
   len: N,
-): Descriptor<FixedSizeArray<T, N>, SequenceView<T>> => {
+): Descriptor<FixedSizeArray<T, N>> => {
   const checkLength = (actual: number) => {
     if (len !== actual) {
       throw new Error(`[${val.name}] Invalid size of fixed-size array. Got ${actual}, expected: ${len}`);
@@ -134,10 +133,6 @@ export const codecHashDictionary = <K extends OpaqueHash, T>(
         prevValue = v;
       }
       return map;
-    },
-    (s) => {
-      const len = s.decoder.varU32();
-      s.sequenceFixLen(value, len);
     },
   );
 };

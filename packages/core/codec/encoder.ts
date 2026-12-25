@@ -35,21 +35,6 @@ export type Encode<T> = {
 };
 
 /**
- * I had to extend ArrayBuffer type to use resizable ArrayBuffer.
- * We will be able to remove it when this is merged: https://github.com/microsoft/TypeScript/pull/58573
- * And then a new version of TypeScript is released.
- */
-declare global {
-  interface ArrayBufferConstructor {
-    new (length: number, options?: { maxByteLength: number }): ArrayBuffer;
-  }
-
-  interface ArrayBuffer {
-    resize(length: number): void;
-  }
-}
-
-/**
  * New encoder options.
  *
  * Either provide a destination (needs to be able to fit all the data!)
@@ -257,6 +242,12 @@ export class Encoder {
   varU32(num: U32) {
     check`${num >= 0} Only for natural numbers.`;
     check`${num < 2 ** 32} Only for numbers up to 2**32`;
+    if (num < 128) {
+      this.ensureBigEnough(1);
+      this.destination[this.offset] = num;
+      this.offset += 1;
+      return;
+    }
     this.varU64(BigInt(num));
   }
 
