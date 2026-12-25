@@ -12,10 +12,10 @@ import type { WorkItem, WorkItemExtrinsic } from "@typeberry/block/work-item.js"
 import { WorkExecResult, WorkExecResultKind, WorkRefineLoad, WorkResult } from "@typeberry/block/work-result.js";
 import { BytesBlob } from "@typeberry/bytes";
 import { codec, Encoder } from "@typeberry/codec";
-import type { ChainSpec, PvmBackend } from "@typeberry/config";
-import { PvmExecutor, type RefineHostCallExternalities, ReturnStatus, type ReturnValue } from "@typeberry/executor";
+import type { ChainSpec } from "@typeberry/config";
 import { type Blake2b, HASH_SIZE } from "@typeberry/hash";
 import { tryAsU32 } from "@typeberry/numbers";
+import { PvmExecutor, type RefineHostCallExternalities, ReturnStatus, type ReturnValue } from "@typeberry/pvm";
 import type { State } from "@typeberry/state";
 import type { WorkPackageFetchData } from "@typeberry/transition/externalities/fetch-externalities.js";
 import { assertNever, Result } from "@typeberry/utils";
@@ -62,7 +62,6 @@ const REFINE_ARGS_CODEC = codec.object({
 export class Refine {
   constructor(
     private readonly chainSpec: ChainSpec,
-    private readonly pvmBackend: PvmBackend,
     private readonly blake2b: Blake2b,
   ) {}
 
@@ -126,7 +125,7 @@ export class Refine {
       authorizerTrace,
     });
 
-    const executor = await PvmExecutor.createRefineExecutor(item.service, code, externalities, this.pvmBackend);
+    const executor = PvmExecutor.createRefineExecutor(item.service, code, externalities);
 
     const args = Encoder.encodeObject(REFINE_ARGS_CODEC, {
       serviceId: item.service,
@@ -249,7 +248,6 @@ export class Refine {
       currentServiceId: args.currentServiceId,
       lookupState: args.lookupState,
       exportOffset: args.exportOffset,
-      pvmBackend: this.pvmBackend,
     });
 
     return {

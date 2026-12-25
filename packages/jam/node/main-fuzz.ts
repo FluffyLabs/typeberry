@@ -2,7 +2,6 @@ import { rm } from "node:fs/promises";
 import { type BlockView, Header, type HeaderHash, type StateRootHash, type TimeSlot } from "@typeberry/block";
 import { Bytes } from "@typeberry/bytes";
 import { Encoder } from "@typeberry/codec";
-import { PvmBackend } from "@typeberry/config";
 import { v1 as fuzzV1 } from "@typeberry/fuzz-proto";
 import { startIpcServer } from "@typeberry/fuzz-proto/ipc-server.js";
 import { HASH_SIZE } from "@typeberry/hash";
@@ -76,7 +75,6 @@ export function getFuzzDetails() {
 
 export async function mainFuzz(fuzzConfig: FuzzConfig, withRelPath: (v: string) => string): Promise<{ close: Closer }> {
   logger.info`💨 Fuzzer V${fuzzConfig.version} starting up.`;
-  logger.info`🖥️ PVM Backend: ${PvmBackend[fuzzConfig.jamNodeConfig.pvmBackend]}.`;
   logHostEnvironment(logger);
 
   const { jamNodeConfig: config } = fuzzConfig;

@@ -1,7 +1,7 @@
 import { type ServiceGas, type ServiceId, tryAsServiceGas } from "@typeberry/block";
 import type { ChainSpec } from "@typeberry/config";
-import { AccumulationStateUpdate, type PendingTransfer } from "@typeberry/jam-host-calls";
 import { MAX_VALUE_U64, sumU64 } from "@typeberry/numbers";
+import { AccumulationStateUpdate, type PendingTransfer } from "@typeberry/pvm";
 import { PrivilegedServices, tryAsPerCore, UpdatePreimageKind } from "@typeberry/state";
 import type { AccumulateState } from "./accumulate-state.js";
 

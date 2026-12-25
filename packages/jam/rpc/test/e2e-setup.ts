@@ -14,7 +14,6 @@ async function main() {
   const jamConfig = JamConfig.new({
     nodeName: NODE_DEFAULTS.name,
     nodeConfig,
-    pvmBackend: NODE_DEFAULTS.pvm,
   });
   try {
     const api = await node(jamConfig, withRelPath);

@@ -5,7 +5,7 @@ import {
   tryAsValidatorIndex,
   type ValidatorIndex,
 } from "@typeberry/block";
-import type { Bootnode, PvmBackend } from "@typeberry/config";
+import type { Bootnode } from "@typeberry/config";
 import type { NodeConfiguration } from "@typeberry/config-node";
 import type { Ed25519SecretSeed, KeySeed } from "@typeberry/crypto/key-derivation.js";
 import type { U16 } from "@typeberry/numbers";
@@ -25,7 +25,6 @@ export class JamConfig {
     isFastForward,
     nodeName,
     nodeConfig,
-    pvmBackend,
     devConfig = null,
     networkConfig = null,
     rpcPort = null,
@@ -36,7 +35,6 @@ export class JamConfig {
     isFastForward?: boolean;
     nodeName: string;
     nodeConfig: NodeConfiguration;
-    pvmBackend: PvmBackend;
     devConfig?: DevConfig | null;
     networkConfig?: NetworkConfig | null;
     /** RPC WebSocket port. When set, an in-process RPC server is started. */
@@ -50,7 +48,6 @@ export class JamConfig {
       isFastForward ?? false,
       nodeName,
       nodeConfig,
-      pvmBackend,
       devConfig,
       networkConfig,
       rpcPort,
@@ -68,8 +65,6 @@ export class JamConfig {
     public readonly nodeName: string,
     /** Node starting configuration. */
     public readonly node: NodeConfiguration,
-    /** PVM execution engine. */
-    public readonly pvmBackend: PvmBackend,
     /** Developer specific configuration. */
     public readonly dev: DevConfig | null,
     /** Networking options. */

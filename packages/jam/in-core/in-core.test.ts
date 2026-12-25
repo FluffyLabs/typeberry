@@ -11,7 +11,7 @@ import { tryAsWorkItemsCount, WorkPackage } from "@typeberry/block/work-package.
 import { Bytes, BytesBlob } from "@typeberry/bytes";
 import { Encoder } from "@typeberry/codec";
 import { asKnownSize, FixedSizeArray, HashDictionary } from "@typeberry/collections";
-import { type ChainSpec, PvmBackend, tinyChainSpec } from "@typeberry/config";
+import { type ChainSpec, tinyChainSpec } from "@typeberry/config";
 import { InMemoryStates } from "@typeberry/database";
 import { Blake2b, HASH_SIZE, type OpaqueHash, WithHash } from "@typeberry/hash";
 import { tryAsU16, tryAsU32, tryAsU64 } from "@typeberry/numbers";
@@ -103,7 +103,7 @@ describe("InCore", () => {
   it("should return StateMissing error when anchor block state is not in DB", async () => {
     const spec = tinyChainSpec;
     const states = InMemoryStates.new(spec);
-    const inCore = InCore.new(spec, states, PvmBackend.BuiltIn, blake2b);
+    const inCore = InCore.new(spec, states, blake2b);
 
     const anchorHash = Bytes.fill(HASH_SIZE, 1).asOpaque<HeaderHash>();
     const stateRoot = Bytes.zero(HASH_SIZE).asOpaque<StateRootHash>();
@@ -124,7 +124,7 @@ describe("InCore", () => {
   it("should refine work package and produce a report when state is set up", async () => {
     const spec = tinyChainSpec;
     const states = InMemoryStates.new(spec);
-    const inCore = InCore.new(spec, states, PvmBackend.BuiltIn, blake2b);
+    const inCore = InCore.new(spec, states, blake2b);
 
     const authCodeHash = getAuthCodeHash();
     const anchorHash = Bytes.fill(HASH_SIZE, 1).asOpaque<HeaderHash>();

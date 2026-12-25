@@ -1,4 +1,4 @@
-import type { ChainSpec, PvmBackend } from "@typeberry/config";
+import type { ChainSpec } from "@typeberry/config";
 import type { BlocksDb, RootDb, SerializedStatesDb } from "@typeberry/database";
 import type { Blake2b } from "@typeberry/hash";
 import { Logger } from "@typeberry/logger";
@@ -56,11 +56,10 @@ export class RpcServer {
     rootDb: RootDb<BlocksDb, SerializedStatesDb>,
     chainSpec: ChainSpec,
     blake2b: Blake2b,
-    pvmBackend: PvmBackend,
     handlers: HandlerMap,
     schemas: SchemaMap,
   ) {
-    return new RpcServer(port, rootDb, chainSpec, blake2b, pvmBackend, handlers, schemas);
+    return new RpcServer(port, rootDb, chainSpec, blake2b, handlers, schemas);
   }
 
   private constructor(
@@ -68,7 +67,6 @@ export class RpcServer {
     private readonly rootDb: RootDb<BlocksDb, SerializedStatesDb>,
     private readonly chainSpec: ChainSpec,
     private readonly blake2b: Blake2b,
-    private readonly pvmBackend: PvmBackend,
     private readonly handlers: HandlerMap,
     private readonly schemas: SchemaMap,
   ) {
@@ -214,7 +212,6 @@ export class RpcServer {
     const context: HandlerContext = {
       db,
       chainSpec: this.chainSpec,
-      pvmBackend: this.pvmBackend,
       blake2b: this.blake2b,
       subscription: this.subscriptionManager.getHandlerApi(ws),
     };

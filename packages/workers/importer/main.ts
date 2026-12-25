@@ -31,7 +31,6 @@ export async function createImporter(
 }> {
   const chainSpec = config.chainSpec;
   const db = options.db ?? (await config.openDatabase({ readonly: false }));
-  const pvm = config.workerParams.pvm;
   const blocks = db.getBlocksDb();
   const states = db.getStatesDb();
 
@@ -42,7 +41,6 @@ export async function createImporter(
   const hasher = TransitionHasher.new(await keccakHasher, await blake2b);
   const importer = Importer.open({
     spec: chainSpec,
-    pvm,
     hasher,
     logger,
     blocks,

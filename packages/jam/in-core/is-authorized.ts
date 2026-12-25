@@ -3,9 +3,9 @@ import { G_I, W_A } from "@typeberry/block/gp-constants.js";
 import type { AuthorizerHash } from "@typeberry/block/refine-context.js";
 import { BytesBlob } from "@typeberry/bytes";
 import { codec, Encoder } from "@typeberry/codec";
-import type { ChainSpec, PvmBackend } from "@typeberry/config";
-import { PvmExecutor, ReturnStatus } from "@typeberry/executor";
+import type { ChainSpec } from "@typeberry/config";
 import type { Blake2b } from "@typeberry/hash";
+import { PvmExecutor, ReturnStatus } from "@typeberry/pvm";
 import type { State } from "@typeberry/state";
 import type { WorkPackageFetchData } from "@typeberry/transition/externalities/fetch-externalities.js";
 import { Result } from "@typeberry/utils";
@@ -38,7 +38,6 @@ const AUTH_ARGS_CODEC = codec.object({
 export class IsAuthorized {
   constructor(
     private readonly chainSpec: ChainSpec,
-    private readonly pvmBackend: PvmBackend,
     private readonly blake2b: Blake2b,
   ) {}
 
@@ -81,12 +80,7 @@ export class IsAuthorized {
 
     // Prepare fetch externalities and executor
     const fetchExternalities = new IsAuthorizedFetchExternalities(this.chainSpec, packageFetchData);
-    const executor = await PvmExecutor.createIsAuthorizedExecutor(
-      authCodeHost,
-      code,
-      { fetchExternalities },
-      this.pvmBackend,
-    );
+    const executor = PvmExecutor.createIsAuthorizedExecutor(authCodeHost, code, { fetchExternalities });
 
     const args = Encoder.encodeObject(AUTH_ARGS_CODEC, {
       coreIndex,

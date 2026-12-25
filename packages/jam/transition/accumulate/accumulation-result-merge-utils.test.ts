@@ -15,9 +15,8 @@ import { FixedSizeArray } from "@typeberry/collections";
 import { tinyChainSpec } from "@typeberry/config";
 import { BANDERSNATCH_KEY_BYTES, BLS_KEY_BYTES, ED25519_KEY_BYTES } from "@typeberry/crypto";
 import { HASH_SIZE } from "@typeberry/hash";
-import { AccumulationStateUpdate, PendingTransfer } from "@typeberry/jam-host-calls";
-import { TRANSFER_MEMO_BYTES } from "@typeberry/jam-host-calls/externalities/partial-state.js";
 import { MAX_VALUE_U64, tryAsU32, tryAsU64, type U64 } from "@typeberry/numbers";
+import { AccumulationStateUpdate, PendingTransfer, TRANSFER_MEMO_BYTES } from "@typeberry/pvm";
 import {
   AUTHORIZATION_QUEUE_SIZE,
   InMemoryState,

@@ -10,49 +10,30 @@ import path from "node:path";
 import test, { type TestContext } from "node:test";
 import util from "node:util";
 import { type Decode, Decoder } from "@typeberry/codec";
-import { type ChainSpec, PvmBackend, tinyChainSpec } from "@typeberry/config";
+import { type ChainSpec, tinyChainSpec } from "@typeberry/config";
 import { initWasm } from "@typeberry/crypto";
 import { type FromJson, parseFromJson } from "@typeberry/json-parser";
 import { Level, Logger } from "@typeberry/logger";
-import { assertNever } from "@typeberry/utils";
 import minimist from "minimist";
 
 Logger.configureAll(process.env.JAM_LOG ?? "", Level.LOG);
 export const logger = Logger.new(import.meta.filename, "test-runner");
 
-export enum SelectedPvm {
-  Ananas = "ananas",
-  Builtin = "builtin",
-}
-export const ALL_PVMS = [SelectedPvm.Ananas, SelectedPvm.Builtin];
-export function selectedPvmToBackend(pvm: SelectedPvm): PvmBackend {
-  switch (pvm) {
-    case SelectedPvm.Ananas:
-      return PvmBackend.Ananas;
-    case SelectedPvm.Builtin:
-      return PvmBackend.BuiltIn;
-    default:
-      assertNever(pvm);
-  }
-}
-
 export type GlobalsOptions = {
-  pvms: SelectedPvm[];
   accumulateSequentially: boolean;
 };
 
-export class RunnerBuilder<T, V> implements Runner<T, V> {
+export class RunnerBuilder<T> implements Runner<T> {
   public readonly parsers: testFile.Kind<T>[] = [];
-  public readonly variants: V[] = [];
   public readonly chainSpecs: ChainSpec[] = [];
 
-  static new<T, V>(path: string, run: RunFunction<T, V>) {
-    return new RunnerBuilder<T, V>(path, run);
+  static new<T>(path: string, run: RunFunction<T>) {
+    return new RunnerBuilder<T>(path, run);
   }
 
   private constructor(
     public readonly path: string,
-    public readonly run: RunFunction<T, V>,
+    public readonly run: RunFunction<T>,
   ) {}
 
   fromJson(fromJson: FromJson<T> | ((spec: ChainSpec) => FromJson<T>)) {
@@ -70,13 +51,8 @@ export class RunnerBuilder<T, V> implements Runner<T, V> {
     return this;
   }
 
-  withVariants(variants: V[]) {
-    this.variants.push(...variants);
-    return this;
-  }
-
-  build(): Runner<unknown, unknown> {
-    const { path, run, parsers, variants, chainSpecs } = this;
+  build(): Runner<unknown> {
+    const { path, run, parsers, chainSpecs } = this;
     if (parsers.length === 0) {
       throw new Error(`No parsers for ${path}!`);
     }
@@ -85,14 +61,13 @@ export class RunnerBuilder<T, V> implements Runner<T, V> {
       path,
       run,
       parsers,
-      variants,
       chainSpecs,
-    } as Runner<unknown, unknown>;
+    } as Runner<unknown>;
   }
 }
 
 /** Test runner builder function. */
-export function runner<T, V = never>(path: string, run: RunFunction<T, V>, chainSpecs?: ChainSpec[]) {
+export function runner<T>(path: string, run: RunFunction<T>, chainSpecs?: ChainSpec[]) {
   const builder = RunnerBuilder.new(path, run);
   if (chainSpecs !== undefined) {
     return builder.withChainSpecDetection(chainSpecs);
@@ -107,13 +82,12 @@ export type RunOptions = {
   accumulateSequentially: boolean;
 };
 
-export type RunFunction<T, V> = (test: T, options: RunOptions, variant: V) => Promise<void>;
+export type RunFunction<T> = (test: T, options: RunOptions) => Promise<void>;
 
-export type Runner<T, V> = {
+export type Runner<T> = {
   path: string;
   parsers: testFile.Kind<T>[];
-  run: RunFunction<T, V>;
-  variants: V[];
+  run: RunFunction<T>;
   chainSpecs: ChainSpec[];
 };
 
@@ -144,25 +118,19 @@ export namespace testFile {
       };
 }
 
-const PVM_OPTION = "pvm";
 const ACCUMULATE_SEQUENTIALLY_OPTION = "accumulate-sequentially";
 const HELP_OPTION = "help";
 export const HELP_MESSAGE = `
 Usage: test-runner [options] [files...]
 
 Options:
-  --pvm <value>                Select PVM backend(s). Comma-separated list.
-                               Available: ${ALL_PVMS.join(", ")}
-                               Default: all PVMs
-
   --accumulate-sequentially    Run accumulation sequentially instead of in parallel.
                                Default: false
 
   -h, --help                   Show this help message.
 
 Examples:
-  test-runner                           Run all tests with all PVMs
-  test-runner --pvm ananas              Run tests with ananas PVM only
+  test-runner                           Run all tests
   test-runner --accumulate-sequentially Run tests with sequential accumulation
   test-runner test.json                 Run specific test file
 `;
@@ -181,57 +149,29 @@ export function parseArgs(argv: string[]) {
     process.exit(0);
   }
 
-  const pvms = getPvms(parsed[PVM_OPTION]);
   const accumulateSequentially = getBooleanOption(parsed[ACCUMULATE_SEQUENTIALLY_OPTION]);
 
   return {
     initialFiles: parsed._,
-    pvms,
     accumulateSequentially,
   };
 
   function getBooleanOption(value: unknown): boolean {
-    if (value === true) {
-      return true;
-    }
-
-    return false;
-  }
-
-  function getPvms(parsed: string | undefined): SelectedPvm[] {
-    const allPvms = ALL_PVMS.slice();
-
-    if (parsed === undefined) {
-      return allPvms;
-    }
-
-    const opts = parsed.split(",").map((x) => x.trim());
-    const result: SelectedPvm[] = [];
-    for (const o of opts) {
-      const pvm = allPvms.find((p) => p === o);
-      if (pvm !== undefined) {
-        result.push(pvm);
-      } else {
-        throw new Error(`Unknown pvm value: ${o}. Use one of ${allPvms.join(", ")}.`);
-      }
-    }
-    return result;
+    return value === true;
   }
 }
 
 export async function main(
-  runners: Runner<unknown, unknown>[],
+  runners: Runner<unknown>[],
   directoryToScan: string,
   {
     initialFiles,
-    pvms,
     accumulateSequentially,
     patterns = [testFile.bin, testFile.json],
     accepted,
     ignored,
   }: {
     initialFiles: string[];
-    pvms: SelectedPvm[];
     accumulateSequentially: boolean;
     patterns?: (testFile.bin | testFile.json)[];
     accepted?: {
@@ -243,7 +183,7 @@ export async function main(
 ) {
   await initWasm();
   const relPath = `${import.meta.dirname}/../..`;
-  const tests: TestAndRunner<unknown>[] = [];
+  const tests: TestAndRunner[] = [];
   const ignoredPatterns = ignored ?? [];
 
   let testFiles = initialFiles;
@@ -290,7 +230,6 @@ export async function main(
       (accepted[testFileContent.kind] ?? []).some((x) => absolutePath.includes(x));
 
     const testVariants = prepareTest(runners, testFileContent, testFilePath, absolutePath, {
-      pvms,
       accumulateSequentially,
     });
     for (const test of testVariants) {
@@ -300,7 +239,7 @@ export async function main(
   }
 
   // aggregate the tests by their runner.
-  const aggregated = new Map<string, TestAndRunner<unknown>[]>();
+  const aggregated = new Map<string, TestAndRunner[]>();
   for (const test of tests) {
     const sameRunner = aggregated.get(test.runner) ?? [];
     sameRunner.push(test);
@@ -329,11 +268,10 @@ export async function main(
           const runnersBatch = testRunners.slice(i * batchSize, (i + 1) * batchSize);
           for (const runner of runnersBatch) {
             const fileName = runner.file.replace(pathToReplace, "");
-            const testCase = `${runner.variant}` !== "" ? `[${runner.variant}] ${fileName}` : fileName;
             if (runner.shouldSkip) {
-              test.it.skip(testCase, runner.test);
+              test.it.skip(fileName, runner.test);
             } else {
-              test.it(testCase, { timeout }, runner.test);
+              test.it(fileName, { timeout }, runner.test);
             }
           }
         });
@@ -356,30 +294,26 @@ async function scanDir(relPath: string, dir: string, filePatterns: string[]): Pr
   }
 }
 
-type TestAndRunner<V> = {
+type TestAndRunner = {
   shouldSkip: boolean;
   runner: string;
   file: string;
-  variant: V;
   test: (ctx: TestContext) => Promise<void>;
 };
 
-function prepareTest<T, V>(
-  runners: Runner<T, V>[],
+function prepareTest<T>(
+  runners: Runner<T>[],
   testContent: testFile.Content,
   fileName: string,
   fullPath: string,
   globalOptions: GlobalsOptions,
-): TestAndRunner<V>[] {
+): TestAndRunner[] {
   const errors: [string, unknown][] = [];
   const handleError = (name: string, e: unknown) => errors.push([name, e]);
-  // NOTE This is not safe, but if the test does not specify
-  // variants it means it doesn't care about them.
-  const noneVariant = "" as V;
-  const matchingRunners: TestAndRunner<V>[] = [];
+  const matchingRunners: TestAndRunner[] = [];
 
   // Find the first runner that is able to parse the input data.
-  for (const { path, parsers, run, variants, chainSpecs } of runners) {
+  for (const { path, parsers, run, chainSpecs } of runners) {
     // NOTE: this `if` statement is intended to speed up parsing of the test files
     // instead of trying each and every runner, we make sure that the absolute
     // path to the file includes each part of our "test path" definition.
@@ -398,7 +332,7 @@ function prepareTest<T, V>(
         if (parser.kind === testFile.bin && testContent.kind === testFile.bin) {
           try {
             const parsedTest = Decoder.decodeObject(parser.codec, testContent.content, chainSpec);
-            matchingRunners.push(...createTestDefinitions(path, run, variants, parsedTest, chainSpec, globalOptions));
+            matchingRunners.push(createTestDefinition(path, run, parsedTest, chainSpec, globalOptions));
           } catch (e) {
             handleError(path, e);
           }
@@ -408,7 +342,7 @@ function prepareTest<T, V>(
           try {
             const fromJson = typeof parser.fromJson === "function" ? parser.fromJson(chainSpec) : parser.fromJson;
             const parsedTest = parseFromJson(testContent.content, fromJson);
-            matchingRunners.push(...createTestDefinitions(path, run, variants, parsedTest, chainSpec, globalOptions));
+            matchingRunners.push(createTestDefinition(path, run, parsedTest, chainSpec, globalOptions));
           } catch (e) {
             handleError(path, e);
           }
@@ -426,7 +360,6 @@ function prepareTest<T, V>(
       shouldSkip: false,
       runner: "Invalid",
       file: fileName,
-      variant: noneVariant,
       test: () => {
         for (const [runner, error] of errors) {
           logger.error`[${runner}] Parsing error: ${error}`;
@@ -437,44 +370,27 @@ function prepareTest<T, V>(
     },
   ];
 
-  function createTestDefinitions(
+  function createTestDefinition(
     path: string,
-    run: RunFunction<T, V>,
-    variants: V[],
+    run: RunFunction<T>,
     parsedTest: T,
     chainSpec: ChainSpec,
     globalOptions: GlobalsOptions,
-  ) {
-    const results: TestAndRunner<V>[] = [];
-    let possibleVariants: V[] = variants.length === 0 ? [noneVariant] : variants;
-    // a bit hacky way to detect pvm-variants and filtering.
-    const idx = ALL_PVMS.indexOf(possibleVariants[0] as SelectedPvm);
-    if (idx !== -1) {
-      possibleVariants = possibleVariants.filter((x) => globalOptions.pvms.includes(x as SelectedPvm));
-    }
-
-    for (const variant of possibleVariants) {
-      results.push({
-        shouldSkip: false,
-        runner: path,
-        file: fileName,
-        variant,
-        test: (ctx) => {
-          logger.log`[${path}:${variant}] running test from ${fileName} (spec: ${chainSpec.name})`;
-          logger.trace` ${util.inspect(parsedTest, true, 2)}`;
-          return run(
-            parsedTest,
-            {
-              test: ctx,
-              path: fullPath,
-              chainSpec,
-              accumulateSequentially: globalOptions.accumulateSequentially,
-            },
-            variant,
-          );
-        },
-      });
-    }
-    return results;
+  ): TestAndRunner {
+    return {
+      shouldSkip: false,
+      runner: path,
+      file: fileName,
+      test: (ctx) => {
+        logger.log`[${path}] running test from ${fileName} (spec: ${chainSpec.name})`;
+        logger.trace` ${util.inspect(parsedTest, true, 2)}`;
+        return run(parsedTest, {
+          test: ctx,
+          path: fullPath,
+          chainSpec,
+          accumulateSequentially: globalOptions.accumulateSequentially,
+        });
+      },
+    };
   }
 }

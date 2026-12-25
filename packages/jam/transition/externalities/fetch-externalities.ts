@@ -6,8 +6,8 @@ import { BytesBlob } from "@typeberry/bytes";
 import { codec, Decoder, type DescribedBy, Encoder, SequenceView } from "@typeberry/codec";
 import type { ChainSpec } from "@typeberry/config";
 import { HASH_SIZE } from "@typeberry/hash";
-import { PendingTransfer } from "@typeberry/jam-host-calls";
 import { tryAsU16, tryAsU32, tryAsU64, type U64 } from "@typeberry/numbers";
+import { PendingTransfer } from "@typeberry/pvm";
 import {
   BASE_SERVICE_BALANCE,
   ELECTIVE_BYTE_BALANCE,

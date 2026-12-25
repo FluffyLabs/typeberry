@@ -1,7 +1,7 @@
 import type { BytesBlob } from "@typeberry/bytes";
 import type { ChainSpec } from "@typeberry/config";
-import { general } from "@typeberry/jam-host-calls";
 import type { U64 } from "@typeberry/numbers";
+import { general } from "@typeberry/pvm";
 import {
   getEncodedConstants,
   u64ToArrayIndex,

@@ -1,5 +1,5 @@
 import { type BlockView, type HeaderHash, type HeaderView, type StateRootHash, tryAsTimeSlot } from "@typeberry/block";
-import type { ChainSpec, PvmBackend } from "@typeberry/config";
+import type { ChainSpec } from "@typeberry/config";
 import type { BlocksDb, LeafDb, StatesDb, StateUpdateError } from "@typeberry/database";
 import { WithHash } from "@typeberry/hash";
 import type { Logger } from "@typeberry/logger";
@@ -36,7 +36,6 @@ export type ImporterOptions = {
 /** Construction arguments for `Importer`. */
 export type ImporterArgs = {
   spec: ChainSpec;
-  pvm: PvmBackend;
   hasher: TransitionHasher;
   logger: Logger;
   blocks: BlocksDb;
@@ -95,7 +94,7 @@ export class Importer {
       chainSpec: args.spec,
       state,
       hasher: args.hasher,
-      options: { pvm: args.pvm, accumulateSequentially: false },
+      options: { accumulateSequentially: false },
       headerChain: DbHeaderChain.new(args.blocks),
     });
     this.state = state;

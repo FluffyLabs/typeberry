@@ -19,7 +19,7 @@ const logger = Logger.new(import.meta.filename, "rpc");
  */
 export const refineWorkPackage: Handler<"typeberry_refineWorkPackage"> = async (
   [coreIndexRaw, workPackageBytes, extrinsicsRaw],
-  { db, chainSpec, pvmBackend, blake2b },
+  { db, chainSpec, blake2b },
 ) => {
   const coreIndex = tryAsCoreIndex(coreIndexRaw);
 
@@ -44,7 +44,7 @@ export const refineWorkPackage: Handler<"typeberry_refineWorkPackage"> = async (
   const imports = asKnownSize(emptyImports);
 
   // Create in-core instance and process the work package
-  const inCore = InCore.new(chainSpec, db.states, pvmBackend, blake2b);
+  const inCore = InCore.new(chainSpec, db.states, blake2b);
   const result = await inCore.refine(workPackageAndHash, coreIndex, imports, extrinsics);
 
   if (result.isError) {

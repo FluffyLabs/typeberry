@@ -14,6 +14,7 @@ import { asKnownSize, FixedSizeArray, HashDictionary } from "@typeberry/collecti
 import { tinyChainSpec } from "@typeberry/config";
 import { BANDERSNATCH_KEY_BYTES, BLS_KEY_BYTES, ED25519_KEY_BYTES } from "@typeberry/crypto";
 import { Blake2b, HASH_SIZE } from "@typeberry/hash";
+import { tryAsU32, tryAsU64, type U32, type U64 } from "@typeberry/numbers";
 import {
   CURRENT_SERVICE_ID,
   EjectError,
@@ -29,8 +30,7 @@ import {
   UnprivilegedError,
   UpdatePrivilegesError,
   writeServiceIdAsLeBytes,
-} from "@typeberry/jam-host-calls";
-import { tryAsU32, tryAsU64, type U32, type U64 } from "@typeberry/numbers";
+} from "@typeberry/pvm";
 import {
   AUTHORIZATION_QUEUE_SIZE,
   InMemoryService,

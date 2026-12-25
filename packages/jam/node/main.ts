@@ -1,7 +1,7 @@
 import { isMainThread } from "node:worker_threads";
 import type { BlockView, HeaderHash, HeaderView, StateRootHash } from "@typeberry/block";
 import { AUTHORSHIP_NETWORK_PORT } from "@typeberry/comms-authorship-network";
-import { type ChainSpec, PvmBackend } from "@typeberry/config";
+import type { ChainSpec } from "@typeberry/config";
 import { initWasm } from "@typeberry/crypto";
 import {
   type BandersnatchSecretSeed,
@@ -54,7 +54,6 @@ export async function main(config: JamConfig, withRelPath: (v: string) => string
 
   logger.info`🫐 Typeberry ${version}. GP: ${CURRENT_VERSION}`;
   logger.info`🎸 Starting node: ${config.nodeName}.`;
-  logger.info`🖥️ PVM Backend: ${PvmBackend[config.pvmBackend]}.`;
   logHostEnvironment(logger);
   const chainSpec = getChainSpec(config.node.flavor);
   const blake2b = await Blake2b.createHasher();
@@ -73,7 +72,6 @@ export async function main(config: JamConfig, withRelPath: (v: string) => string
   const importerParams = {
     ...baseConfig,
     workerParams: ImporterConfig.create({
-      pvm: config.pvmBackend,
       dummyFinalityDepth: tryAsU16(config.devValidatorIndex !== null ? 100 : 0),
       pruneBlocks: false,
     }),
