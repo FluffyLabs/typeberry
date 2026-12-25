@@ -19,11 +19,11 @@ export {
   BANDERSNATCH_PROOF_BYTES,
   BANDERSNATCH_RING_ROOT_BYTES,
   BANDERSNATCH_VRF_SIGNATURE_BYTES,
-  BLS_KEY_BYTES,
   type BandersnatchKey,
   type BandersnatchProof,
   type BandersnatchRingRoot,
   type BandersnatchVrfSignature,
+  BLS_KEY_BYTES,
   type BlsKey,
 };
 
