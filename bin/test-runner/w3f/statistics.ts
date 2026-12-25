@@ -7,10 +7,8 @@ import {
   type ValidatorIndex,
 } from "@typeberry/block";
 import { getExtrinsicFromJson } from "@typeberry/block-json";
-import { bytesBlobComparator } from "@typeberry/bytes";
-import { asKnownSize, SortedSet } from "@typeberry/collections";
+import { asKnownSize, bytesBlobComparator, SortedSet } from "@typeberry/bytes";
 import type { ChainSpec } from "@typeberry/config";
-import { type FromJson, json } from "@typeberry/json-parser";
 import {
   CoreStatistics,
   InMemoryState,
@@ -22,7 +20,7 @@ import {
 } from "@typeberry/state";
 import { JsonValidatorStatistics, validatorDataFromJson } from "@typeberry/state-json";
 import { type Input, Statistics, type StatisticsState } from "@typeberry/transition/statistics.js";
-import { OK, Result } from "@typeberry/utils";
+import { type FromJson, json, OK, Result } from "@typeberry/utils";
 import type { RunOptions } from "../common.js";
 
 type TestInput = Omit<Input, "reporters" | "currentValidatorData">;

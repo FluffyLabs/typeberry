@@ -1,7 +1,7 @@
 import type { HeaderHash, StateRootHash } from "@typeberry/block";
-import { HashDictionary } from "@typeberry/collections";
+import { HashDictionary } from "@typeberry/bytes";
 import type { ChainSpec } from "@typeberry/config";
-import { Blake2b } from "@typeberry/hash";
+import { Blake2b } from "@typeberry/crypto";
 import { InMemoryState, type ServicesUpdate, type State, UpdateError } from "@typeberry/state";
 import { StateEntries } from "@typeberry/state-merkleization";
 import { assertNever, OK, Result } from "@typeberry/utils";

@@ -87,7 +87,7 @@ describe("BytesBlob", () => {
 
       const result = blob1.compare(blob2);
 
-      assert.strictEqual(result.isEqual(), true);
+      assert.strictEqual(result, 0);
     });
 
     it("should compare two blobs and return 'greater'", () => {
@@ -96,7 +96,7 @@ describe("BytesBlob", () => {
 
       const result = blob1.compare(blob2);
 
-      assert.strictEqual(result.isGreater(), true);
+      assert.strictEqual(result, 1);
     });
 
     it("should compare two blobs and return 'less'", () => {
@@ -105,7 +105,7 @@ describe("BytesBlob", () => {
 
       const result = blob1.compare(blob2);
 
-      assert.strictEqual(result.isLess(), true);
+      assert.strictEqual(result, -1);
     });
 
     it("should return 'less' when blob1 is shorter but blobs have the same prefix", () => {
@@ -114,7 +114,7 @@ describe("BytesBlob", () => {
 
       const result = blob1.compare(blob2);
 
-      assert.strictEqual(result.isLess(), true);
+      assert.strictEqual(result, -1);
     });
 
     it("should return 'greater' when blob1 is longer but blobs have the same prefix", () => {
@@ -123,7 +123,7 @@ describe("BytesBlob", () => {
 
       const result = blob1.compare(blob2);
 
-      assert.strictEqual(result.isGreater(), true);
+      assert.strictEqual(result, 1);
     });
   });
 
@@ -134,7 +134,7 @@ describe("BytesBlob", () => {
 
       const result = bytesBlobComparator(a, b);
 
-      assert.strictEqual(result.isEqual(), true);
+      assert.strictEqual(result, 0);
     });
 
     it("should return Ordering.Less", () => {
@@ -143,7 +143,7 @@ describe("BytesBlob", () => {
 
       const result = bytesBlobComparator(a, b);
 
-      assert.strictEqual(result.isLess(), true);
+      assert.strictEqual(result, -1);
     });
 
     it("should return Ordering.Greater", () => {
@@ -152,7 +152,7 @@ describe("BytesBlob", () => {
 
       const result = bytesBlobComparator(a, b);
 
-      assert.strictEqual(result.isGreater(), true);
+      assert.strictEqual(result, 1);
     });
   });
 });

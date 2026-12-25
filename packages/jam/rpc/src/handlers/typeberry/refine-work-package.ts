@@ -2,13 +2,12 @@ import { tryAsCoreIndex } from "@typeberry/block";
 import type { WorkItemExtrinsic } from "@typeberry/block/work-item.js";
 import { WorkPackage } from "@typeberry/block/work-package.js";
 import { WorkReport } from "@typeberry/block/work-report.js";
-import { BytesBlob } from "@typeberry/bytes";
+import { asKnownSize, BytesBlob } from "@typeberry/bytes";
 import { Decoder, Encoder } from "@typeberry/codec";
-import { asKnownSize } from "@typeberry/collections";
-import { WithHash } from "@typeberry/hash";
+import { WithHash } from "@typeberry/crypto";
 import { type ImportedSegment, InCore } from "@typeberry/in-core";
-import { Logger } from "@typeberry/logger";
 import { type Handler, RpcError, RpcErrorCode } from "@typeberry/rpc-validation";
+import { Logger } from "@typeberry/utils";
 
 const logger = Logger.new(import.meta.filename, "rpc");
 

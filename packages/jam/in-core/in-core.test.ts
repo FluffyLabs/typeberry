@@ -8,14 +8,13 @@ import type { WorkPackageHash } from "@typeberry/block/refine-context.js";
 import { RefineContext } from "@typeberry/block/refine-context.js";
 import { WorkItem } from "@typeberry/block/work-item.js";
 import { tryAsWorkItemsCount, WorkPackage } from "@typeberry/block/work-package.js";
-import { Bytes, BytesBlob } from "@typeberry/bytes";
+import { asKnownSize, Bytes, BytesBlob, FixedSizeArray, HashDictionary } from "@typeberry/bytes";
 import { Encoder } from "@typeberry/codec";
-import { asKnownSize, FixedSizeArray, HashDictionary } from "@typeberry/collections";
 import { type ChainSpec, tinyChainSpec } from "@typeberry/config";
+import { Blake2b, HASH_SIZE, type OpaqueHash, WithHash } from "@typeberry/crypto";
 import { InMemoryStates } from "@typeberry/database";
-import { Blake2b, HASH_SIZE, type OpaqueHash, WithHash } from "@typeberry/hash";
-import { tryAsU16, tryAsU32, tryAsU64 } from "@typeberry/numbers";
 import { InMemoryService, InMemoryState, PreimageItem, ServiceAccountInfo } from "@typeberry/state";
+import { tryAsU16, tryAsU32, tryAsU64 } from "@typeberry/utils";
 import { InCore, RefineError } from "./in-core.js";
 
 // Load the authorizer PVM fixture (checks authToken === authConfiguration).

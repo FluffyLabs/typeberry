@@ -1,6 +1,6 @@
 import type { BytesBlob } from "@typeberry/bytes";
 import type { ChainSpec } from "@typeberry/config";
-import type { Blake2b, TruncatedHash } from "@typeberry/hash";
+import type { Blake2b, TruncatedHash } from "@typeberry/crypto";
 import type { StateKey } from "./keys.js";
 import { SerializedState } from "./serialized-state.js";
 import { StateEntries } from "./state-entries.js";

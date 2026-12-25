@@ -2,11 +2,9 @@ import { Block, type BlockView, type HeaderHash } from "@typeberry/block";
 import { BytesBlob } from "@typeberry/bytes";
 import { type CodecRecord, codec, Decoder, Encoder } from "@typeberry/codec";
 import type { ChainSpec } from "@typeberry/config";
+import { HASH_SIZE } from "@typeberry/crypto";
 import type { BlocksDb } from "@typeberry/database";
-import { HASH_SIZE } from "@typeberry/hash";
-import { Logger } from "@typeberry/logger";
-import { tryAsU8, type U32 } from "@typeberry/numbers";
-import { Result, WithDebug } from "@typeberry/utils";
+import { Logger, Result, tryAsU8, type U32, WithDebug } from "@typeberry/utils";
 import { type StreamHandler, type StreamId, type StreamMessageSender, tryAsStreamKind } from "./stream.js";
 
 /**

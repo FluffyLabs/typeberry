@@ -1,8 +1,7 @@
 import type { EntropyHash, PerValidator, ServiceId, TimeSlot } from "@typeberry/block";
 import type { PreimageHash } from "@typeberry/block/preimage.js";
-import type { BytesBlob } from "@typeberry/bytes";
-import type { FixedSizeArray, SortedArray } from "@typeberry/collections";
-import type { U32 } from "@typeberry/numbers";
+import type { BytesBlob, FixedSizeArray, SortedArray } from "@typeberry/bytes";
+import type { U32 } from "@typeberry/utils";
 import type { AccumulationOutput } from "./accumulation-output.js";
 import type { AccumulationQueue } from "./accumulation-queue.js";
 import type { AvailabilityAssignment } from "./assurances.js";

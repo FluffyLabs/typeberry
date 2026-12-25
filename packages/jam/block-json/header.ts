@@ -15,8 +15,7 @@ import { Ticket } from "@typeberry/block/tickets.js";
 import { Bytes } from "@typeberry/bytes";
 import type { BandersnatchKey, Ed25519Key } from "@typeberry/crypto";
 import type { BandersnatchVrfSignature } from "@typeberry/crypto/bandersnatch.js";
-import { json } from "@typeberry/json-parser";
-import { asOpaqueType } from "@typeberry/utils";
+import { asOpaqueType, json } from "@typeberry/utils";
 import { fromJson } from "./common.js";
 
 const bandersnatchVrfSignature = json.fromString((v) => Bytes.parseBytes(v, 96).asOpaque<BandersnatchVrfSignature>());

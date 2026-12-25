@@ -1,12 +1,11 @@
 import type { HeaderHash, TimeSlot } from "@typeberry/block";
 import type { AssurancesExtrinsicView } from "@typeberry/block/assurances.js";
 import type { WorkReport } from "@typeberry/block/work-report.js";
-import { BytesBlob } from "@typeberry/bytes";
-import { asKnownSize, FixedSizeArray } from "@typeberry/collections";
+import { asKnownSize, BytesBlob, FixedSizeArray } from "@typeberry/bytes";
 import type { ChainSpec } from "@typeberry/config";
+import type { Blake2b } from "@typeberry/crypto";
 import { ed25519 } from "@typeberry/crypto";
 import type { DisputesStateUpdate } from "@typeberry/disputes";
-import type { Blake2b } from "@typeberry/hash";
 import type { State } from "@typeberry/state";
 import { check, OK, Result } from "@typeberry/utils";
 

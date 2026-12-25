@@ -6,10 +6,8 @@ import {
   tryAsSegmentIndex,
 } from "@typeberry/block";
 import type { BytesBlob } from "@typeberry/bytes";
-import { SortedArray } from "@typeberry/collections";
-import type { Blake2bHash } from "@typeberry/hash";
-import { tryAsU64, type U64 } from "@typeberry/numbers";
-import { Ordering } from "@typeberry/ordering";
+import { SortedArray } from "@typeberry/bytes";
+import type { Blake2bHash } from "@typeberry/crypto";
 import {
   type AnanasInterpreter,
   acquireAnanas,
@@ -37,20 +35,12 @@ import {
   tryAsProgramCounter,
 } from "@typeberry/pvm";
 import type { State } from "@typeberry/state";
-import { type OK, Result } from "@typeberry/utils";
+import { type OK, Result, tryAsU64, type U64 } from "@typeberry/utils";
 
 type MachineEntry = [MachineId, AnanasInterpreter];
 const NULL_INTERPRETER = undefined as unknown as AnanasInterpreter;
 
-const machineComparator = (a: MachineEntry, b: MachineEntry) => {
-  if (a[0] < b[0]) {
-    return Ordering.Less;
-  }
-  if (a[0] > b[0]) {
-    return Ordering.Greater;
-  }
-  return Ordering.Equal;
-};
+const machineComparator = (a: MachineEntry, b: MachineEntry): number => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0);
 
 export type RefineExternalitiesParams = {
   currentServiceId: ServiceId;

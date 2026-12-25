@@ -8,7 +8,7 @@
   },
   "dependencies": {
     "@typeberry/bytes": "*",
-    "@typeberry/hash": "*"
+    "@typeberry/crypto": "*"
   },
   "author": "Fluffy Labs",
   "license": "MPL-2.0",

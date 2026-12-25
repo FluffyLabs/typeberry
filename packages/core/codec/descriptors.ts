@@ -1,6 +1,5 @@
 import { type BitVec, Bytes, BytesBlob } from "@typeberry/bytes";
-import { tryAsU32, type U8, type U16, type U32, type U64 } from "@typeberry/numbers";
-import { check } from "@typeberry/utils";
+import { check, tryAsU32, type U8, type U16, type U32, type U64 } from "@typeberry/utils";
 import { type Decoder, EndOfDataError } from "./decoder.js";
 import {
   type ClassConstructor,

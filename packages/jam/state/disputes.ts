@@ -1,8 +1,8 @@
 import type { WorkReportHash } from "@typeberry/block";
+import { HashSet, type ImmutableHashSet, type ImmutableSortedSet, SortedSet } from "@typeberry/bytes";
 import { type CodecRecord, codec } from "@typeberry/codec";
-import { HashSet, type ImmutableHashSet, type ImmutableSortedSet, SortedSet } from "@typeberry/collections";
 import type { Ed25519Key } from "@typeberry/crypto";
-import { HASH_SIZE, type OpaqueHash } from "@typeberry/hash";
+import { HASH_SIZE, type OpaqueHash } from "@typeberry/crypto";
 
 const sortedSetCodec = <T extends OpaqueHash>() =>
   codec.readonlyArray(codec.sequenceVarLen(codec.bytes(HASH_SIZE))).convert<ImmutableSortedSet<T>>(

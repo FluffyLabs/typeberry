@@ -2,13 +2,15 @@ import { rm } from "node:fs/promises";
 import { type BlockView, Header, type HeaderHash, type StateRootHash, type TimeSlot } from "@typeberry/block";
 import { Bytes } from "@typeberry/bytes";
 import { Encoder } from "@typeberry/codec";
+import { CURRENT_VERSION } from "@typeberry/config";
+import { HASH_SIZE } from "@typeberry/crypto";
 import { v1 as fuzzV1 } from "@typeberry/fuzz-proto";
 import { startIpcServer } from "@typeberry/fuzz-proto/ipc-server.js";
-import { HASH_SIZE } from "@typeberry/hash";
-import { Logger } from "@typeberry/logger";
-import { tryAsU32 } from "@typeberry/numbers";
 import { StateEntries } from "@typeberry/state-merkleization";
-import { type Closer, CURRENT_VERSION, Result, version } from "@typeberry/utils";
+import { Logger, Result, tryAsU32, version } from "@typeberry/utils";
+
+type Closer = () => Promise<void>;
+
 import { FjallRoot, logHostEnvironment } from "@typeberry/workers-api-node";
 import { getChainSpec } from "./common.js";
 import type { JamConfig } from "./jam-config.js";

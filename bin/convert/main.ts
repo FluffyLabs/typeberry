@@ -7,13 +7,11 @@
 import "json-bigint-patch";
 import fs from "node:fs";
 import { start as startRepl } from "node:repl";
-import { Bytes, BytesBlob } from "@typeberry/bytes";
+import { Bytes, BytesBlob, HashDictionary } from "@typeberry/bytes";
 import { Decoder, Encoder, ObjectView } from "@typeberry/codec";
-import { HashDictionary } from "@typeberry/collections";
 import { type ChainSpec, fullChainSpec, tinyChainSpec } from "@typeberry/config";
-import { Blake2b } from "@typeberry/hash";
-import { parseFromJson } from "@typeberry/json-parser";
-import { assertNever, inspect } from "@typeberry/utils";
+import { Blake2b } from "@typeberry/crypto";
+import { assertNever, inspect, parseFromJson } from "@typeberry/utils";
 import { type Arguments, KnownChainSpec, OutputFormat } from "./args.js";
 import type { SupportedType } from "./types.js";
 

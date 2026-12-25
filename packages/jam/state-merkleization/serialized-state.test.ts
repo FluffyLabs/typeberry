@@ -2,8 +2,7 @@ import { before, describe, it } from "node:test";
 import { tryAsServiceGas, tryAsServiceId, tryAsTimeSlot } from "@typeberry/block";
 import { Bytes } from "@typeberry/bytes";
 import { tinyChainSpec } from "@typeberry/config";
-import { Blake2b, HASH_SIZE } from "@typeberry/hash";
-import { tryAsU32, tryAsU64 } from "@typeberry/numbers";
+import { Blake2b, HASH_SIZE } from "@typeberry/crypto";
 import {
   InMemoryState,
   LookupHistoryItem,
@@ -11,7 +10,8 @@ import {
   tryAsLookupHistorySlots,
   UpdateService,
 } from "@typeberry/state";
-import { deepEqual } from "@typeberry/utils";
+import { tryAsU32, tryAsU64 } from "@typeberry/utils";
+import { deepEqual } from "@typeberry/utils/test.js";
 import { SerializedState } from "./serialized-state.js";
 import { StateEntries } from "./state-entries.js";
 

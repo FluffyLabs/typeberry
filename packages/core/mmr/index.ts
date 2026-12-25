@@ -1,5 +1,5 @@
 import { Bytes, BytesBlob } from "@typeberry/bytes";
-import { HASH_SIZE, type OpaqueHash } from "@typeberry/hash";
+import { HASH_SIZE, type OpaqueHash } from "@typeberry/crypto";
 
 const SUPER_PEAK_STRING = BytesBlob.blobFromString("peak");
 

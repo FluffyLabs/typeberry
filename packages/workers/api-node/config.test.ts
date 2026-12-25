@@ -5,9 +5,9 @@ import type { HeaderHash } from "@typeberry/block";
 import { Bytes } from "@typeberry/bytes";
 import { codec } from "@typeberry/codec";
 import { tinyChainSpec } from "@typeberry/config";
+import { Blake2b, HASH_SIZE } from "@typeberry/crypto";
 import { FjallRoot } from "@typeberry/database-fjall";
-import { Blake2b, HASH_SIZE } from "@typeberry/hash";
-import { tryAsU32 } from "@typeberry/numbers";
+import { tryAsU32 } from "@typeberry/utils";
 import { configTransferList, FjallWorkerConfig, HybridWorkerConfig } from "./config.js";
 import { ThreadPort } from "./port.js";
 

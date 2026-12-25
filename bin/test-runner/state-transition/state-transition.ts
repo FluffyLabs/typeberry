@@ -4,14 +4,15 @@ import path from "node:path";
 import { Block, emptyBlock } from "@typeberry/block";
 import { Decoder, Encoder } from "@typeberry/codec";
 import type { ChainSpec } from "@typeberry/config";
+import { Blake2b, keccak, WithHash } from "@typeberry/crypto";
 import { InMemoryBlocks } from "@typeberry/database";
-import { Blake2b, keccak, WithHash } from "@typeberry/hash";
 import { loadState as loadSerializedState, serializeStateUpdate } from "@typeberry/state-merkleization";
 import { type StateKeyVal, StateTransition, StateTransitionGenesis } from "@typeberry/state-vectors";
 import { TransitionHasher } from "@typeberry/transition";
 import { BlockVerifier } from "@typeberry/transition/block-verifier.js";
 import { DbHeaderChain, OnChain } from "@typeberry/transition/chain-stf.js";
-import { deepEqual, resultToString } from "@typeberry/utils";
+import { resultToString } from "@typeberry/utils";
+import { deepEqual } from "@typeberry/utils/test.js";
 import type { RunOptions } from "../common.js";
 
 function loadState(spec: ChainSpec, blake2b: Blake2b, keyvals: StateKeyVal[]) {

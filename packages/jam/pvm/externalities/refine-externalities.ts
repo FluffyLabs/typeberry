@@ -1,8 +1,7 @@
 import type { Segment, SegmentIndex, ServiceId } from "@typeberry/block";
 import type { BytesBlob } from "@typeberry/bytes";
-import type { Blake2bHash } from "@typeberry/hash";
-import { tryAsU64, type U64 } from "@typeberry/numbers";
-import { asOpaqueType, type OK, type Opaque, type Result } from "@typeberry/utils";
+import type { Blake2bHash } from "@typeberry/crypto";
+import { asOpaqueType, type OK, type Opaque, type Result, tryAsU64, type U64 } from "@typeberry/utils";
 import type { HostCallMemory } from "../host-call-memory.js";
 import type { HostCallRegisters } from "../host-call-registers.js";
 import type { BigGas, Status } from "../interface.js";

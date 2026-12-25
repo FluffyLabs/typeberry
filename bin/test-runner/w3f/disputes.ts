@@ -4,13 +4,13 @@ import type { DisputesExtrinsic } from "@typeberry/block/disputes.js";
 import { disputesExtrinsicFromJson, fromJson } from "@typeberry/block-json";
 import type { ChainSpec } from "@typeberry/config";
 import type { Ed25519Key } from "@typeberry/crypto";
+import { Blake2b } from "@typeberry/crypto";
 import { Disputes, type DisputesState } from "@typeberry/disputes";
 import type { DisputesErrorCode } from "@typeberry/disputes/disputes-error-code.js";
-import { Blake2b } from "@typeberry/hash";
-import { type FromJson, json } from "@typeberry/json-parser";
 import { type AvailabilityAssignment, type DisputesRecords, tryAsPerCore, type ValidatorData } from "@typeberry/state";
 import { availabilityAssignmentFromJson, disputesRecordsFromJson, validatorDataFromJson } from "@typeberry/state-json";
 import { copyAndUpdateState } from "@typeberry/transition/test.utils.js";
+import { type FromJson, json } from "@typeberry/utils";
 import type { RunOptions } from "../common.js";
 
 class DisputesOutputMarks {

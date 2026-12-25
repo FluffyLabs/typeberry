@@ -12,8 +12,8 @@
     "@typeberry/bytes": "*",
     "@typeberry/codec": "*",
     "@typeberry/config": "*",
-    "@typeberry/hash": "*",
-    "@typeberry/json-parser": "*"
+    "@typeberry/crypto": "*",
+    "@typeberry/utils": "*"
   },
   "type": "module",
   "author": "Fluffy Labs",

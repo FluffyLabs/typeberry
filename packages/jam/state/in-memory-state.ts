@@ -12,23 +12,38 @@ import {
 import type { PreimageHash } from "@typeberry/block/preimage.js";
 import type { AuthorizerHash } from "@typeberry/block/refine-context.js";
 import type { Ticket } from "@typeberry/block/tickets.js";
-import { Bytes, type BytesBlob } from "@typeberry/bytes";
-import { codec } from "@typeberry/codec";
 import {
   asKnownSize,
+  Bytes,
+  type BytesBlob,
   FixedSizeArray,
   HashDictionary,
   HashSet,
   type KnownSizeArray,
   SortedArray,
   SortedSet,
-} from "@typeberry/collections";
+} from "@typeberry/bytes";
+import { codec } from "@typeberry/codec";
 import type { ChainSpec } from "@typeberry/config";
-import { BANDERSNATCH_KEY_BYTES, BLS_KEY_BYTES, ED25519_KEY_BYTES, type Ed25519Key } from "@typeberry/crypto";
+import {
+  BANDERSNATCH_KEY_BYTES,
+  BLS_KEY_BYTES,
+  ED25519_KEY_BYTES,
+  type Ed25519Key,
+  HASH_SIZE,
+} from "@typeberry/crypto";
 import { BANDERSNATCH_RING_ROOT_BYTES, type BandersnatchRingRoot } from "@typeberry/crypto/bandersnatch.js";
-import { HASH_SIZE } from "@typeberry/hash";
-import { MAX_VALUE_U32, tryAsU32, type U32 } from "@typeberry/numbers";
-import { asOpaqueType, assertNever, check, OK, Result, WithDebug } from "@typeberry/utils";
+import {
+  asOpaqueType,
+  assertNever,
+  check,
+  MAX_VALUE_U32,
+  OK,
+  Result,
+  tryAsU32,
+  type U32,
+  WithDebug,
+} from "@typeberry/utils";
 import { type AccumulationOutput, accumulationOutputComparator } from "./accumulation-output.js";
 import type { AccumulationQueue } from "./accumulation-queue.js";
 import type { AvailabilityAssignment } from "./assurances.js";

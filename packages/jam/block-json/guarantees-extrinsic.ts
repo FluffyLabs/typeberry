@@ -1,7 +1,7 @@
 import type { TimeSlot } from "@typeberry/block";
 import { Credential, ReportGuarantee } from "@typeberry/block/guarantees.js";
 import type { WorkReport } from "@typeberry/block/work-report.js";
-import { json } from "@typeberry/json-parser";
+import { json } from "@typeberry/utils";
 import { fromJson } from "./common.js";
 import type { JsonObject } from "./json-format.js";
 import { workReportFromJson } from "./work-report.js";

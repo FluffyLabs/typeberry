@@ -4,7 +4,7 @@ import { setTimeout } from "node:timers/promises";
 import { MessageChannel } from "node:worker_threads";
 import { codec } from "@typeberry/codec";
 import { tinyChainSpec } from "@typeberry/config";
-import { tryAsU32, type U32 } from "@typeberry/numbers";
+import { tryAsU32, type U32 } from "@typeberry/utils";
 import type { Envelope } from "@typeberry/workers-api";
 import { ThreadPort } from "./port.js";
 

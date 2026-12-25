@@ -1,8 +1,8 @@
 import { type CodeHash, type ServiceId, tryAsServiceGas } from "@typeberry/block";
 import { ImportSpec, WorkItem, WorkItemExtrinsicSpec } from "@typeberry/block/work-item.js";
 import { BytesBlob } from "@typeberry/bytes";
-import { json } from "@typeberry/json-parser";
-import type { U16 } from "@typeberry/numbers";
+import type { U16 } from "@typeberry/utils";
+import { json } from "@typeberry/utils";
 import { fromJson } from "./common.js";
 import type { JsonObject } from "./json-format.js";
 

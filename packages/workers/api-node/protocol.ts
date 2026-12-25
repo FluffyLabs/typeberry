@@ -1,8 +1,33 @@
+import { EventEmitter } from "node:events";
 import { MessageChannel, type MessagePort, parentPort, Worker } from "node:worker_threads";
 import type { Decode, Encode } from "@typeberry/codec";
-import { Listener } from "@typeberry/listener";
-import { Level, Logger } from "@typeberry/logger";
-import { assertNever } from "@typeberry/utils";
+import { assertNever, Level, Logger } from "@typeberry/utils";
+
+/** Minimal listener helper replacing removed `@typeberry/listener` until workers collapse in Phase 6. */
+export class Listener<T> {
+  private readonly emitter = new EventEmitter();
+  emit(data: T) {
+    this.emitter.emit("e", data);
+  }
+  on(listener: (d: T) => void) {
+    this.emitter.on("e", listener);
+    return this;
+  }
+  onceDone(listener: () => void) {
+    this.emitter.once("d", listener);
+    return this;
+  }
+  markDone() {
+    this.emitter.emit("d");
+    this.emitter.removeAllListeners();
+  }
+  callbackHandler(): (req: T) => Promise<void> {
+    return async (req) => {
+      setImmediate(() => this.emit(req));
+    };
+  }
+}
+
 import { Channel } from "@typeberry/workers-api";
 import type { Api, Internal, LousyProtocol } from "@typeberry/workers-api/types.js";
 import {

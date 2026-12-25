@@ -3,8 +3,8 @@ import { Ticket } from "@typeberry/block/tickets.js";
 import { fromJson } from "@typeberry/block-json";
 import type { ChainSpec } from "@typeberry/config";
 import type { BandersnatchKey } from "@typeberry/crypto";
-import { type FromJson, json } from "@typeberry/json-parser";
 import { type SafroleSealingKeys, SafroleSealingKeysData } from "@typeberry/state";
+import { type FromJson, json } from "@typeberry/utils";
 
 export const ticketFromJson: FromJson<Ticket> = json.object<Ticket>(
   {

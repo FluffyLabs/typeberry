@@ -1,6 +1,5 @@
 import { instantiate } from "@fluffylabs/anan-as/release-stub-inline";
-import { tryAsU32, type U32 } from "@typeberry/numbers";
-import { check, OK, Result } from "@typeberry/utils";
+import { check, OK, Result, tryAsU32, type U32 } from "@typeberry/utils";
 import {
   type Gas,
   getPageStartAddress,

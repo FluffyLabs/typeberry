@@ -1,7 +1,6 @@
 import type { ChainSpec } from "@typeberry/config";
+import type { Blake2b } from "@typeberry/crypto";
 import type { BlocksDb, RootDb, SerializedStatesDb } from "@typeberry/database";
-import type { Blake2b } from "@typeberry/hash";
-import { Logger } from "@typeberry/logger";
 import {
   type DatabaseContext,
   type GenericHandler,
@@ -21,6 +20,7 @@ import {
   type SchemaMap,
   validation,
 } from "@typeberry/rpc-validation";
+import { Logger } from "@typeberry/utils";
 import type { WebSocket } from "ws";
 import { WebSocketServer } from "ws";
 import type z from "zod";

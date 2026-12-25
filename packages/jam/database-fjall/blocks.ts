@@ -10,9 +10,9 @@ import {
 import { Bytes } from "@typeberry/bytes";
 import { Decoder } from "@typeberry/codec";
 import type { ChainSpec } from "@typeberry/config";
+import { HASH_SIZE, type WithHash } from "@typeberry/crypto";
 import type { BlocksDb } from "@typeberry/database/blocks.js";
-import { HASH_SIZE, type WithHash } from "@typeberry/hash";
-import { Logger } from "@typeberry/logger";
+import { Logger } from "@typeberry/utils";
 import { type FjallPartition, type FjallRoot, type Partition, toUint8Array } from "./root.js";
 
 const BEST_BLOCK = new TextEncoder().encode("best hash and posterior state root");

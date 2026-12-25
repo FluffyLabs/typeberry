@@ -1,12 +1,17 @@
 import { type ServiceGas, type ServiceId, tryAsCoreIndex, tryAsPerValidator, tryAsServiceGas } from "@typeberry/block";
-import { Bytes, BytesBlob } from "@typeberry/bytes";
+import { Bytes, BytesBlob, FixedSizeArray } from "@typeberry/bytes";
 import { codec, Decoder, tryAsExactBytes } from "@typeberry/codec";
-import { FixedSizeArray } from "@typeberry/collections";
 import type { ChainSpec } from "@typeberry/config";
-import { HASH_SIZE } from "@typeberry/hash";
-import { tryAsU64 } from "@typeberry/numbers";
+import { HASH_SIZE } from "@typeberry/crypto";
 import { AUTHORIZATION_QUEUE_SIZE, tryAsPerCore, ValidatorData } from "@typeberry/state";
-import { asOpaqueType, assertNever, lazyInspect, resultToString, safeAllocUint8Array } from "@typeberry/utils";
+import {
+  asOpaqueType,
+  assertNever,
+  lazyInspect,
+  resultToString,
+  safeAllocUint8Array,
+  tryAsU64,
+} from "@typeberry/utils";
 import {
   EjectError,
   NewServiceError,

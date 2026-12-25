@@ -1,12 +1,12 @@
 import type { BytesBlob } from "@typeberry/bytes";
 import type { ChainSpec } from "@typeberry/config";
-import type { U64 } from "@typeberry/numbers";
 import { general } from "@typeberry/pvm";
 import {
   getEncodedConstants,
   u64ToArrayIndex,
   type WorkPackageFetchData,
 } from "@typeberry/transition/externalities/fetch-externalities.js";
+import type { U64 } from "@typeberry/utils";
 
 export class IsAuthorizedFetchExternalities implements general.IIsAuthorizedFetch {
   readonly context = general.FetchContext.IsAuthorized;

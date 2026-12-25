@@ -2,7 +2,7 @@ import assert from "node:assert";
 import { before, describe, it } from "node:test";
 import { testBlockView } from "@typeberry/block/test-helpers.js";
 import { Bytes } from "@typeberry/bytes";
-import { Blake2b, HASH_SIZE, WithHash } from "@typeberry/hash";
+import { Blake2b, HASH_SIZE, WithHash } from "@typeberry/crypto";
 import { InMemoryBlocks } from "./index.js";
 
 describe("InMemoryDatabase", () => {

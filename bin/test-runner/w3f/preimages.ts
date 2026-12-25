@@ -1,12 +1,9 @@
 import { type TimeSlot, tryAsServiceGas, tryAsServiceId, tryAsTimeSlot } from "@typeberry/block";
 import type { PreimageHash, PreimagesExtrinsic } from "@typeberry/block/preimage.js";
 import { fromJson, preimagesExtrinsicFromJson } from "@typeberry/block-json";
-import { Bytes, BytesBlob } from "@typeberry/bytes";
-import { HashDictionary } from "@typeberry/collections";
+import { Bytes, BytesBlob, HashDictionary } from "@typeberry/bytes";
 import { tinyChainSpec } from "@typeberry/config";
-import { Blake2b, HASH_SIZE, type OpaqueHash } from "@typeberry/hash";
-import { type FromJson, json } from "@typeberry/json-parser";
-import { tryAsU32, tryAsU64 } from "@typeberry/numbers";
+import { Blake2b, HASH_SIZE, type OpaqueHash } from "@typeberry/crypto";
 import {
   InMemoryService,
   InMemoryState,
@@ -16,7 +13,8 @@ import {
   tryAsLookupHistorySlots,
 } from "@typeberry/state";
 import { Preimages, type PreimagesErrorCode } from "@typeberry/transition";
-import { deepEqual, OK, Result } from "@typeberry/utils";
+import { type FromJson, json, OK, Result, tryAsU32, tryAsU64 } from "@typeberry/utils";
+import { deepEqual } from "@typeberry/utils/test.js";
 
 class Input {
   static fromJson: FromJson<Input> = {

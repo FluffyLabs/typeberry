@@ -6,7 +6,7 @@ import {
   tryAsServiceGas,
 } from "@typeberry/block";
 import { type CodecRecord, codec, type DescribedBy, type Descriptor } from "@typeberry/codec";
-import { tryAsU16, tryAsU32, tryAsU64, type U16, type U32 } from "@typeberry/numbers";
+import { tryAsU16, tryAsU32, tryAsU64, type U16, type U32 } from "@typeberry/utils";
 import { codecPerCore, type PerCore } from "./common.js";
 
 /**

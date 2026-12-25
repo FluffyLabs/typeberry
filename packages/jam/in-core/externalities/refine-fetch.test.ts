@@ -7,14 +7,12 @@ import { RefineContext } from "@typeberry/block/refine-context.js";
 import { ImportSpec, WorkItem, type WorkItemExtrinsic, WorkItemExtrinsicSpec } from "@typeberry/block/work-item.js";
 import { SEGMENT_BYTES, tryAsSegmentIndex } from "@typeberry/block/work-item-segment.js";
 import { tryAsWorkItemsCount, WorkPackage } from "@typeberry/block/work-package.js";
-import { Bytes, BytesBlob } from "@typeberry/bytes";
+import { asKnownSize, Bytes, BytesBlob, FixedSizeArray } from "@typeberry/bytes";
 import { Encoder } from "@typeberry/codec";
-import { asKnownSize, FixedSizeArray } from "@typeberry/collections";
 import { type ChainSpec, fullChainSpec, tinyChainSpec } from "@typeberry/config";
-import { HASH_SIZE } from "@typeberry/hash";
-import { tryAsU16, tryAsU32, tryAsU64 } from "@typeberry/numbers";
+import { HASH_SIZE } from "@typeberry/crypto";
 import { buildWorkPackageFetchData } from "@typeberry/transition/externalities/fetch-externalities.js";
-import { asOpaqueType } from "@typeberry/utils";
+import { asOpaqueType, tryAsU16, tryAsU32, tryAsU64 } from "@typeberry/utils";
 import type { ImportedSegment, PerWorkItem } from "./refine-fetch.js";
 import { RefineFetchExternalities } from "./refine-fetch.js";
 

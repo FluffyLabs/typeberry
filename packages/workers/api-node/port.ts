@@ -2,7 +2,7 @@ import EventEmitter from "node:events";
 import { type MessagePort, type Transferable, threadId } from "node:worker_threads";
 import { type Codec, Decoder, Encoder } from "@typeberry/codec";
 import type { ChainSpec } from "@typeberry/config";
-import { Logger } from "@typeberry/logger";
+import { Logger } from "@typeberry/utils";
 import type { Envelope, Port } from "@typeberry/workers-api/port.js";
 
 export type Message = {

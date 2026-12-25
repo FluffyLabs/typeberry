@@ -8,7 +8,7 @@ import {
 import type { Bootnode } from "@typeberry/config";
 import type { NodeConfiguration } from "@typeberry/config-node";
 import type { Ed25519SecretSeed, KeySeed } from "@typeberry/crypto/key-derivation.js";
-import type { U16 } from "@typeberry/numbers";
+import type { U16 } from "@typeberry/utils";
 
 export const DEFAULT_DEV_CONFIG = {
   genesisPath: "",

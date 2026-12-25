@@ -1,6 +1,6 @@
 import type { HeaderHash } from "@typeberry/block";
 import type { BlocksDb } from "@typeberry/database";
-import { Logger } from "@typeberry/logger";
+import { Logger } from "@typeberry/utils";
 
 const logger = Logger.new(import.meta.filename, "finality");
 

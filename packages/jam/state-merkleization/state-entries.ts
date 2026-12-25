@@ -1,12 +1,20 @@
 import type { StateRootHash } from "@typeberry/block";
 import type { BytesBlob } from "@typeberry/bytes";
+import { SortedSet, TruncatedHashDictionary } from "@typeberry/bytes";
 import { codec, Encoder } from "@typeberry/codec";
-import { SortedSet, TruncatedHashDictionary } from "@typeberry/collections";
 import type { ChainSpec } from "@typeberry/config";
-import { type Blake2b, HASH_SIZE, TRUNCATED_HASH_SIZE, type TruncatedHash } from "@typeberry/hash";
+import {
+  type Blake2b,
+  computeStateRoot,
+  constructLeaf,
+  getBlake2bTrieHasher,
+  HASH_SIZE,
+  type LeafNode,
+  leafComparator,
+  TRUNCATED_HASH_SIZE,
+  type TruncatedHash,
+} from "@typeberry/crypto";
 import type { InMemoryState } from "@typeberry/state";
-import { InMemoryTrie, type LeafNode, leafComparator } from "@typeberry/trie";
-import { getBlake2bTrieHasher } from "@typeberry/trie/hasher.js";
 import { assertNever, TEST_COMPARE_USING } from "@typeberry/utils";
 import type { StateKey } from "./keys.js";
 import { type StateCodec, serialize } from "./serialize.js";
@@ -70,7 +78,7 @@ export class StateEntries {
   }
 
   /** Iterator over entries */
-  entries(): Generator<[TruncatedHash, BytesBlob]> {
+  entries(): IterableIterator<[TruncatedHash, BytesBlob]> {
     return this.dictionary.entries();
   }
 
@@ -123,10 +131,10 @@ export class StateEntries {
     const blake2bTrieHasher = getBlake2bTrieHasher(blake2b);
     const leaves: SortedSet<LeafNode> = SortedSet.fromArray(leafComparator);
     for (const [key, value] of this) {
-      leaves.insert(InMemoryTrie.constructLeaf(blake2bTrieHasher, key.asOpaque(), value));
+      leaves.insert(constructLeaf(blake2bTrieHasher, key.asOpaque(), value));
     }
 
-    return InMemoryTrie.computeStateRoot(blake2bTrieHasher, leaves).asOpaque();
+    return computeStateRoot(blake2bTrieHasher, leaves).asOpaque();
   }
 }
 

@@ -1,7 +1,7 @@
 import assert from "node:assert";
 import { describe, it } from "node:test";
 import { BitVec, BytesBlob } from "@typeberry/bytes";
-import { tryAsU8, tryAsU16, tryAsU32, tryAsU64 } from "@typeberry/numbers";
+import { tryAsU8, tryAsU16, tryAsU32, tryAsU64 } from "@typeberry/utils";
 import { Decoder } from "./decoder.js";
 import type { Descriptor } from "./descriptor.js";
 import * as codec from "./descriptors.js";

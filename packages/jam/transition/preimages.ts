@@ -1,9 +1,8 @@
 import type { ServiceId, TimeSlot } from "@typeberry/block";
 import type { PreimageHash, PreimagesExtrinsic } from "@typeberry/block/preimage.js";
-import type { Blake2b } from "@typeberry/hash";
-import { tryAsU32 } from "@typeberry/numbers";
+import type { Blake2b } from "@typeberry/crypto";
 import { LookupHistoryItem, PreimageItem, type ServicesUpdate, type State, UpdatePreimage } from "@typeberry/state";
-import { Result } from "@typeberry/utils";
+import { Result, tryAsU32 } from "@typeberry/utils";
 
 export type PreimagesState = Pick<State, "getService">;
 
@@ -39,10 +38,7 @@ export class Preimages {
         continue;
       }
 
-      if (
-        prevPreimage.requester > currPreimage.requester ||
-        currPreimage.blob.compare(prevPreimage.blob).isLessOrEqual()
-      ) {
+      if (prevPreimage.requester > currPreimage.requester || currPreimage.blob.compare(prevPreimage.blob) <= 0) {
         return Result.error(
           PreimagesErrorCode.PreimagesNotSortedUnique,
           () => `Preimages not sorted/unique at index ${i}`,

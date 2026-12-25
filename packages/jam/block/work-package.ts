@@ -1,9 +1,8 @@
 import type { BytesBlob } from "@typeberry/bytes";
+import { FixedSizeArray } from "@typeberry/bytes";
 import { type CodecRecord, codec, type DescribedBy } from "@typeberry/codec";
-import { FixedSizeArray } from "@typeberry/collections";
-import { HASH_SIZE } from "@typeberry/hash";
-import { tryAsU8, type U8 } from "@typeberry/numbers";
-import { WithDebug } from "@typeberry/utils";
+import { HASH_SIZE } from "@typeberry/crypto";
+import { tryAsU8, type U8, WithDebug } from "@typeberry/utils";
 import type { ServiceId } from "./common.js";
 import type { CodeHash } from "./hash.js";
 import { RefineContext } from "./refine-context.js";

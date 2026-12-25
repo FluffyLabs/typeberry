@@ -3,8 +3,8 @@ import type { SignedTicket } from "@typeberry/block/tickets.js";
 import { BytesBlob } from "@typeberry/bytes";
 import { Executor } from "@typeberry/concurrent";
 import { type BandersnatchKey, type BandersnatchSecretSeed, SEED_SIZE } from "@typeberry/crypto";
-import { Logger } from "@typeberry/logger";
 import { buildTicketVrfInputs, parseTicketsBatchOutput } from "@typeberry/safrole/bandersnatch-vrf.js";
+import { Logger } from "@typeberry/utils";
 import { TicketGenShardParams, type TicketGenShardResult } from "./protocol.js";
 import type { ValidatorKey } from "./ticket-generator.js";
 

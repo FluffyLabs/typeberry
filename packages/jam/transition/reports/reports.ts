@@ -1,11 +1,18 @@
 import { type PerValidator, type TimeSlot, tryAsTimeSlot, type WorkReportHash } from "@typeberry/block";
 import type { GuaranteesExtrinsicView } from "@typeberry/block/guarantees.js";
 import type { WorkPackageHash, WorkPackageInfo } from "@typeberry/block/refine-context.js";
-import { type BytesBlob, bytesBlobComparator } from "@typeberry/bytes";
-import { asKnownSize, type HashDictionary, type HashSet, type KnownSizeArray, SortedSet } from "@typeberry/collections";
+import {
+  asKnownSize,
+  type BytesBlob,
+  bytesBlobComparator,
+  type HashDictionary,
+  type HashSet,
+  type KnownSizeArray,
+  SortedSet,
+} from "@typeberry/bytes";
 import type { ChainSpec } from "@typeberry/config";
+import type { Blake2b } from "@typeberry/crypto";
 import { type Ed25519Key, ed25519 } from "@typeberry/crypto";
-import type { Blake2b } from "@typeberry/hash";
 import type { SafroleStateUpdate } from "@typeberry/safrole";
 import { AvailabilityAssignment, type State, type StateView, tryAsPerCore, type WithStateView } from "@typeberry/state";
 import { asOpaqueType, OK, Result } from "@typeberry/utils";

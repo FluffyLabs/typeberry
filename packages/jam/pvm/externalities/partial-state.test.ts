@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { tryAsTimeSlot } from "@typeberry/block";
-import { asKnownSize } from "@typeberry/collections";
+import { asKnownSize } from "@typeberry/bytes";
 import type { LookupHistorySlots } from "@typeberry/state";
 import { PreimageStatusKind, slotsToPreimageStatus } from "./partial-state.js";
 

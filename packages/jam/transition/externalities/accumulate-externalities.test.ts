@@ -9,12 +9,9 @@ import {
   tryAsTimeSlot,
 } from "@typeberry/block";
 import type { PreimageHash } from "@typeberry/block/preimage.js";
-import { Bytes, BytesBlob } from "@typeberry/bytes";
-import { asKnownSize, FixedSizeArray, HashDictionary } from "@typeberry/collections";
+import { asKnownSize, Bytes, BytesBlob, FixedSizeArray, HashDictionary } from "@typeberry/bytes";
 import { tinyChainSpec } from "@typeberry/config";
-import { BANDERSNATCH_KEY_BYTES, BLS_KEY_BYTES, ED25519_KEY_BYTES } from "@typeberry/crypto";
-import { Blake2b, HASH_SIZE } from "@typeberry/hash";
-import { tryAsU32, tryAsU64, type U32, type U64 } from "@typeberry/numbers";
+import { BANDERSNATCH_KEY_BYTES, BLS_KEY_BYTES, Blake2b, ED25519_KEY_BYTES, HASH_SIZE } from "@typeberry/crypto";
 import {
   CURRENT_SERVICE_ID,
   EjectError,
@@ -50,7 +47,8 @@ import {
   ValidatorData,
 } from "@typeberry/state";
 import { testState } from "@typeberry/state/test.utils.js";
-import { asOpaqueType, deepEqual, OK, Result } from "@typeberry/utils";
+import { asOpaqueType, OK, Result, tryAsU32, tryAsU64, type U32, type U64 } from "@typeberry/utils";
+import { deepEqual } from "@typeberry/utils/test.js";
 import { AccumulateExternalities } from "./accumulate-externalities.js";
 
 let blake2b: Blake2b;

@@ -4,14 +4,11 @@ import { MAX_LENGTH, safeAllocUint8Array } from "./safe-alloc-uint8array.js";
 
 describe("safeAllocUint8Array", () => {
   it("should allocate a Uint8Array with the given length", () => {
-    const length = 1000;
-    const arr = safeAllocUint8Array(length);
-    assert.equal(length, arr.length);
+    const arr = safeAllocUint8Array(1000);
+    assert.equal(arr.length, 1000);
   });
 
-  it("should clamp the length to the maximum length", () => {
-    const length = MAX_LENGTH + 100;
-    const arr = safeAllocUint8Array(length);
-    assert.equal(MAX_LENGTH, arr.length);
+  it("should throw RangeError when length exceeds maximum", () => {
+    assert.throws(() => safeAllocUint8Array(MAX_LENGTH + 100), RangeError);
   });
 });

@@ -4,8 +4,8 @@
   "description": "A TypeScript JAM JSON-RPC client.",
   "main": "index.ts",
   "dependencies": {
-    "@typeberry/logger": "*",
     "@typeberry/rpc-validation": "*",
+    "@typeberry/utils": "*",
     "eventemitter3": "^5.0.4",
     "ws": "^8.23.2"
   },

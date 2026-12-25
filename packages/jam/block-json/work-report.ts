@@ -3,10 +3,8 @@ import { type AuthorizerHash, type RefineContext, WorkPackageInfo } from "@typeb
 import { tryAsWorkItemsCount } from "@typeberry/block/work-package.js";
 import { WorkPackageSpec, WorkReport } from "@typeberry/block/work-report.js";
 import type { WorkResult } from "@typeberry/block/work-result.js";
-import { BytesBlob } from "@typeberry/bytes";
-import { FixedSizeArray } from "@typeberry/collections";
-import { json } from "@typeberry/json-parser";
-import { tryAsU16, type U16 } from "@typeberry/numbers";
+import { BytesBlob, FixedSizeArray } from "@typeberry/bytes";
+import { json, tryAsU16, type U16 } from "@typeberry/utils";
 import { fromJson } from "./common.js";
 import type { JsonObject } from "./json-format.js";
 import { refineContextFromJson } from "./refine-context.js";

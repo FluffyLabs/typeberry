@@ -4,8 +4,8 @@ import * as os from "node:os";
 import * as path from "node:path";
 
 import type { BytesBlob } from "@typeberry/bytes";
-import { Logger } from "@typeberry/logger";
 import { encodeMessageLength, handleMessageFragmentation } from "@typeberry/networking";
+import { Logger } from "@typeberry/utils";
 import type { IpcHandler, IpcSender as IpcSenderInterface } from "./server.js";
 
 /** Sending data abstraction on a socket. */

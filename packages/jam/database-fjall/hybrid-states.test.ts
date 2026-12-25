@@ -4,8 +4,8 @@ import { afterEach, before, beforeEach, describe, it } from "node:test";
 import { type HeaderHash, tryAsServiceId } from "@typeberry/block";
 import { Bytes, BytesBlob } from "@typeberry/bytes";
 import { tinyChainSpec } from "@typeberry/config";
+import { Blake2b, HASH_SIZE } from "@typeberry/crypto";
 import type { LeafDb } from "@typeberry/database";
-import { Blake2b, HASH_SIZE } from "@typeberry/hash";
 import {
   InMemoryState,
   type ServicesUpdate,
@@ -16,7 +16,8 @@ import {
 } from "@typeberry/state";
 import { testState } from "@typeberry/state/test.utils.js";
 import { type SerializedState, StateEntries, type StateKey } from "@typeberry/state-merkleization";
-import { asOpaqueType, deepEqual, OK, Result } from "@typeberry/utils";
+import { asOpaqueType, OK, Result } from "@typeberry/utils";
+import { deepEqual } from "@typeberry/utils/test.js";
 import { FjallValuesSession, HybridSerializedStates } from "./hybrid-states.js";
 
 let blake2b: Blake2b;

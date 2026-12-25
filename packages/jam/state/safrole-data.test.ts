@@ -1,16 +1,15 @@
 import { describe, it } from "node:test";
 import { codecPerValidator, tryAsPerEpochBlock } from "@typeberry/block";
 import { Ticket } from "@typeberry/block/tickets.js";
-import { Bytes, BytesBlob } from "@typeberry/bytes";
+import { asKnownSize, Bytes, BytesBlob } from "@typeberry/bytes";
 import { codec, Decoder, Encoder } from "@typeberry/codec";
-import { asKnownSize } from "@typeberry/collections";
 import { tinyChainSpec } from "@typeberry/config";
 import {
   BANDERSNATCH_KEY_BYTES,
   BANDERSNATCH_RING_ROOT_BYTES,
   type BandersnatchKey,
 } from "@typeberry/crypto/bandersnatch.js";
-import { deepEqual } from "@typeberry/utils";
+import { deepEqual } from "@typeberry/utils/test.js";
 import { SafroleData, SafroleSealingKeysData } from "./safrole-data.js";
 import { ValidatorData } from "./validator-data.js";
 

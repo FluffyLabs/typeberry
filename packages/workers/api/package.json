@@ -8,9 +8,6 @@
   },
   "dependencies": {
     "@typeberry/codec": "*",
-    "@typeberry/listener": "*",
-    "@typeberry/logger": "*",
-    "@typeberry/numbers": "*",
     "@typeberry/utils": "*",
     "eventemitter3": "^5.0.4"
   },

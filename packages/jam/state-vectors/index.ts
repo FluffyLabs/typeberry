@@ -3,8 +3,8 @@ import { blockViewFromJson, fromJson, headerFromJson } from "@typeberry/block-js
 import type { BytesBlob } from "@typeberry/bytes";
 import { codec } from "@typeberry/codec";
 import { tinyChainSpec } from "@typeberry/config";
-import { HASH_SIZE, TRUNCATED_HASH_SIZE, type TruncatedHash } from "@typeberry/hash";
-import { type FromJson, json } from "@typeberry/json-parser";
+import { HASH_SIZE, TRUNCATED_HASH_SIZE, type TruncatedHash } from "@typeberry/crypto";
+import { type FromJson, json } from "@typeberry/utils";
 
 export class StateKeyVal {
   static fromJson: FromJson<StateKeyVal> = {

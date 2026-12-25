@@ -1,7 +1,7 @@
 import { type HeaderHash, tryAsServiceId } from "@typeberry/block";
 import { Bytes } from "@typeberry/bytes";
 import { Encoder } from "@typeberry/codec";
-import { HASH_SIZE } from "@typeberry/hash";
+import { HASH_SIZE } from "@typeberry/crypto";
 import { type Handler, RpcError, RpcErrorCode } from "@typeberry/rpc-validation";
 import { ServiceAccountInfo } from "@typeberry/state";
 

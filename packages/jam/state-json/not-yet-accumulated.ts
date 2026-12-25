@@ -1,6 +1,6 @@
 import { fromJson, workReportFromJson } from "@typeberry/block-json";
-import { json } from "@typeberry/json-parser";
 import { NotYetAccumulatedReport } from "@typeberry/state/accumulation-queue.js";
+import { json } from "@typeberry/utils";
 
 export const notYetAccumulatedFromJson = json.object<NotYetAccumulatedReport>(
   {

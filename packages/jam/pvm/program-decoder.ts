@@ -1,6 +1,5 @@
 import { Decoder } from "@typeberry/codec";
-import { Logger } from "@typeberry/logger";
-import { Result } from "@typeberry/utils";
+import { Logger, Result } from "@typeberry/utils";
 
 const logger = Logger.new(import.meta.filename, "pvm");
 

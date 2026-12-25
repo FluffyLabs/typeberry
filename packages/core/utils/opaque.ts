@@ -38,3 +38,6 @@ export function asOpaqueType<T, Token extends string>(v: T): Opaque<T, Token> {
 export function seeThrough<T, Token extends string>(v: Opaque<T, Token>): T {
   return v as T;
 }
+
+/** Override symbol used by test helper `deepEqual` to compare custom containers. */
+export const TEST_COMPARE_USING: unique symbol = Symbol("compare using");

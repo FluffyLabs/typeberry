@@ -2,11 +2,11 @@ import { type EntropyHash, type ServiceId, type TimeSlot, tryAsServiceId } from 
 import { MIN_PUBLIC_SERVICE_INDEX } from "@typeberry/block/gp-constants.js";
 import type { WorkPackageHash } from "@typeberry/block/refine-context.js";
 import type { WorkReport } from "@typeberry/block/work-report.js";
+import { HashSet } from "@typeberry/bytes";
 import { codec, Encoder } from "@typeberry/codec";
-import { HashSet } from "@typeberry/collections";
 import type { ChainSpec } from "@typeberry/config";
-import { type Blake2b, HASH_SIZE } from "@typeberry/hash";
-import { leBytesAsU32 } from "@typeberry/numbers";
+import { type Blake2b, HASH_SIZE } from "@typeberry/crypto";
+import { leBytesAsU32 } from "@typeberry/utils";
 
 /**
  * A function that removes duplicates but does not change order - it keeps the first occurence.

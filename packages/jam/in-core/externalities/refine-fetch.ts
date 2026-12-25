@@ -1,12 +1,12 @@
 import type { Segment, SegmentIndex } from "@typeberry/block";
 import type { WorkItemExtrinsic } from "@typeberry/block/work-item.js";
+import type { KnownSizeArray } from "@typeberry/bytes";
 import { Bytes, type BytesBlob } from "@typeberry/bytes";
-import type { KnownSizeArray } from "@typeberry/collections";
 import type { ChainSpec } from "@typeberry/config";
-import { HASH_SIZE } from "@typeberry/hash";
-import type { U64 } from "@typeberry/numbers";
+import { HASH_SIZE } from "@typeberry/crypto";
 import { general } from "@typeberry/pvm";
 import { u64ToArrayIndex, type WorkPackageFetchData } from "@typeberry/transition/externalities/fetch-externalities.js";
+import type { U64 } from "@typeberry/utils";
 import { IsAuthorizedFetchExternalities } from "./is-authorized-fetch.js";
 
 export type ImportedSegment = {

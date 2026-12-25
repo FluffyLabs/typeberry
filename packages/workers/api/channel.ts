@@ -1,6 +1,4 @@
-import { codec } from "@typeberry/codec";
-import { Logger } from "@typeberry/logger";
-import { check } from "@typeberry/utils/debug.js";
+import { check, Logger } from "@typeberry/utils";
 import type { Port } from "./port.js";
 import type {
   Destroy,
@@ -65,18 +63,15 @@ export class Channel {
   }
 
   private nextResponseId = 0;
-  private closeError: Error | null = null;
   private readonly pendingPromises: Set<(err: Error) => void> = new Set();
 
   private constructor(private readonly port: Port) {
     // add general error handler that will reject all pending promises.
     port.onClose((e: Error) => {
-      this.closeError = e;
-      const pending = Array.from(this.pendingPromises);
-      this.pendingPromises.clear();
-      for (const rejectPending of pending) {
-        rejectPending(e);
+      for (const pending of this.pendingPromises) {
+        pending(e);
       }
+      this.pendingPromises.clear();
     });
   }
 
@@ -100,15 +95,7 @@ export class Channel {
           });
         } catch (e) {
           logger.error`Error while handling ${key} (${responseId}): ${e}`;
-          const message = e instanceof Error ? e.message : String(e);
-          try {
-            this.port.postMessage(`${responseId}:error`, codec.string, {
-              responseId,
-              data: message,
-            });
-          } catch (postError) {
-            logger.error`Error while sending error response for ${key} (${responseId}): ${postError}`;
-          }
+          throw e;
         }
       });
     };
@@ -116,35 +103,17 @@ export class Channel {
 
   _createSender(key: string, val: MessageCodecs<unknown, unknown>) {
     return (data: unknown): Promise<unknown> => {
-      if (this.closeError !== null) {
-        return Promise.reject(this.closeError);
-      }
       this.nextResponseId++;
       const responseId = `${key}:${this.nextResponseId}`;
-      const errorResponseId = `${responseId}:error`;
 
       return new Promise((resolve, reject) => {
-        let unsubOk: () => void = () => {};
-        let unsubErr: () => void = () => {};
-        const cleanup = () => {
-          this.pendingPromises.delete(onCloseReject);
-          unsubOk();
-          unsubErr();
-        };
-        const onCloseReject = (err: Error) => {
-          cleanup();
-          reject(err);
-        };
+        this.pendingPromises.add(reject);
+        // attach response listener first
+        this.port.once(responseId, val.response, (msg) => {
+          // we got response, so will resolve
+          this.pendingPromises.delete(reject);
 
-        this.pendingPromises.add(onCloseReject);
-        // attach response listeners first
-        unsubOk = this.port.once(responseId, val.response, (msg) => {
-          cleanup();
           resolve(msg.data);
-        });
-        unsubErr = this.port.once(errorResponseId, codec.string, (msg) => {
-          cleanup();
-          reject(new Error(msg.data));
         });
 
         // send message to the port

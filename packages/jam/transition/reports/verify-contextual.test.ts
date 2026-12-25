@@ -2,14 +2,13 @@ import { describe, it } from "node:test";
 import { tryAsPerValidator, tryAsTimeSlot } from "@typeberry/block";
 import { ReportGuarantee } from "@typeberry/block/guarantees.js";
 import { WorkPackageInfo } from "@typeberry/block/refine-context.js";
-import { Bytes } from "@typeberry/bytes";
-import { asKnownSize, HashDictionary } from "@typeberry/collections";
-import { HashSet } from "@typeberry/collections/hash-set.js";
+import { asKnownSize, Bytes, HashDictionary, HashSet } from "@typeberry/bytes";
 import { tinyChainSpec } from "@typeberry/config";
 import type { Ed25519Key } from "@typeberry/crypto";
-import { HASH_SIZE } from "@typeberry/hash";
+import { HASH_SIZE } from "@typeberry/crypto";
 import { NotYetAccumulatedReport } from "@typeberry/state";
-import { asOpaqueType, deepEqual } from "@typeberry/utils";
+import { asOpaqueType } from "@typeberry/utils";
+import { deepEqual } from "@typeberry/utils/test.js";
 import { ReportsError } from "./error.js";
 import {
   ENTROPY,

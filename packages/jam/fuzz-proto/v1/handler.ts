@@ -1,8 +1,7 @@
 import type { BlockView, HeaderHash, StateRootHash } from "@typeberry/block";
 import { Decoder, Encoder } from "@typeberry/codec";
 import type { ChainSpec } from "@typeberry/config";
-import { Logger } from "@typeberry/logger";
-import { assertNever, type Result } from "@typeberry/utils";
+import { assertNever, Logger, type Result } from "@typeberry/utils";
 import type { IpcHandler, IpcSender } from "../server.js";
 import {
   ErrorMessage,

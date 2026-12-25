@@ -1,9 +1,11 @@
 import type { ExtrinsicHash, ExtrinsicView, HeaderHash, HeaderView, WorkReportHash } from "@typeberry/block";
 import { BytesBlob } from "@typeberry/bytes";
 import { codec, Encoder } from "@typeberry/codec";
-import { Blake2b, type KeccakHash, keccak, WithHash, WithHashAndBytes } from "@typeberry/hash";
+import { Blake2b, type KeccakHash, keccak, WithHash } from "@typeberry/crypto";
 import type { MmrHasher } from "@typeberry/mmr";
-import { tryAsU32 } from "@typeberry/numbers";
+import { tryAsU32 } from "@typeberry/utils";
+
+export type ExtrinsicWithHash = WithHash<ExtrinsicHash, ExtrinsicView> & { encoded: BytesBlob };
 
 /** Helper function to create most used hashes in the block */
 export class TransitionHasher implements MmrHasher<KeccakHash> {
@@ -39,7 +41,7 @@ export class TransitionHasher implements MmrHasher<KeccakHash> {
    *
    * https://graypaper.fluffylabs.dev/#/cc517d7/0ca1000ca200?v=0.6.5
    */
-  extrinsic(extrinsicView: ExtrinsicView): WithHashAndBytes<ExtrinsicHash, ExtrinsicView> {
+  extrinsic(extrinsicView: ExtrinsicView): ExtrinsicWithHash {
     // https://graypaper.fluffylabs.dev/#/cc517d7/0cfb000cfb00?v=0.6.5
     const guaranteesCount = tryAsU32(extrinsicView.guarantees.view().length);
     const countEncoded = Encoder.encodeObject(codec.varU32, guaranteesCount);
@@ -65,6 +67,8 @@ export class TransitionHasher implements MmrHasher<KeccakHash> {
 
     const encoded = BytesBlob.blobFromParts([et.raw, ep.raw, eg.raw, ea.raw, ed.raw]);
 
-    return WithHashAndBytes.create(this.blake2b.hashBytes(encoded).asOpaque(), extrinsicView, encoded);
+    return Object.assign(WithHash.new(this.blake2b.hashBytes(encoded).asOpaque<ExtrinsicHash>(), extrinsicView), {
+      encoded,
+    });
   }
 }

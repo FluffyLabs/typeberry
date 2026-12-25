@@ -1,10 +1,16 @@
 import assert, { deepEqual } from "node:assert";
 import { before, describe, it } from "node:test";
 import { Bytes, BytesBlob } from "@typeberry/bytes";
-import { Blake2b, HASH_SIZE, TRUNCATED_HASH_SIZE } from "@typeberry/hash";
-import { InMemoryTrie, type InputKey, type ValueHash } from "@typeberry/trie";
-import { getBlake2bTrieHasher } from "@typeberry/trie/hasher.js";
-import type { TrieHasher } from "@typeberry/trie/nodesDb.js";
+import type { TrieHasher } from "@typeberry/crypto";
+import {
+  Blake2b,
+  constructLeaf,
+  getBlake2bTrieHasher,
+  HASH_SIZE,
+  type InputKey,
+  TRUNCATED_HASH_SIZE,
+  type ValueHash,
+} from "@typeberry/crypto";
 import { type Result, resultToString } from "@typeberry/utils";
 import { LeafDb, type LeafDbError, type ValuesDb } from "./leaf-db.js";
 
@@ -87,16 +93,14 @@ function assertOk(res: ReturnType<typeof constructLeafDb>) {
 
 function constructLeafDb(entries: [InputKey, BytesBlob][]): Result<LeafDb, LeafDbError> {
   const rawDb = new Map<string, BytesBlob>();
-  const trie = InMemoryTrie.empty(blake2bTrieHasher);
-  for (const [key, value] of entries) {
-    const leafNode = trie.set(key, value);
+  const leafNodes = entries.map(([key, value]) => {
+    const leafNode = constructLeaf(blake2bTrieHasher, key, value);
     if (!leafNode.hasEmbeddedValue()) {
-      // we need to put it to the DB, since it didn't fit into the leaf.
       rawDb.set(`${leafNode.getValueHash()}`, value);
     }
-  }
+    return leafNode;
+  });
 
-  const leafNodes = Array.from(trie.nodes.leaves());
   const db = dbFromRaw(rawDb);
 
   return LeafDb.fromLeavesBlob(BytesBlob.blobFromParts(leafNodes.map((x) => x.node.raw)), db);

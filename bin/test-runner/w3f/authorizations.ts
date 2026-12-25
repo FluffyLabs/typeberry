@@ -1,15 +1,15 @@
 import type { CoreIndex, TimeSlot } from "@typeberry/block";
 import type { AuthorizerHash } from "@typeberry/block/refine-context.js";
 import { fromJson } from "@typeberry/block-json";
-import { HashSet } from "@typeberry/collections/hash-set.js";
-import { type FromJson, json } from "@typeberry/json-parser";
+import { HashSet } from "@typeberry/bytes";
 import {
   Authorization,
   type AuthorizationInput,
   type AuthorizationState,
 } from "@typeberry/transition/authorization.js";
 import { copyAndUpdateState } from "@typeberry/transition/test.utils.js";
-import { deepEqual } from "@typeberry/utils";
+import { type FromJson, json } from "@typeberry/utils";
+import { deepEqual } from "@typeberry/utils/test.js";
 import type { RunOptions } from "../common.js";
 
 class TestCoreAuthorizer {

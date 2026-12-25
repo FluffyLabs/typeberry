@@ -1,7 +1,7 @@
 import assert from "node:assert";
 import { describe, it } from "node:test";
 import { codec } from "@typeberry/codec";
-import { tryAsU32, type U32 } from "@typeberry/numbers";
+import { tryAsU32, type U32 } from "@typeberry/utils";
 import { DirectPort, type Envelope } from "./port.js";
 
 describe("DirectPort", () => {

@@ -3,7 +3,7 @@ import { reencodeAsView } from "@typeberry/block";
 import { Bytes } from "@typeberry/bytes";
 import { Decoder } from "@typeberry/codec";
 import { tinyChainSpec } from "@typeberry/config";
-import { deepEqual } from "@typeberry/utils";
+import { deepEqual } from "@typeberry/utils/test.js";
 import { accumulationQueueCodec } from "./accumulation-queue.js";
 
 describe("Accumulation queue", () => {

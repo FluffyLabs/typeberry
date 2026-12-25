@@ -11,16 +11,22 @@ import {
   ValidatorKeys,
 } from "@typeberry/block";
 import { type SignedTicket, Ticket, type TicketsExtrinsic, tryAsTicketAttempt } from "@typeberry/block/tickets.js";
-import { Bytes } from "@typeberry/bytes";
+import { asKnownSize, Bytes, FixedSizeArray, SortedSet } from "@typeberry/bytes";
 import { Decoder, Encoder } from "@typeberry/codec";
-import { asKnownSize, FixedSizeArray, SortedSet } from "@typeberry/collections";
 import { tinyChainSpec } from "@typeberry/config";
-import { BANDERSNATCH_KEY_BYTES, BLS_KEY_BYTES, ED25519_KEY_BYTES, type Ed25519Key } from "@typeberry/crypto";
+import {
+  BANDERSNATCH_KEY_BYTES,
+  BLS_KEY_BYTES,
+  Blake2b,
+  ED25519_KEY_BYTES,
+  type Ed25519Key,
+  HASH_SIZE,
+} from "@typeberry/crypto";
 import { BANDERSNATCH_PROOF_BYTES, BANDERSNATCH_RING_ROOT_BYTES } from "@typeberry/crypto/bandersnatch.js";
-import { Blake2b, HASH_SIZE } from "@typeberry/hash";
 import { hashComparator, VALIDATOR_META_BYTES, ValidatorData } from "@typeberry/state";
 import { type SafroleSealingKeys, SafroleSealingKeysKind } from "@typeberry/state/safrole-data.js";
-import { deepEqual, Result } from "@typeberry/utils";
+import { Result } from "@typeberry/utils";
+import { deepEqual } from "@typeberry/utils/test.js";
 import bandersnatchVrf from "./bandersnatch-vrf.js";
 import { BandernsatchWasm } from "./bandersnatch-wasm.js";
 import { type Input, Safrole, SafroleErrorCode, type SafroleState, type SafroleStateUpdate } from "./safrole.js";

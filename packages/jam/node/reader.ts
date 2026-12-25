@@ -3,9 +3,7 @@ import { Block, type BlockView } from "@typeberry/block";
 import { blockFromJson } from "@typeberry/block-json";
 import { Decoder, Encoder, EndOfDataError } from "@typeberry/codec";
 import type { ChainSpec } from "@typeberry/config";
-import { parseFromJson } from "@typeberry/json-parser";
-import { Logger } from "@typeberry/logger";
-import { resultToString } from "@typeberry/utils";
+import { Logger, parseFromJson, resultToString } from "@typeberry/utils";
 import type { NodeApi } from "./main.js";
 
 export type BlocksImporterConfig = {

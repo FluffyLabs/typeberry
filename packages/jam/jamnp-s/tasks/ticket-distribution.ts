@@ -1,9 +1,8 @@
 import type { Epoch } from "@typeberry/block";
 import type { SignedTicket } from "@typeberry/block/tickets.js";
 import type { ChainSpec } from "@typeberry/config";
-import { Logger } from "@typeberry/logger";
 import { DenyTicketsValidator, PendingTicketPool, type TicketValidator } from "@typeberry/ticket-pool";
-import { OK } from "@typeberry/utils";
+import { Logger, OK } from "@typeberry/utils";
 import type { AuxData, Connections } from "../peers.js";
 import { ce131 } from "../protocol/index.js";
 import type { StreamManager } from "../stream-manager.js";

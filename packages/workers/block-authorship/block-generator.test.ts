@@ -14,26 +14,28 @@ import {
   ValidatorKeys,
 } from "@typeberry/block";
 import { SignedTicket, Ticket, tryAsTicketAttempt } from "@typeberry/block/tickets.js";
-import { Bytes, BytesBlob } from "@typeberry/bytes";
-import { asKnownSize, FixedSizeArray } from "@typeberry/collections";
+import { asKnownSize, Bytes, BytesBlob, FixedSizeArray } from "@typeberry/bytes";
 import { tinyChainSpec } from "@typeberry/config";
 import {
   BANDERSNATCH_KEY_BYTES,
   BANDERSNATCH_PROOF_BYTES,
   BANDERSNATCH_VRF_SIGNATURE_BYTES,
   BLS_KEY_BYTES,
+  Blake2b,
   ED25519_KEY_BYTES,
+  HASH_SIZE,
   initWasm,
+  keccak,
 } from "@typeberry/crypto";
 import { BANDERSNATCH_RING_ROOT_BYTES } from "@typeberry/crypto/bandersnatch.js";
 import type { BlocksDb, StatesDb } from "@typeberry/database";
-import { Blake2b, HASH_SIZE, keccak } from "@typeberry/hash";
 import bandersnatchVrf from "@typeberry/safrole/bandersnatch-vrf.js";
 import { BandernsatchWasm } from "@typeberry/safrole/bandersnatch-wasm.js";
 import { JAM_FALLBACK_SEAL } from "@typeberry/safrole/constants.js";
 import { VALIDATOR_META_BYTES, ValidatorData } from "@typeberry/state";
 import { SafroleSealingKeysKind } from "@typeberry/state/safrole-data.js";
-import { asOpaqueType, deepEqual, Result } from "@typeberry/utils";
+import { asOpaqueType, Result } from "@typeberry/utils";
+import { deepEqual } from "@typeberry/utils/test.js";
 import { BlockGenerator, type BlockSealInput } from "./block-generator.js";
 
 // Test validator data - need 6 validators to match tinyChainSpec.validatorsCount

@@ -1,8 +1,7 @@
 import type { HeaderHash } from "@typeberry/block";
 import { type CodecRecord, codec } from "@typeberry/codec";
-import { ED25519_PRIV_KEY_BYTES, type Ed25519SecretSeed } from "@typeberry/crypto";
-import { HASH_SIZE } from "@typeberry/hash";
-import type { U16 } from "@typeberry/numbers";
+import { ED25519_PRIV_KEY_BYTES, type Ed25519SecretSeed, HASH_SIZE } from "@typeberry/crypto";
+import type { U16 } from "@typeberry/utils";
 import { WithDebug } from "@typeberry/utils";
 
 export type { NetworkingApi, NetworkingInternal } from "./messages.js";

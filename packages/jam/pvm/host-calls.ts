@@ -1,5 +1,4 @@
-import { Level, Logger } from "@typeberry/logger";
-import { check } from "@typeberry/utils";
+import { check, Level, Logger } from "@typeberry/utils";
 import type { HostCallHandler, HostCallIndex } from "./host-call-handler.js";
 import type { HostCallRegisters } from "./host-call-registers.js";
 import type { Gas } from "./interface.js";

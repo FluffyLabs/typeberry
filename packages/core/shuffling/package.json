@@ -5,8 +5,7 @@
   "main": "index.ts",
   "dependencies": {
     "@typeberry/bytes": "*",
-    "@typeberry/hash": "*",
-    "@typeberry/numbers": "*",
+    "@typeberry/crypto": "*",
     "@typeberry/utils": "*"
   },
   "scripts": {

@@ -2,8 +2,8 @@ import assert from "node:assert";
 import fs from "node:fs";
 import { beforeEach, describe, it, mock } from "node:test";
 import { getDefaultConfig, getDevTinyConfig } from "@typeberry/configs";
-import { parseFromJson } from "@typeberry/json-parser";
-import { workspacePathFix } from "@typeberry/utils";
+import { parseFromJson } from "@typeberry/utils";
+import { workspacePathFix } from "./dev.js";
 import { KnownChainSpec, loadConfig, NodeConfiguration } from "./node-config.js";
 import { RpcOptions } from "./rpc.js";
 

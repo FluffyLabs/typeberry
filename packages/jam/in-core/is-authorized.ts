@@ -4,7 +4,7 @@ import type { AuthorizerHash } from "@typeberry/block/refine-context.js";
 import { BytesBlob } from "@typeberry/bytes";
 import { codec, Encoder } from "@typeberry/codec";
 import type { ChainSpec } from "@typeberry/config";
-import type { Blake2b } from "@typeberry/hash";
+import type { Blake2b } from "@typeberry/crypto";
 import { PvmExecutor, ReturnStatus } from "@typeberry/pvm";
 import type { State } from "@typeberry/state";
 import type { WorkPackageFetchData } from "@typeberry/transition/externalities/fetch-externalities.js";

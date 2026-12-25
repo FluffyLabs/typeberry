@@ -17,9 +17,8 @@ import type { PreimagesExtrinsic } from "@typeberry/block/preimage.js";
 import { testWorkReportHex } from "@typeberry/block/test-helpers.js";
 import type { TicketsExtrinsic } from "@typeberry/block/tickets.js";
 import { WorkReport } from "@typeberry/block/work-report.js";
-import { BitVec, Bytes, BytesBlob } from "@typeberry/bytes";
+import { asKnownSize, BitVec, Bytes, BytesBlob, FixedSizeArray } from "@typeberry/bytes";
 import { Decoder } from "@typeberry/codec";
-import { asKnownSize, FixedSizeArray } from "@typeberry/collections";
 import { EC_SEGMENT_SIZE, tinyChainSpec } from "@typeberry/config";
 import {
   BANDERSNATCH_KEY_BYTES,
@@ -27,10 +26,9 @@ import {
   ED25519_KEY_BYTES,
   ED25519_SIGNATURE_BYTES,
   type Ed25519Key,
+  HASH_SIZE,
 } from "@typeberry/crypto";
 import { currentValidatorData } from "@typeberry/disputes/disputes.test.data.js";
-import { HASH_SIZE } from "@typeberry/hash";
-import { isU16, isU32, tryAsU32 } from "@typeberry/numbers";
 import {
   CoreStatistics,
   ServiceStatistics,
@@ -40,7 +38,7 @@ import {
   ValidatorData,
   ValidatorStatistics,
 } from "@typeberry/state";
-import { asOpaqueType } from "@typeberry/utils";
+import { asOpaqueType, isU16, isU32, tryAsU32 } from "@typeberry/utils";
 import { MAX_WORK_REPORT_SIZE_BYTES } from "./reports/verify-basic.js";
 import { Statistics, type StatisticsState } from "./statistics.js";
 import { copyAndUpdateState } from "./test.utils.js";

@@ -2,8 +2,8 @@ import type { EntropyHash } from "@typeberry/block";
 import type { BytesBlob } from "@typeberry/bytes";
 import { Encoder } from "@typeberry/codec";
 import type { ChainSpec } from "@typeberry/config";
-import type { U64 } from "@typeberry/numbers";
 import { general, type PendingTransfer } from "@typeberry/pvm";
+import type { U64 } from "@typeberry/utils";
 import type { Operand } from "../accumulate/operand.js";
 import {
   getEncodedConstants,

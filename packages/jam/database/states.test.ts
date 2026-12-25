@@ -1,9 +1,9 @@
 import { describe, it } from "node:test";
 import { Bytes } from "@typeberry/bytes";
 import { tinyChainSpec } from "@typeberry/config";
-import { HASH_SIZE } from "@typeberry/hash";
+import { HASH_SIZE } from "@typeberry/crypto";
 import { TEST_STATE_ROOT, testState } from "@typeberry/state/test.utils.js";
-import { deepEqual } from "@typeberry/utils";
+import { deepEqual } from "@typeberry/utils/test.js";
 import { InMemoryStates } from "./states.js";
 
 describe("InMemoryState", () => {

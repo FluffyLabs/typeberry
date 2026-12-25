@@ -1,6 +1,6 @@
 import type { EntropyHash, Epoch } from "@typeberry/block";
 import type { SignedTicket } from "@typeberry/block/tickets.js";
-import { HashSet } from "@typeberry/collections/hash-set.js";
+import { HashSet } from "@typeberry/bytes";
 
 /** A ticket the validator already verified, paired with the entropy hash (ticket id). */
 export type VerifiedTicket = {

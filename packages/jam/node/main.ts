@@ -2,7 +2,8 @@ import { isMainThread } from "node:worker_threads";
 import type { BlockView, HeaderHash, HeaderView, StateRootHash } from "@typeberry/block";
 import { AUTHORSHIP_NETWORK_PORT } from "@typeberry/comms-authorship-network";
 import type { ChainSpec } from "@typeberry/config";
-import { initWasm } from "@typeberry/crypto";
+import { CURRENT_VERSION } from "@typeberry/config";
+import { Blake2b, initWasm, type WithHash } from "@typeberry/crypto";
 import {
   type BandersnatchSecretSeed,
   deriveBandersnatchSecretKey,
@@ -11,17 +12,15 @@ import {
   trivialSeed,
 } from "@typeberry/crypto/key-derivation.js";
 import type { BlocksDb, RootDb, SerializedStatesDb } from "@typeberry/database";
-import { Blake2b, type WithHash } from "@typeberry/hash";
 import { type ImporterApi, ImporterConfig } from "@typeberry/importer";
 import { NetworkingConfig } from "@typeberry/jam-network";
-import { Listener } from "@typeberry/listener";
-import { tryAsU16, tryAsU32 } from "@typeberry/numbers";
 import type { StateEntries } from "@typeberry/state-merkleization";
-import { CURRENT_VERSION, Result, version } from "@typeberry/utils";
+import { Result, tryAsU16, tryAsU32, version } from "@typeberry/utils";
 import { DirectPort, DirectWorkerConfig } from "@typeberry/workers-api";
 import {
   FjallWorkerConfig,
   InMemWorkerConfig,
+  Listener,
   logHostEnvironment,
   type PersistentWorkerConfig,
   ThreadPort,

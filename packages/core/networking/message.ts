@@ -1,5 +1,5 @@
 import { Buffer } from "node:buffer";
-import { tryAsU32, u32AsLeBytes } from "@typeberry/numbers";
+import { tryAsU32, u32AsLeBytes } from "@typeberry/utils";
 
 export const MSG_LEN_PREFIX_BYTES = 4;
 

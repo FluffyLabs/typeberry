@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import os from "node:os";
 import v8 from "node:v8";
-import type { Logger } from "@typeberry/logger";
+import type { Logger } from "@typeberry/utils";
 
 const toGiB = (bytes: number) => `${(bytes / 1024 ** 3).toFixed(1)} GiB`;
 

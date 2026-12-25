@@ -1,5 +1,4 @@
-import { tryAsU32, type U32 } from "@typeberry/numbers";
-import { asOpaqueType, type Opaque } from "@typeberry/utils";
+import { asOpaqueType, type Opaque, tryAsU32, type U32 } from "@typeberry/utils";
 import type { HostCallMemory } from "./host-call-memory.js";
 import type { HostCallRegisters } from "./host-call-registers.js";
 import { type IGasCounter, type RegisterIndex, type SmallGas, tryAsRegisterIndex, tryAsSmallGas } from "./interface.js";

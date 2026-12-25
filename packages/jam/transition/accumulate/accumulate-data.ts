@@ -1,8 +1,8 @@
-import { type ServiceGas, type ServiceId, tryAsServiceGas } from "@typeberry/block";
+import type { ServiceGas, ServiceId } from "@typeberry/block";
+import { tryAsServiceGas } from "@typeberry/block";
 import type { WorkReport } from "@typeberry/block/work-report.js";
-import type { ArrayView } from "@typeberry/collections";
-import { MAX_VALUE_U64, sumU64, tryAsU32, type U32 } from "@typeberry/numbers";
 import type { PendingTransfer } from "@typeberry/pvm";
+import { MAX_VALUE_U64, sumU64, tryAsU32, type U32 } from "@typeberry/utils";
 import { Operand } from "./operand.js";
 
 class AccumulateDataItem {
@@ -29,7 +29,7 @@ export class AccumulateData {
   private readonly gasLimitByServiceId: Map<ServiceId, ServiceGas>;
 
   constructor(
-    reports: ArrayView<WorkReport>,
+    reports: readonly WorkReport[],
     transfers: PendingTransfer[],
     autoAccumulateServicesByServiceId: Map<ServiceId, ServiceGas>,
   ) {
@@ -142,7 +142,7 @@ export class AccumulateData {
    * - map: gas limit by service id
    * - set: service ids
    */
-  private transformReports(reports: ArrayView<WorkReport>) {
+  private transformReports(reports: readonly WorkReport[]) {
     const reportsDataByServiceId = new Map<ServiceId, AccumulateDataItem>();
     const gasLimitByServiceId: Map<ServiceId, ServiceGas> = new Map();
     const serviceIds = new Set<ServiceId>();

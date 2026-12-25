@@ -10,10 +10,10 @@ import {
   tryAsTimeSlot,
 } from "@typeberry/block";
 
-import { asKnownSize } from "@typeberry/collections";
+import { asKnownSize } from "@typeberry/bytes";
 import { tinyChainSpec } from "@typeberry/config";
+import { Blake2b, WithHash } from "@typeberry/crypto";
 import { InMemoryBlocks } from "@typeberry/database";
-import { Blake2b, WithHash } from "@typeberry/hash";
 import { DummyFinalizer } from "./finality.js";
 
 let blake2b: Blake2b;

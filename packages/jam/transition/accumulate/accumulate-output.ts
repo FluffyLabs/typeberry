@@ -1,10 +1,8 @@
+import type { SortedArray } from "@typeberry/bytes";
 import { BytesBlob } from "@typeberry/bytes";
-import type { SortedArray } from "@typeberry/collections";
-import { KeccakHasher } from "@typeberry/hash/keccak.js";
-import { binaryMerkleization } from "@typeberry/merkleization";
-import { u32AsLeBytes } from "@typeberry/numbers";
+import { binaryMerkleization, getKeccakTrieHasher, keccak } from "@typeberry/crypto";
 import type { AccumulationOutput } from "@typeberry/state";
-import { getKeccakTrieHasher } from "@typeberry/trie/hasher.js";
+import { u32AsLeBytes } from "@typeberry/utils";
 import type { AccumulateRoot } from "./accumulate-state.js";
 
 type AccumulateRootInput = {
@@ -24,7 +22,7 @@ export class AccumulateOutput {
  * https://graypaper.fluffylabs.dev/#/38c4e62/3c9d013c9d01?v=0.7.0
  */
 async function getRootHash(yieldedRoots: SortedArray<AccumulationOutput>): Promise<AccumulateRoot> {
-  const keccakHasher = await KeccakHasher.create();
+  const keccakHasher = await keccak.KeccakHasher.create();
   const trieHasher = getKeccakTrieHasher(keccakHasher);
   const values = yieldedRoots.array.map(({ serviceId, output }) => {
     return BytesBlob.blobFromParts([u32AsLeBytes(serviceId), output.raw]);

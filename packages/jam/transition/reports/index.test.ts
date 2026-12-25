@@ -1,10 +1,10 @@
 import { describe, it } from "node:test";
 import { tryAsPerValidator, tryAsTimeSlot } from "@typeberry/block";
 import type { WorkPackageHash, WorkPackageInfo } from "@typeberry/block/refine-context.js";
-import { asKnownSize, HashDictionary, HashSet } from "@typeberry/collections";
+import { asKnownSize, HashDictionary, HashSet } from "@typeberry/bytes";
 import { tinyChainSpec } from "@typeberry/config";
 import type { Ed25519Key } from "@typeberry/crypto";
-import { deepEqual } from "@typeberry/utils";
+import { deepEqual } from "@typeberry/utils/test.js";
 import type { ReportsInput } from "./input.js";
 import { ENTROPY, guaranteesAsView, initialValidators, newReports } from "./test.utils.js";
 

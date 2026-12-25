@@ -17,11 +17,9 @@ import { RefineContext, type WorkPackageHash } from "@typeberry/block/refine-con
 import { tryAsWorkItemsCount } from "@typeberry/block/work-package.js";
 import { WorkPackageSpec, WorkReport } from "@typeberry/block/work-report.js";
 import { WorkExecResult, WorkRefineLoad, WorkResult } from "@typeberry/block/work-result.js";
-import { Bytes, BytesBlob } from "@typeberry/bytes";
-import { asKnownSize, FixedSizeArray, HashDictionary, HashSet } from "@typeberry/collections";
+import { asKnownSize, Bytes, BytesBlob, FixedSizeArray, HashDictionary, HashSet } from "@typeberry/bytes";
 import { type ChainSpec, tinyChainSpec } from "@typeberry/config";
-import { Blake2b, HASH_SIZE, type OpaqueHash } from "@typeberry/hash";
-import { tryAsU16, tryAsU32, tryAsU64 } from "@typeberry/numbers";
+import { Blake2b, HASH_SIZE, type OpaqueHash } from "@typeberry/crypto";
 import {
   type AccumulationOutput,
   InMemoryService,
@@ -32,7 +30,8 @@ import {
   ServiceAccountInfo,
   tryAsPerCore,
 } from "@typeberry/state";
-import { deepEqual, resultToString } from "@typeberry/utils";
+import { resultToString, tryAsU16, tryAsU32, tryAsU64 } from "@typeberry/utils";
+import { deepEqual } from "@typeberry/utils/test.js";
 import { Accumulate } from "./accumulate.js";
 import type { AccumulateInput, AccumulateState } from "./accumulate-state.js";
 

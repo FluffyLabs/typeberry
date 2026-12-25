@@ -1,7 +1,6 @@
 import { DEFAULT_CONFIG, DEV_TINY_CONFIG, NODE_DEFAULTS } from "@typeberry/config-node";
 import { logger } from "@typeberry/node";
-import { isU16, type U16 } from "@typeberry/numbers";
-import { version } from "@typeberry/utils";
+import { isU16, type U16, version } from "@typeberry/utils";
 import minimist from "minimist";
 
 export const ARGS = {

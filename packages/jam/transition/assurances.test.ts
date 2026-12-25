@@ -21,11 +21,12 @@ import { type ChainSpec, tinyChainSpec } from "@typeberry/config";
 import {
   BANDERSNATCH_KEY_BYTES,
   BLS_KEY_BYTES,
+  Blake2b,
   ED25519_KEY_BYTES,
   ED25519_SIGNATURE_BYTES,
+  HASH_SIZE,
   initWasm,
 } from "@typeberry/crypto";
-import { Blake2b, HASH_SIZE } from "@typeberry/hash";
 import {
   AvailabilityAssignment,
   type State,
@@ -33,7 +34,8 @@ import {
   VALIDATOR_META_BYTES,
   ValidatorData,
 } from "@typeberry/state";
-import { asOpaqueType, deepEqual } from "@typeberry/utils";
+import { asOpaqueType } from "@typeberry/utils";
+import { deepEqual } from "@typeberry/utils/test.js";
 import { Assurances, AssurancesError, type AssurancesInput } from "./assurances.js";
 import { copyAndUpdateState } from "./test.utils.js";
 

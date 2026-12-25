@@ -1,4 +1,3 @@
-import { Logger } from "@typeberry/logger";
 import {
   type InputOf,
   JSON_RPC_VERSION,
@@ -13,6 +12,7 @@ import {
   type SubscribableMethodName,
   validation,
 } from "@typeberry/rpc-validation";
+import { Logger } from "@typeberry/utils";
 import { EventEmitter } from "eventemitter3";
 import WebSocket from "ws";
 

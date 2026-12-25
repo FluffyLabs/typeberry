@@ -10,11 +10,9 @@ import {
   tryAsServiceId,
   tryAsTimeSlot,
 } from "@typeberry/block";
-import { Bytes, BytesBlob } from "@typeberry/bytes";
-import { HashDictionary } from "@typeberry/collections";
+import { Bytes, BytesBlob, HashDictionary } from "@typeberry/bytes";
 import { tinyChainSpec } from "@typeberry/config";
-import { HASH_SIZE } from "@typeberry/hash";
-import { tryAsU32, tryAsU64 } from "@typeberry/numbers";
+import { HASH_SIZE } from "@typeberry/crypto";
 import {
   HostCallRegisters,
   SegmentExportError,
@@ -24,6 +22,7 @@ import {
   tryAsProgramCounter,
 } from "@typeberry/pvm";
 import { InMemoryService, InMemoryState, PreimageItem, ServiceAccountInfo, type State } from "@typeberry/state";
+import { tryAsU32, tryAsU64 } from "@typeberry/utils";
 import { RefineExternalitiesImpl, type RefineExternalitiesParams } from "./refine.js";
 
 const MINIMAL_PROGRAM = new Uint8Array([0, 1, 1, 0, 0x00]);

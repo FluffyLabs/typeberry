@@ -12,13 +12,10 @@
     "@typeberry/config": "*",
     "@typeberry/config-node": "*",
     "@typeberry/crypto": "*",
-    "@typeberry/hash": "*",
-    "@typeberry/logger": "*",
     "@typeberry/networking": "*",
     "@typeberry/node": "*",
     "@typeberry/rpc": "*",
     "@typeberry/rpc-validation": "*",
-    "@typeberry/numbers": "*",
     "@typeberry/utils": "*",
     "@typeberry/workers-api-node": "*",
     "minimist": "1.2.8"

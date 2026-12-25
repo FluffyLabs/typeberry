@@ -6,13 +6,12 @@ import { tryAsServiceGas, tryAsServiceId, tryAsTimeSlot } from "@typeberry/block
 import { RefineContext } from "@typeberry/block/refine-context.js";
 import { WorkItem } from "@typeberry/block/work-item.js";
 import { tryAsWorkItemsCount, WorkPackage } from "@typeberry/block/work-package.js";
-import { Bytes, BytesBlob } from "@typeberry/bytes";
+import { asKnownSize, Bytes, BytesBlob, FixedSizeArray } from "@typeberry/bytes";
 import { Encoder } from "@typeberry/codec";
-import { asKnownSize, FixedSizeArray } from "@typeberry/collections";
 import { fullChainSpec, tinyChainSpec } from "@typeberry/config";
-import { HASH_SIZE } from "@typeberry/hash";
-import { tryAsU16, tryAsU64 } from "@typeberry/numbers";
+import { HASH_SIZE } from "@typeberry/crypto";
 import { buildWorkPackageFetchData } from "@typeberry/transition/externalities/fetch-externalities.js";
+import { tryAsU16, tryAsU64 } from "@typeberry/utils";
 import { IsAuthorizedFetchExternalities } from "./is-authorized-fetch.js";
 
 function fetchDataFor(pkg: WorkPackage, chainSpec = tinyChainSpec) {

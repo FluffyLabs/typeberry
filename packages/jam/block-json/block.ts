@@ -1,6 +1,6 @@
 import { Block, reencodeAsView } from "@typeberry/block";
 import type { ChainSpec } from "@typeberry/config";
-import { json, parseFromJson } from "@typeberry/json-parser";
+import { json, parseFromJson } from "@typeberry/utils";
 import { getExtrinsicFromJson } from "./extrinsic.js";
 import { headerFromJson } from "./header.js";
 

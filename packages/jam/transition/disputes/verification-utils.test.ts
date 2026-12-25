@@ -3,8 +3,7 @@ import { before, describe, it } from "node:test";
 
 import { tryAsValidatorIndex } from "@typeberry/block";
 import { Bytes } from "@typeberry/bytes";
-import { ED25519_KEY_BYTES, ED25519_SIGNATURE_BYTES, initWasm } from "@typeberry/crypto";
-import { HASH_SIZE } from "@typeberry/hash";
+import { ED25519_KEY_BYTES, ED25519_SIGNATURE_BYTES, HASH_SIZE, initWasm } from "@typeberry/crypto";
 import { prepareCulpritSignature, prepareJudgementSignature, vefifyAllSignatures } from "./verification-utils.js";
 
 before(async () => {

@@ -1,6 +1,7 @@
 import type { MessagePort } from "node:worker_threads";
 import { type Decode, Decoder, type Encode, Encoder } from "@typeberry/codec";
 import { ChainSpec } from "@typeberry/config";
+import { Blake2b } from "@typeberry/crypto";
 import {
   type BlocksDb,
   InMemoryBlocks,
@@ -15,7 +16,6 @@ import {
   FjallStates,
   FjallValuesSession,
 } from "@typeberry/database-fjall";
-import { Blake2b } from "@typeberry/hash";
 import type { WorkerConfig } from "@typeberry/workers-api";
 import { ThreadPort, type TransferablePort } from "./port.js";
 

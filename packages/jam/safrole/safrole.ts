@@ -11,10 +11,18 @@ import {
   ValidatorKeys,
 } from "@typeberry/block";
 import type { SignedTicket, Ticket, TicketsExtrinsic } from "@typeberry/block/tickets.js";
-import { Bytes, bytesBlobComparator } from "@typeberry/bytes";
+import {
+  asKnownSize,
+  Bytes,
+  bytesBlobComparator,
+  FixedSizeArray,
+  type ImmutableSortedSet,
+  SortedSet,
+} from "@typeberry/bytes";
 import { type Codec, Decoder, type DescriptorRecord, Encoder, type ViewOf } from "@typeberry/codec";
-import { asKnownSize, FixedSizeArray, type ImmutableSortedSet, SortedSet } from "@typeberry/collections";
 import type { ChainSpec } from "@typeberry/config";
+import { Compatibility, GpVersion } from "@typeberry/config";
+import type { Blake2b } from "@typeberry/crypto";
 import {
   BANDERSNATCH_KEY_BYTES,
   type BandersnatchKey,
@@ -23,12 +31,9 @@ import {
   ED25519_KEY_BYTES,
   type Ed25519Key,
 } from "@typeberry/crypto";
-import type { Blake2b } from "@typeberry/hash";
-import { Logger } from "@typeberry/logger";
-import { tryAsU32, u32AsLeBytes } from "@typeberry/numbers";
 import { type State, ValidatorData } from "@typeberry/state";
 import { type SafroleSealingKeys, SafroleSealingKeysData } from "@typeberry/state/safrole-data.js";
-import { asOpaqueType, Compatibility, GpVersion, OK, Result } from "@typeberry/utils";
+import { asOpaqueType, Logger, OK, Result, tryAsU32, u32AsLeBytes } from "@typeberry/utils";
 import bandersnatchVrf from "./bandersnatch-vrf.js";
 import { BandernsatchWasm } from "./bandersnatch-wasm.js";
 import type { SafroleSealState } from "./safrole-seal.js";
@@ -358,11 +363,11 @@ export class Safrole {
 
     for (let i = 1; i < ticketsLength; i++) {
       const order = tickets[i - 1].id.compare(tickets[i].id);
-      if (order.isEqual()) {
+      if (order === 0) {
         return Result.error(SafroleErrorCode.DuplicateTicket, () => `Safrole: duplicate ticket found at index ${i}`);
       }
 
-      if (order.isGreater()) {
+      if (order > 0) {
         return Result.error(SafroleErrorCode.BadTicketOrder, () => `Safrole: bad ticket order at index ${i}`);
       }
     }

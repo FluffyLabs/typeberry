@@ -1,4 +1,4 @@
-import { HASH_SIZE } from "@typeberry/hash";
+import { HASH_SIZE } from "@typeberry/crypto";
 import z from "zod";
 
 export const JSON_RPC_VERSION = "2.0";

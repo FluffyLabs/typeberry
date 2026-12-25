@@ -3,7 +3,7 @@ import { rmSync } from "node:fs";
 import { test } from "node:test";
 import { promises, setTimeout } from "node:timers";
 import { tinyChainSpec } from "@typeberry/config";
-import { Logger } from "@typeberry/logger";
+import { Logger } from "@typeberry/utils";
 
 const TEST_TIMEOUT = 60_000;
 const SHUTDOWN_GRACE_PERIOD = 5_000;

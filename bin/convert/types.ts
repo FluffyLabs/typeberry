@@ -12,14 +12,14 @@ import {
 import { codec, type Decode, type Encode, Encoder } from "@typeberry/codec";
 import type { ChainSpec } from "@typeberry/config";
 import { JipChainSpec } from "@typeberry/config-node";
+import { type Blake2b, HASH_SIZE } from "@typeberry/crypto";
 import { v1 } from "@typeberry/fuzz-proto";
-import { type Blake2b, HASH_SIZE } from "@typeberry/hash";
-import type { FromJson } from "@typeberry/json-parser";
 import { decodeStandardProgram } from "@typeberry/pvm";
 import type { InMemoryState } from "@typeberry/state";
 import { fullStateDumpFromJson } from "@typeberry/state-json";
 import { SerializedState, StateEntries } from "@typeberry/state-merkleization";
 import { StateTransition, StateTransitionGenesis, type TestState } from "@typeberry/state-vectors";
+import type { FromJson } from "@typeberry/utils";
 import { inMemoryStateCodec } from "./in-memory-state-codec.js";
 
 export type ProcessOutput<T> = {

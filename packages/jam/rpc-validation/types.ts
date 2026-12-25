@@ -1,6 +1,6 @@
 import type { ChainSpec } from "@typeberry/config";
+import type { Blake2b } from "@typeberry/crypto";
 import type { BlocksDb, StatesDb } from "@typeberry/database";
-import type { Blake2b } from "@typeberry/hash";
 import type { EnumerableState, State } from "@typeberry/state";
 import type WebSocket from "ws";
 import type { z } from "zod";

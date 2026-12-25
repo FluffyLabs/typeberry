@@ -1,7 +1,7 @@
 import type { EntropyHash, Epoch } from "@typeberry/block";
 import type { SignedTicket } from "@typeberry/block/tickets.js";
 import { Bytes } from "@typeberry/bytes";
-import { HASH_SIZE } from "@typeberry/hash";
+import { HASH_SIZE } from "@typeberry/crypto";
 import { Result } from "@typeberry/utils";
 
 /**

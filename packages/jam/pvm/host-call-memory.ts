@@ -1,5 +1,4 @@
-import { tryAsU32, type U64 } from "@typeberry/numbers";
-import { OK, Result } from "@typeberry/utils";
+import { OK, Result, tryAsU32, type U64 } from "@typeberry/utils";
 import type { IoTracker } from "./ecalli-io-tracker.js";
 import type { IMemory, PageFault } from "./interface.js";
 

@@ -1,9 +1,8 @@
 import type { HeaderHash, StateRootHash } from "@typeberry/block";
 import type { WorkPackageInfo } from "@typeberry/block/refine-context.js";
 import { fromJson } from "@typeberry/block-json";
-import { HashDictionary } from "@typeberry/collections";
-import { type KeccakHash, keccak, type OpaqueHash } from "@typeberry/hash";
-import { type FromJson, json } from "@typeberry/json-parser";
+import { HashDictionary } from "@typeberry/bytes";
+import { type KeccakHash, keccak, type OpaqueHash } from "@typeberry/crypto";
 import type { MmrHasher } from "@typeberry/mmr";
 import type { RecentBlocks } from "@typeberry/state";
 import { recentBlocksHistoryFromJson, reportedWorkPackageFromJson } from "@typeberry/state-json";
@@ -14,7 +13,8 @@ import {
   type RecentHistoryState,
 } from "@typeberry/transition/recent-history.js";
 import { copyAndUpdateState } from "@typeberry/transition/test.utils.js";
-import { deepEqual } from "@typeberry/utils";
+import { type FromJson, json } from "@typeberry/utils";
+import { deepEqual } from "@typeberry/utils/test.js";
 
 type RecentHistoryTestInput = RecentHistoryPartialInput & Omit<RecentHistoryInput, "partial">;
 

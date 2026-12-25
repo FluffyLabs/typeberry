@@ -5,13 +5,11 @@ import {
   type WorkPackageHash,
   WorkPackageInfo,
 } from "@typeberry/block/refine-context.js";
-import { HashDictionary } from "@typeberry/collections";
-import { HashSet } from "@typeberry/collections/hash-set.js";
-import { Logger } from "@typeberry/logger";
-import type { U32 } from "@typeberry/numbers";
+import { HashDictionary, HashSet } from "@typeberry/bytes";
 import type { State } from "@typeberry/state";
 import type { BlockState } from "@typeberry/state/recent-blocks.js";
-import { OK, Result } from "@typeberry/utils";
+import type { U32 } from "@typeberry/utils";
+import { Logger, OK, Result } from "@typeberry/utils";
 import type { RecentHistoryStateUpdate } from "../recent-history.js";
 import { ReportsError } from "./error.js";
 import type { HeaderChain, ReportsInput } from "./input.js";

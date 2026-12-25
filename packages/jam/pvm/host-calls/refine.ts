@@ -1,8 +1,7 @@
 import { SEGMENT_BYTES, type Segment } from "@typeberry/block";
 import { Bytes, BytesBlob } from "@typeberry/bytes";
 import { codec, Decoder, Encoder, tryAsExactBytes } from "@typeberry/codec";
-import { minU64, tryAsU64 } from "@typeberry/numbers";
-import { assertNever, check, resultToString, safeAllocUint8Array } from "@typeberry/utils";
+import { assertNever, check, minU64, resultToString, safeAllocUint8Array, tryAsU64 } from "@typeberry/utils";
 import {
   PagesError,
   PeekPokeError,

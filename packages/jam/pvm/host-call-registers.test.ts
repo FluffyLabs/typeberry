@@ -1,7 +1,7 @@
 import assert from "node:assert";
 import { describe, it } from "node:test";
 
-import { tryAsU64 } from "@typeberry/numbers";
+import { tryAsU64 } from "@typeberry/utils";
 import { HostCallRegisters } from "./host-call-registers.js";
 
 describe("HostCallRegisters", () => {

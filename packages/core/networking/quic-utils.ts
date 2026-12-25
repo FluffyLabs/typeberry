@@ -1,5 +1,5 @@
 import type { QUICClient, QUICConnection, QUICServer, QUICStream } from "@matrixai/quic";
-import { Logger } from "@typeberry/logger";
+import { Logger } from "@typeberry/utils";
 
 const logger = Logger.new(import.meta.filename, "net");
 

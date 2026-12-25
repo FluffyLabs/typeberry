@@ -2,8 +2,8 @@ import assert from "node:assert";
 import { describe, it } from "node:test";
 import type { HeaderHash } from "@typeberry/block";
 import { Bytes } from "@typeberry/bytes";
-import { HASH_SIZE } from "@typeberry/hash";
-import type { ValueHash } from "@typeberry/trie";
+import type { ValueHash } from "@typeberry/crypto";
+import { HASH_SIZE } from "@typeberry/crypto";
 import {
   InMemoryValueRefsStore,
   isEmptyUpdate,

@@ -17,9 +17,9 @@ import {
   tryAsCoreIndex,
   tryAsTimeSlot,
 } from "@typeberry/block";
-import { asKnownSize } from "@typeberry/collections";
+import { asKnownSize } from "@typeberry/bytes";
 import type { ChainSpec } from "@typeberry/config";
-import type { Blake2b } from "@typeberry/hash";
+import type { Blake2b } from "@typeberry/crypto";
 import { fisherYatesShuffle } from "@typeberry/shuffling";
 import { asOpaqueType, type Opaque } from "@typeberry/utils";
 

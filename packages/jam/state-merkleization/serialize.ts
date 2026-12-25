@@ -1,11 +1,9 @@
 import type { EntropyHash, ServiceId, TimeSlot } from "@typeberry/block";
 import { codecFixedSizeArray } from "@typeberry/block/codec-utils.js";
 import type { PreimageHash } from "@typeberry/block/preimage.js";
-import { Bytes, BytesBlob } from "@typeberry/bytes";
+import { Bytes, BytesBlob, SortedArray } from "@typeberry/bytes";
 import { codec, Descriptor } from "@typeberry/codec";
-import { SortedArray } from "@typeberry/collections";
-import { type Blake2b, HASH_SIZE } from "@typeberry/hash";
-import type { U32 } from "@typeberry/numbers";
+import { type Blake2b, HASH_SIZE } from "@typeberry/crypto";
 import {
   accumulationQueueCodec,
   authPoolsCodec,
@@ -28,6 +26,7 @@ import { AccumulationOutput, accumulationOutputComparator } from "@typeberry/sta
 import { recentlyAccumulatedCodec } from "@typeberry/state/recently-accumulated.js";
 import { SafroleData, type SafroleDataView } from "@typeberry/state/safrole-data.js";
 import type { StateView } from "@typeberry/state/state-view.js";
+import type { U32 } from "@typeberry/utils";
 import { type StateKey, StateKeyIdx, stateKeys } from "./keys.js";
 
 export type StateCodec<T, V = T> = {
