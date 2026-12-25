@@ -368,11 +368,21 @@ const initNetwork = async (
   });
 
   // relay newly imported headers to trigger network announcements
-  bestHeader.on((header) => {
-    network.sendNewHeader(header);
-  });
+  const onBestHeader = (header: WithHash<HeaderHash, HeaderView>) => {
+    network.sendNewHeader(header).catch((e) => {
+      logger.warn`Failed to relay best header to networking worker: ${e}`;
+    });
+  };
+  bestHeader.on(onBestHeader);
 
-  return { closeNetwork: finish, networkApi: network, networkWorker: worker };
+  return {
+    closeNetwork: async () => {
+      bestHeader.off(onBestHeader);
+      await finish();
+    },
+    networkApi: network,
+    networkWorker: worker,
+  };
 };
 
 function createPersistentWorkerConfig<T>(params: {

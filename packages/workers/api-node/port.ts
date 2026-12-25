@@ -46,6 +46,9 @@ export class ThreadPort implements Port {
       this.handleClose(new Error("closing channel"));
     });
     this.port.on("message", (input: unknown) => {
+      if (this.isClosed) {
+        return;
+      }
       if (!isMessage(input)) {
         logger.error`Received a malformed data from another thread: ${input}`;
         return;
@@ -73,8 +76,6 @@ export class ThreadPort implements Port {
       this.handleClose(new Error("closing channel"));
     } finally {
       this.port.close();
-      this.pendingMessages.clear();
-      this.events.removeAllListeners();
     }
   }
 
@@ -111,6 +112,8 @@ export class ThreadPort implements Port {
     this.isClosed = true;
     const callbacks = Array.from(this.closeCallbacks);
     this.closeCallbacks.clear();
+    this.pendingMessages.clear();
+    this.events.removeAllListeners();
     for (const callback of callbacks) {
       try {
         callback(err);

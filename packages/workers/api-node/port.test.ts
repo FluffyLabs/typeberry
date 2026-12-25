@@ -91,4 +91,28 @@ describe("ThreadPort", () => {
     const remoteError = await remoteClosed;
     assert.match(remoteError.message, /closing channel/);
   });
+
+  it("clears buffered messages on the remote end when the peer closes", async () => {
+    const tx = ThreadPort.new(spec, channel.port1);
+    const rx = ThreadPort.new(spec, channel.port2);
+
+    tx.postMessage("queued", codec.varU32, {
+      responseId: "1",
+      data: tryAsU32(42),
+    });
+
+    await setTimeout(10);
+
+    const remoteClosed = new Promise<Error>((resolve) => {
+      rx.onClose(resolve);
+    });
+    tx.close();
+    await remoteClosed;
+
+    let receivedAfterClose = false;
+    rx.on("queued", codec.varU32, () => {
+      receivedAfterClose = true;
+    });
+    assert.strictEqual(receivedAfterClose, false);
+  });
 });

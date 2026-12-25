@@ -384,10 +384,9 @@ describe("OfflineNetworking", () => {
         const pkgDir = fs.realpathSync(path.join(repoRoot, "node_modules", pkgName));
         if (subpath.length === 0) {
           const pkgJson: unknown = JSON.parse(fs.readFileSync(path.join(pkgDir, "package.json"), "utf8"));
-          const mainFile =
-            typeof pkgJson === "object" && pkgJson !== null && "main" in pkgJson && typeof pkgJson.main === "string"
-              ? pkgJson.main
-              : "index.ts";
+          const mainField: unknown =
+            typeof pkgJson === "object" && pkgJson !== null ? Reflect.get(pkgJson, "main") : undefined;
+          const mainFile = typeof mainField === "string" ? mainField : "index.ts";
           return path.join(pkgDir, mainFile);
         }
         const target = path.join(pkgDir, subpath.replace(/\.js$/, ".ts"));
