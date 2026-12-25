@@ -14,8 +14,46 @@ export class Reporter extends Transform {
   private constructor(public readonly suiteName: string) {
     super({
       writableObjectMode: true,
-      transform: myTransform,
     });
+  }
+
+  override _transform(event: TestEvent, _encoding: BufferEncoding, callback: TransformCallback): void {
+    switch (event.type) {
+      case "test:start":
+        this.currentTest = event.data.name;
+        if (!this.headerPrinted) {
+          callback(
+            null,
+            `
+<details>
+<summary>View all</summary>
+
+|  Name  |  Status  | |
+|--------|----------|-|
+`,
+          );
+          this.headerPrinted = true;
+        } else {
+          callback(null);
+        }
+        break;
+      case "test:pass":
+        this.testPassed += 1;
+        callback(null, `| ${this.currentTest} | ✅ | | \n`);
+        break;
+      case "test:fail": {
+        this.testFailed += 1;
+        let errorMsg = "";
+        const failureCause = event.data.details.error?.cause;
+        if (failureCause instanceof Error) {
+          errorMsg = failureCause.message;
+        }
+        callback(null, `| ${this.currentTest} | ❌ | \`\`\`${errorMsg.replace(/\n/g, " ")}\`\`\`|\n`);
+        break;
+      }
+      default:
+        callback(null);
+    }
   }
 
   finalize(fileStream: WriteStream) {
@@ -38,42 +76,3 @@ type TestEvent = {
     };
   };
 };
-
-function myTransform(this: Reporter, event: TestEvent, _encoding: BufferEncoding, callback: TransformCallback): void {
-  switch (event.type) {
-    case "test:start":
-      this.currentTest = event.data.name;
-      if (!this.headerPrinted) {
-        callback(
-          null,
-          `
-<details>
-<summary>View all</summary>
-
-|  Name  |  Status  | |
-|--------|----------|-|
-`,
-        );
-        this.headerPrinted = true;
-      } else {
-        callback(null);
-      }
-      break;
-    case "test:pass":
-      this.testPassed += 1;
-      callback(null, `| ${this.currentTest} | ✅ | | \n`);
-      break;
-    case "test:fail": {
-      this.testFailed += 1;
-      let errorMsg = "";
-      const failureCause = event.data.details.error?.cause;
-      if (failureCause instanceof Error) {
-        errorMsg = failureCause.message;
-      }
-      callback(null, `| ${this.currentTest} | ❌ | \`\`\`${errorMsg.replace(/\n/g, " ")}\`\`\`|\n`);
-      break;
-    }
-    default:
-      callback(null);
-  }
-}

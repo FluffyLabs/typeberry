@@ -26,7 +26,7 @@ export async function setup(
   onNewBlocks: (blocks: BlockView[]) => Promise<void>,
 ) {
   const blake2b = await Blake2b.createHasher();
-  const genesisFirstBytes = genesisHash.toString().substring(2, 10);
+  const genesisFirstBytes = genesisHash.toString().slice(2, 10);
   const network = await Quic.setup({
     host: bind.host,
     port: bind.port,

@@ -8,8 +8,12 @@ import { asOpaqueType, WithDebug } from "@typeberry/utils";
 export function parseBootnode(v: string): Bootnode {
   const [name, ipPort] = v.split("@");
   // spliting only by last `:` in case of IPv6
-  const ip = ipPort.substring(0, ipPort.lastIndexOf(":"));
-  const port = ipPort.substring(ipPort.lastIndexOf(":") + 1);
+  const lastColon = ipPort.lastIndexOf(":");
+  if (lastColon === -1) {
+    throw new Error(`Invalid bootnode format, expected: <name>@<ip>:<port>, got: "${v}"`);
+  }
+  const ip = ipPort.slice(0, lastColon);
+  const port = ipPort.slice(lastColon + 1);
   if (name === "" || ip === "" || port === "") {
     throw new Error(`Invalid bootnode format, expected: <name>@<ip>:<port>, got: "${v}"`);
   }

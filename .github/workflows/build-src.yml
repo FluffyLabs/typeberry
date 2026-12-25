@@ -2,9 +2,9 @@ name: Build - Project
 
 on:
   push:
-    branches: [ "main" ]
+    branches: ["main"]
   pull_request:
-    branches: [ "main" ]
+    branches: ["main"]
   merge_group:
 
 jobs:
@@ -16,26 +16,26 @@ jobs:
         node-version: [26.x]
 
     steps:
-    - uses: actions/checkout@v6
-    - name: Use Node.js ${{ matrix.node-version }}
-      uses: actions/setup-node@v6
-      with:
-        node-version: ${{ matrix.node-version }}
-        cache: 'npm'
-    - run: npm ci
-    - name: Check whether package-lock.json is up to date
-      run: |
-        npm install --package-lock-only
-        if ! git diff --quiet -- package-lock.json; then
-          echo "package-lock.json is out of sync with package.json."
-          echo "Please run 'npm install' and commit the updated package-lock.json."
-          exit 1
-        else
-          echo "package-lock.json is up to date."
-        fi
-    - run: npm run build
-    - run: npm run build -w @typeberry/lib
-    - run: npm run check:cycles
+      - uses: actions/checkout@v7
+      - name: Use Node.js ${{ matrix.node-version }}
+        uses: actions/setup-node@v7
+        with:
+          node-version: ${{ matrix.node-version }}
+          cache: "npm"
+      - run: npm ci
+      - name: Check whether package-lock.json is up to date
+        run: |
+          npm install --package-lock-only
+          if ! git diff --quiet -- package-lock.json; then
+            echo "package-lock.json is out of sync with package.json."
+            echo "Please run 'npm install' and commit the updated package-lock.json."
+            exit 1
+          else
+            echo "package-lock.json is up to date."
+          fi
+      - run: npm run build
+      - run: npm run build -w @typeberry/lib
+      - run: npm run check:cycles
 
   npm:
     runs-on: ubuntu-latest
@@ -45,17 +45,15 @@ jobs:
         node-version: [26.x]
 
     steps:
-    - uses: actions/checkout@v6
-    - name: Use Node.js ${{ matrix.node-version }}
-      uses: actions/setup-node@v6
-      with:
-        node-version: ${{ matrix.node-version }}
-        cache: 'npm'
-    - run: npm ci
-    - run: npm run build -w @typeberry/jam
-    - run: |
-        cd dist/jam
-        npm install
-        node index.js --help
-
-
+      - uses: actions/checkout@v7
+      - name: Use Node.js ${{ matrix.node-version }}
+        uses: actions/setup-node@v7
+        with:
+          node-version: ${{ matrix.node-version }}
+          cache: "npm"
+      - run: npm ci
+      - run: npm run build -w @typeberry/jam
+      - run: |
+          cd dist/jam
+          npm install
+          node index.js --help

@@ -3,7 +3,7 @@ name: Publish - GH pages
 on:
   workflow_dispatch:
   push:
-    branches: [ "main" ]
+    branches: ["main"]
 
 # Sets the GITHUB_TOKEN permissions to allow deployment to GitHub Pages
 permissions:
@@ -23,27 +23,27 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     runs-on: ubuntu-latest
     steps:
-    - uses: actions/checkout@v6
-    - name: Use Node.js 24
-      uses: actions/setup-node@v6
-      with:
-        node-version: 26
-        cache: 'npm'
-    - run: npm ci
-    - name: Generate documentation
-      run: npm run docs
-    - name: Run links-check and generate notes.
-      run: npm run reader-notes
-    - name: Copy configs & schemas (configs dir)
-      run: cp -r ./packages/configs/* ./web/configs/
-    - name: Copy configs & schemas (schemas dir)
-      run: cp -r ./packages/configs/* ./web/schemas/
-    - name: Setup Pages
-      uses: actions/configure-pages@v6
-    - name: Upload artifact
-      uses: actions/upload-pages-artifact@v5
-      with:
-        path: "./web"
-    - name: Deploy to GitHub Pages
-      id: deployment
-      uses: actions/deploy-pages@v5
+      - uses: actions/checkout@v7
+      - name: Use Node.js 26
+        uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: "npm"
+      - run: npm ci
+      - name: Generate documentation
+        run: npm run docs
+      - name: Run links-check and generate notes.
+        run: npm run reader-notes
+      - name: Copy configs & schemas (configs dir)
+        run: cp -r ./packages/configs/* ./web/configs/
+      - name: Copy configs & schemas (schemas dir)
+        run: cp -r ./packages/configs/* ./web/schemas/
+      - name: Setup Pages
+        uses: actions/configure-pages@v6
+      - name: Upload artifact
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: "./web"
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v5

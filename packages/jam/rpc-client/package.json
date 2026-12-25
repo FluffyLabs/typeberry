@@ -4,13 +4,13 @@
   "description": "A TypeScript JAM JSON-RPC client.",
   "main": "index.ts",
   "dependencies": {
-    "@opentelemetry/auto-instrumentations-node": "^0.77.0",
-    "@opentelemetry/exporter-metrics-otlp-http": "0.219.0",
-    "@opentelemetry/sdk-node": "^0.219.0",
+    "@opentelemetry/auto-instrumentations-node": "^0.84.1",
+    "@opentelemetry/exporter-metrics-otlp-http": "^0.302.0",
+    "@opentelemetry/sdk-node": "^0.302.0",
     "@typeberry/logger": "*",
     "@typeberry/rpc-validation": "*",
-    "eventemitter3": "^5.0.1",
-    "ws": "^8.20.1"
+    "eventemitter3": "^5.0.4",
+    "ws": "^8.23.2"
   },
   "scripts": {
     "test": "tsx --test $(find . -type f -name '*.test.ts' | tr '\\n' ' ')"
