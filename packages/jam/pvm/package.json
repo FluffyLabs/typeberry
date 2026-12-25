@@ -1,0 +1,25 @@
+{
+  "name": "@typeberry/pvm",
+  "version": "0.11.0",
+  "description": "JAM PVM runtime (Ananas WASM), SPI/program decoders, host calls, and executor.",
+  "main": "index.ts",
+  "type": "module",
+  "scripts": {
+    "test": "tsx --test $(find . -type f -name '*.test.ts' | tr '\\n' ' ')"
+  },
+  "dependencies": {
+    "@fluffylabs/anan-as": "^1.4.0",
+    "@typeberry/block": "*",
+    "@typeberry/bytes": "*",
+    "@typeberry/codec": "*",
+    "@typeberry/collections": "*",
+    "@typeberry/config": "*",
+    "@typeberry/hash": "*",
+    "@typeberry/logger": "*",
+    "@typeberry/numbers": "*",
+    "@typeberry/state": "*",
+    "@typeberry/utils": "*"
+  },
+  "author": "Fluffy Labs",
+  "license": "MPL-2.0"
+}

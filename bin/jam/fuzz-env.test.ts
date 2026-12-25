@@ -180,7 +180,6 @@ describe("synthesizeFuzzArgs", () => {
       args: {
         nodeName: NODE_DEFAULTS.name,
         config: [...NODE_DEFAULTS.config, '.flavor="tiny"'],
-        pvm: NODE_DEFAULTS.pvm,
         socket: "/tmp/jam.sock",
         version: 1,
         initGenesisFromAncestry: false,

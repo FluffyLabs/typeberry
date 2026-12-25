@@ -16,6 +16,8 @@ import { Bytes, type BytesBlob } from "@typeberry/bytes";
 import { asKnownSize, type FixedSizeArray } from "@typeberry/collections";
 import type { ChainSpec } from "@typeberry/config";
 import { type Blake2b, HASH_SIZE, type OpaqueHash } from "@typeberry/hash";
+import { Logger } from "@typeberry/logger";
+import { maxU64, sumU64, tryAsU32, tryAsU64, type U64 } from "@typeberry/numbers";
 import {
   AccumulationStateUpdate,
   clampU64ToU32,
@@ -36,9 +38,7 @@ import {
   UnprivilegedError,
   UpdatePrivilegesError,
   writeServiceIdAsLeBytes,
-} from "@typeberry/jam-host-calls";
-import { Logger } from "@typeberry/logger";
-import { maxU64, sumU64, tryAsU32, tryAsU64, type U64 } from "@typeberry/numbers";
+} from "@typeberry/pvm";
 import {
   type AUTHORIZATION_QUEUE_SIZE,
   LookupHistoryItem,

@@ -5,7 +5,7 @@ import type { WorkPackage } from "@typeberry/block/work-package.js";
 import { WorkPackageSpec, WorkReport } from "@typeberry/block/work-report.js";
 import { Bytes } from "@typeberry/bytes";
 import { asKnownSize, FixedSizeArray } from "@typeberry/collections";
-import type { ChainSpec, PvmBackend } from "@typeberry/config";
+import type { ChainSpec } from "@typeberry/config";
 import type { StatesDb } from "@typeberry/database";
 import type { Blake2b, WithHash } from "@typeberry/hash";
 import { HASH_SIZE } from "@typeberry/hash";
@@ -43,18 +43,17 @@ export class InCore {
   private readonly isAuthorized: IsAuthorized;
   private readonly refineItem: Refine;
 
-  static new(chainSpec: ChainSpec, states: StatesDb, pvmBackend: PvmBackend, blake2b: Blake2b) {
-    return new InCore(chainSpec, states, pvmBackend, blake2b);
+  static new(chainSpec: ChainSpec, states: StatesDb, blake2b: Blake2b) {
+    return new InCore(chainSpec, states, blake2b);
   }
 
   private constructor(
     public readonly chainSpec: ChainSpec,
     private readonly states: StatesDb,
-    pvmBackend: PvmBackend,
     private readonly blake2b: Blake2b,
   ) {
-    this.isAuthorized = new IsAuthorized(chainSpec, pvmBackend, blake2b);
-    this.refineItem = new Refine(chainSpec, pvmBackend, blake2b);
+    this.isAuthorized = new IsAuthorized(chainSpec, blake2b);
+    this.refineItem = new Refine(chainSpec, blake2b);
   }
 
   /**

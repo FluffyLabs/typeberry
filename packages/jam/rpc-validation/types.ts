@@ -1,4 +1,4 @@
-import type { ChainSpec, PvmBackend } from "@typeberry/config";
+import type { ChainSpec } from "@typeberry/config";
 import type { BlocksDb, StatesDb } from "@typeberry/database";
 import type { Blake2b } from "@typeberry/hash";
 import type { EnumerableState, State } from "@typeberry/state";
@@ -83,7 +83,6 @@ export type OutputOf<M extends MethodName> = z.infer<SchemaMap[M]["output"]>;
 export interface HandlerContext {
   db: DatabaseContext;
   chainSpec: ChainSpec;
-  pvmBackend: PvmBackend;
   blake2b: Blake2b;
   subscription: SubscriptionHandlerApi;
 }

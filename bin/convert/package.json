@@ -32,7 +32,7 @@
     "@typeberry/logger": "*",
     "@typeberry/numbers": "*",
     "@typeberry/ordering": "*",
-    "@typeberry/pvm-interpreter": "*",
+    "@typeberry/pvm": "*",
     "@typeberry/state": "*",
     "@typeberry/state-json": "*",
     "@typeberry/state-merkleization": "*",

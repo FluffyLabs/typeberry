@@ -1,9 +1,8 @@
 import { Block, type HeaderHash, headerViewWithHashCodec, type StateRootHash } from "@typeberry/block";
 import { BytesBlob } from "@typeberry/bytes";
 import { type CodecRecord, codec } from "@typeberry/codec";
-import { PvmBackend } from "@typeberry/config";
 import { HASH_SIZE, type OpaqueHash } from "@typeberry/hash";
-import { tryAsU8, tryAsU16, tryAsU32, type U16 } from "@typeberry/numbers";
+import { tryAsU16, tryAsU32, type U16 } from "@typeberry/numbers";
 import { StateEntries } from "@typeberry/state-merkleization";
 import { Result } from "@typeberry/utils";
 import { type Api, createProtocol, type Internal } from "@typeberry/workers-api";
@@ -80,28 +79,15 @@ export type ImporterApi = Api<typeof protocol>;
 
 export class ImporterConfig {
   static Codec = codec.Class(ImporterConfig, {
-    pvm: codec.u8.convert(
-      (i) => tryAsU8(i),
-      (o) => {
-        if (o === PvmBackend.BuiltIn) {
-          return PvmBackend.BuiltIn;
-        }
-        if (o === PvmBackend.Ananas) {
-          return PvmBackend.Ananas;
-        }
-        throw new Error(`Invalid PvmBackend: ${o}`);
-      },
-    ),
     dummyFinalityDepth: codec.u16,
     pruneBlocks: codec.bool,
   });
 
-  static create({ pvm, dummyFinalityDepth, pruneBlocks }: CodecRecord<ImporterConfig>) {
-    return new ImporterConfig(pvm, dummyFinalityDepth, pruneBlocks);
+  static create({ dummyFinalityDepth, pruneBlocks }: CodecRecord<ImporterConfig>) {
+    return new ImporterConfig(dummyFinalityDepth, pruneBlocks);
   }
 
   private constructor(
-    public readonly pvm: PvmBackend,
     /** Dummy finality depth. 0 means disabled, any positive value enables dummy finality with that depth. */
     public readonly dummyFinalityDepth: U16 = tryAsU16(0),
     /** Whether to prune block data (headers, extrinsics) alongside states on finality. */

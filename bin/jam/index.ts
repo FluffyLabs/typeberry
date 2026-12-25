@@ -111,7 +111,6 @@ async function prepareConfigFile(
     isFastForward,
     nodeName,
     nodeConfig,
-    pvmBackend: args.args.pvm,
     networkConfig: {
       key: devNetworkingSeed(blake2b, nodeName),
       host: "127.0.0.1",
@@ -240,8 +239,7 @@ async function startRpcServer(
 
   const rootDb = await FjallWorkerConfig.new(dbConfigParams).openDatabase({ readonly: true });
 
-  const pvmBackend = config.pvmBackend;
-  const server = RpcServer.new(rpcPort, rootDb, chainSpec, blake2b, pvmBackend, rpcHandlers, validation.schemas);
+  const server = RpcServer.new(rpcPort, rootDb, chainSpec, blake2b, rpcHandlers, validation.schemas);
 
   return async () => {
     await server.close();

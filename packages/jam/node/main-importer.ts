@@ -1,6 +1,5 @@
 import type { BlockView, HeaderHash, StateRootHash } from "@typeberry/block";
 import { Bytes } from "@typeberry/bytes";
-import { PvmBackend } from "@typeberry/config";
 import { KnownChainSpec } from "@typeberry/config-node";
 import { bandersnatch, initWasm } from "@typeberry/crypto";
 import { Blake2b, HASH_SIZE } from "@typeberry/hash";
@@ -41,7 +40,6 @@ export async function mainImporter(
 
   logger.info`🫐 Typeberry ${version}. GP: ${CURRENT_VERSION}`;
   logger.info`🎸 Starting importer: ${config.nodeName}.`;
-  logger.info`🖥️ PVM Backend: ${PvmBackend[config.pvmBackend]}.`;
   logger.info`🐇 Bandersnatch ${bandesnatchNative.isOk ? "native 🚀" : `using wasm: ${bandesnatchNative.error}`}`;
 
   // Single source of truth for the states db backend: drives both the log line
@@ -61,7 +59,6 @@ export async function mainImporter(
   );
 
   const workerParams = ImporterConfig.create({
-    pvm: config.pvmBackend,
     dummyFinalityDepth: tryAsU16(options.dummyFinalityDepth ?? 0),
     pruneBlocks: options.pruneBlocks ?? false,
   });

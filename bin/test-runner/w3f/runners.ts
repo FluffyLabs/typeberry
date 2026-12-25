@@ -27,7 +27,7 @@ import {
 } from "@typeberry/block-json";
 import { fullChainSpec, tinyChainSpec } from "@typeberry/config";
 import { StateTransition } from "@typeberry/state-vectors";
-import { runner, SelectedPvm } from "../common.js";
+import { runner } from "../common.js";
 import { runStateTransition } from "../state-transition/state-transition.js";
 import { AccumulateTest, runAccumulateTest } from "./accumulate.js";
 import { AssurancesTest, runAssurancesTest } from "./assurances.js";
@@ -36,7 +36,6 @@ import { codecRunner } from "./codec/common.js";
 import { DisputesTest, runDisputesTest } from "./disputes.js";
 import { ed25519TestsFromJson, runEd25519Test } from "./ed25519.js";
 import { PreImagesTest, runPreImagesTest } from "./preimages.js";
-import { PvmTest, runPvmTest } from "./pvm.js";
 import { HistoryTest, runHistoryTest } from "./recent-history.js";
 import { ReportsTest, runReportsTest } from "./reports.js";
 import { runSafroleTest, SafroleTest } from "./safrole.js";
@@ -44,11 +43,10 @@ import { runShufflingTests, shufflingTestsFromJson } from "./shuffling.js";
 import { runStatisticsTest, StatisticsTest } from "./statistics.js";
 import { runTrieTest, trieTestSuiteFromJson } from "./trie.js";
 
-const pvms: SelectedPvm[] = [SelectedPvm.Ananas, SelectedPvm.Builtin];
 const tinyFull = [tinyChainSpec, fullChainSpec];
 
 export const runners = [
-  runner("accumulate", runAccumulateTest, tinyFull).fromJson(AccumulateTest.fromJson).withVariants(pvms),
+  runner("accumulate", runAccumulateTest, tinyFull).fromJson(AccumulateTest.fromJson),
   runner("assurances", runAssurancesTest, tinyFull).fromJson(AssurancesTest.fromJson),
   runner("authorizations", runAuthorizationsTest, tinyFull).fromJson(AuthorizationsTest.fromJson),
   runner("codec/assurances_extrinsic", codecRunner(assurancesExtrinsicCodec), tinyFull).fromJson(
@@ -75,15 +73,11 @@ export const runners = [
   runner("disputes", runDisputesTest, tinyFull).fromJson(DisputesTest.fromJson),
   runner("history", runHistoryTest, tinyFull).fromJson(HistoryTest.fromJson),
   runner("preimages", runPreImagesTest, tinyFull).fromJson(PreImagesTest.fromJson),
-  runner("pvm", runPvmTest).fromJson(PvmTest.fromJson),
   runner("reports", runReportsTest, tinyFull).fromJson(ReportsTest.fromJson),
   runner("safrole", runSafroleTest, tinyFull).fromJson(SafroleTest.fromJson),
   runner("shuffle", runShufflingTests).fromJson(shufflingTestsFromJson),
   runner("statistics", runStatisticsTest, tinyFull).fromJson(StatisticsTest.fromJson),
   runner("trie", runTrieTest).fromJson(trieTestSuiteFromJson),
-  runner("traces", runStateTransition)
-    .fromJson(StateTransition.fromJson)
-    .fromBin(StateTransition.Codec)
-    .withVariants(pvms),
+  runner("traces", runStateTransition).fromJson(StateTransition.fromJson).fromBin(StateTransition.Codec),
   runner("crypto/ed25519", runEd25519Test).fromJson(ed25519TestsFromJson),
 ].map((b) => b.build());

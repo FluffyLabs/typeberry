@@ -1,6 +1,5 @@
 import fs from "node:fs";
 import os from "node:os";
-import { PvmBackend } from "@typeberry/config";
 import { getDefaultConfig, getDevTinyConfig } from "@typeberry/configs";
 import { type FromJson, json, parseFromJson } from "@typeberry/json-parser";
 import { Logger } from "@typeberry/logger";
@@ -19,7 +18,6 @@ export const DEFAULT_CONFIG = "default";
 export const NODE_DEFAULTS = {
   name: isBrowser() ? "browser" : os.hostname(),
   config: [DEFAULT_CONFIG],
-  pvm: PvmBackend.Ananas,
 };
 
 /** Chain spec chooser. */

@@ -3,7 +3,6 @@ import type { GuaranteesExtrinsicView } from "@typeberry/block/guarantees.js";
 import type { AuthorizerHash } from "@typeberry/block/refine-context.js";
 import { asKnownSize, HashSet } from "@typeberry/collections";
 import type { ChainSpec } from "@typeberry/config";
-import { PvmBackend } from "@typeberry/config";
 import type { Ed25519Key } from "@typeberry/crypto";
 import type { BlocksDb } from "@typeberry/database";
 import { Disputes, type DisputesStateUpdate } from "@typeberry/disputes";
@@ -173,7 +172,7 @@ export class OnChain {
     this.preimages = new Preimages(state, hasher.blake2b);
 
     this.authorization = new Authorization(chainSpec, state);
-    this.measureAccumulate = measure(`import:accumulate (${PvmBackend[options.pvm]})`);
+    this.measureAccumulate = measure("import:accumulate");
   }
 
   /** Pre-populate things worth caching for the next epoch. */

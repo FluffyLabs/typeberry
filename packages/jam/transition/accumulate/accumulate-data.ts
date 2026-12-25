@@ -1,8 +1,8 @@
 import { type ServiceGas, type ServiceId, tryAsServiceGas } from "@typeberry/block";
 import type { WorkReport } from "@typeberry/block/work-report.js";
 import type { ArrayView } from "@typeberry/collections";
-import type { PendingTransfer } from "@typeberry/jam-host-calls";
 import { MAX_VALUE_U64, sumU64, tryAsU32, type U32 } from "@typeberry/numbers";
+import type { PendingTransfer } from "@typeberry/pvm";
 import { Operand } from "./operand.js";
 
 class AccumulateDataItem {

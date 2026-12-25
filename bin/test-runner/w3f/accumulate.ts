@@ -12,7 +12,7 @@ import type { WorkPackageHash } from "@typeberry/block/refine-context.js";
 import type { WorkReport } from "@typeberry/block/work-report.js";
 import { fromJson, workReportFromJson } from "@typeberry/block-json";
 import { asKnownSize, HashSet } from "@typeberry/collections";
-import { type ChainSpec, PvmBackend, PvmBackendNames } from "@typeberry/config";
+import type { ChainSpec } from "@typeberry/config";
 import { Blake2b } from "@typeberry/hash";
 import { type FromJson, json } from "@typeberry/json-parser";
 import {
@@ -137,13 +137,8 @@ export class AccumulateTest {
   post_state!: TestState;
 }
 
-export async function runAccumulateTest(
-  test: AccumulateTest,
-  { chainSpec, accumulateSequentially }: RunOptions,
-  variant: "ananas" | "builtin",
-) {
-  const pvm = variant === "ananas" ? PvmBackend.Ananas : PvmBackend.BuiltIn;
-  const options = { pvm, accumulateSequentially };
+export async function runAccumulateTest(test: AccumulateTest, { chainSpec, accumulateSequentially }: RunOptions) {
+  const options = { accumulateSequentially };
   /**
    * entropy has to be moved to input because state is incompatibile -
    * in test state we have: `entropy: EntropyHash;`
@@ -158,7 +153,7 @@ export async function runAccumulateTest(
   const accumulateOutput = new AccumulateOutput();
   const result = await accumulate.transition({ ...test.input, entropy });
   if (result.isError) {
-    assert.fail(`Expected successfull accumulation for ${PvmBackendNames[pvm]}, got: ${result}`);
+    assert.fail(`Expected successful accumulation, got: ${result}`);
   }
   const accumulateRoot = await accumulateOutput.transition({
     accumulationOutputLog: result.ok.accumulationOutputLog,

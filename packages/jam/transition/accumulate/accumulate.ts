@@ -12,15 +12,17 @@ import { Bytes } from "@typeberry/bytes";
 import { codec, Encoder } from "@typeberry/codec";
 import { ArrayView, HashSet, SortedArray } from "@typeberry/collections";
 import type { ChainSpec } from "@typeberry/config";
-import { EcalliTraceLogger, PvmExecutor, ReturnStatus } from "@typeberry/executor";
 import { type Blake2b, HASH_SIZE, type OpaqueHash } from "@typeberry/hash";
-import type { PendingTransfer } from "@typeberry/jam-host-calls";
-import {
-  AccumulationStateUpdate,
-  PartiallyUpdatedState,
-} from "@typeberry/jam-host-calls/externalities/state-update.js";
 import { Logger } from "@typeberry/logger";
 import { MAX_VALUE_U64, sumU64, tryAsU32, type U32 } from "@typeberry/numbers";
+import type { PendingTransfer } from "@typeberry/pvm";
+import {
+  AccumulationStateUpdate,
+  EcalliTraceLogger,
+  PartiallyUpdatedState,
+  PvmExecutor,
+  ReturnStatus,
+} from "@typeberry/pvm";
 import {
   type AccumulationOutput,
   accumulationOutputComparator,
@@ -180,13 +182,7 @@ export class Accumulate {
       fetchExternalities,
     };
 
-    const executor = await PvmExecutor.createAccumulateExecutor(
-      serviceId,
-      code,
-      externalities,
-      this.chainSpec,
-      this.options.pvm,
-    );
+    const executor = PvmExecutor.createAccumulateExecutor(serviceId, code, externalities, this.chainSpec);
 
     const invocationArgs = Encoder.encodeObject(ARGS_CODEC, {
       slot,

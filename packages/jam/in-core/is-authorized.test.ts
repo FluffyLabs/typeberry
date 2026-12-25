@@ -9,7 +9,7 @@ import { WorkItem } from "@typeberry/block/work-item.js";
 import { tryAsWorkItemsCount, WorkPackage } from "@typeberry/block/work-package.js";
 import { Bytes, BytesBlob } from "@typeberry/bytes";
 import { asKnownSize, FixedSizeArray, HashDictionary } from "@typeberry/collections";
-import { PvmBackend, tinyChainSpec } from "@typeberry/config";
+import { tinyChainSpec } from "@typeberry/config";
 import { Blake2b, HASH_SIZE, type OpaqueHash } from "@typeberry/hash";
 import { tryAsU16, tryAsU32, tryAsU64 } from "@typeberry/numbers";
 import { InMemoryService, InMemoryState, PreimageItem, ServiceAccountInfo } from "@typeberry/state";
@@ -105,7 +105,7 @@ describe("IsAuthorized", () => {
   it("should authorize when token matches configuration", async () => {
     const authCodeHash = getAuthCodeHash();
     const state = createStateWithService(authCodeHash, AUTHORIZER_PVM);
-    const isAuthorized = new IsAuthorized(spec, PvmBackend.BuiltIn, blake2b);
+    const isAuthorized = new IsAuthorized(spec, blake2b);
     const token = BytesBlob.blobFromString("hello");
 
     const { fetchData } = buildPackageAndFetchData(authCodeHash, token, token);
@@ -131,7 +131,7 @@ describe("IsAuthorized", () => {
   it("should authorize with empty token and configuration", async () => {
     const authCodeHash = getAuthCodeHash();
     const state = createStateWithService(authCodeHash, AUTHORIZER_PVM);
-    const isAuthorized = new IsAuthorized(spec, PvmBackend.BuiltIn, blake2b);
+    const isAuthorized = new IsAuthorized(spec, blake2b);
 
     const empty = buildPackageAndFetchData(authCodeHash, BytesBlob.empty(), BytesBlob.empty());
     const result = await isAuthorized.invoke(state, tryAsCoreIndex(0), empty.fetchData);
@@ -144,7 +144,7 @@ describe("IsAuthorized", () => {
   it("should fail when token does not match configuration", async () => {
     const authCodeHash = getAuthCodeHash();
     const state = createStateWithService(authCodeHash, AUTHORIZER_PVM);
-    const isAuthorized = new IsAuthorized(spec, PvmBackend.BuiltIn, blake2b);
+    const isAuthorized = new IsAuthorized(spec, blake2b);
 
     const mismatch = buildPackageAndFetchData(
       authCodeHash,
@@ -163,7 +163,7 @@ describe("IsAuthorized", () => {
       timeslot: tryAsTimeSlot(16),
       services: new Map(),
     });
-    const isAuthorized = new IsAuthorized(spec, PvmBackend.BuiltIn, blake2b);
+    const isAuthorized = new IsAuthorized(spec, blake2b);
 
     const missing = buildPackageAndFetchData(authCodeHash, BytesBlob.empty(), BytesBlob.empty());
     const result = await isAuthorized.invoke(state, tryAsCoreIndex(0), missing.fetchData);
@@ -196,7 +196,7 @@ describe("IsAuthorized", () => {
       timeslot: tryAsTimeSlot(16),
       services: new Map([[AUTH_SERVICE_ID, emptyService]]),
     });
-    const isAuthorized = new IsAuthorized(spec, PvmBackend.BuiltIn, blake2b);
+    const isAuthorized = new IsAuthorized(spec, blake2b);
 
     const emptyPreimage = buildPackageAndFetchData(authCodeHash, BytesBlob.empty(), BytesBlob.empty());
     const result = await isAuthorized.invoke(state, tryAsCoreIndex(0), emptyPreimage.fetchData);

@@ -101,7 +101,6 @@ export function synthesizeFuzzArgs(env: FuzzEnv): Arguments {
     args: {
       nodeName: NODE_DEFAULTS.name,
       config,
-      pvm: NODE_DEFAULTS.pvm,
       socket: env.socketPath,
       version: 1,
       initGenesisFromAncestry: false,

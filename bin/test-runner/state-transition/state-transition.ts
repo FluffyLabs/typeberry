@@ -12,7 +12,7 @@ import { TransitionHasher } from "@typeberry/transition";
 import { BlockVerifier } from "@typeberry/transition/block-verifier.js";
 import { DbHeaderChain, OnChain } from "@typeberry/transition/chain-stf.js";
 import { deepEqual, resultToString } from "@typeberry/utils";
-import { type RunOptions, type SelectedPvm, selectedPvmToBackend } from "../common.js";
+import type { RunOptions } from "../common.js";
 
 function loadState(spec: ChainSpec, blake2b: Blake2b, keyvals: StateKeyVal[]) {
   return loadSerializedState(
@@ -63,8 +63,7 @@ function blockAsView(spec: ChainSpec, block: Block) {
   return blockView;
 }
 
-export async function runStateTransition(testContent: StateTransition, options: RunOptions, variant: SelectedPvm) {
-  const pvm = selectedPvmToBackend(variant);
+export async function runStateTransition(testContent: StateTransition, options: RunOptions) {
   const blake2b = await Blake2b.createHasher();
   const spec = options.chainSpec;
   const preState = loadState(spec, blake2b, testContent.pre_state.keyvals);
@@ -93,7 +92,7 @@ export async function runStateTransition(testContent: StateTransition, options: 
     chainSpec: spec,
     state: preState,
     hasher,
-    options: { pvm, accumulateSequentially: options.accumulateSequentially },
+    options: { accumulateSequentially: options.accumulateSequentially },
     headerChain: DbHeaderChain.new(blocksDb),
   });
 

@@ -1,4 +1,3 @@
-import { PvmBackend } from "@typeberry/config";
 import { loadConfig, NODE_DEFAULTS } from "@typeberry/config-node";
 import { Blake2b } from "@typeberry/hash";
 import { getChainSpec, getDatabasePath } from "@typeberry/node";
@@ -37,5 +36,5 @@ export async function startTestRpcServer(configPath: string, port = DEFAULT_PORT
   };
   const rootDb = await FjallWorkerConfig.new(dbConfigParams).openDatabase({ readonly: true });
 
-  return RpcServer.new(port, rootDb, spec, blake2b, PvmBackend.Ananas, handlers, validation.schemas);
+  return RpcServer.new(port, rootDb, spec, blake2b, handlers, validation.schemas);
 }

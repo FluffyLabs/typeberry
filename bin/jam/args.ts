@@ -1,4 +1,3 @@
-import { type PvmBackend, PvmBackendNames } from "@typeberry/config";
 import { DEFAULT_CONFIG, DEV_TINY_CONFIG, NODE_DEFAULTS } from "@typeberry/config-node";
 import { logger } from "@typeberry/node";
 import { isU16, type U16 } from "@typeberry/numbers";
@@ -8,7 +7,6 @@ import minimist from "minimist";
 export const ARGS = {
   NAME: "name",
   CONFIG: "config",
-  PVM: "pvm",
   FAST_FORWARD: "fast-forward",
   INIT_GENESIS_FROM_ANCESTRY: "init-genesis-from-ancestry",
   VERSION: "version",
@@ -37,8 +35,6 @@ Options:
                         Example: --${ARGS.CONFIG}=dev --${ARGS.CONFIG}=bootnodes.json                      -- will merge the contents of bootnodes.json onto the "dev" config.
                         Example: --${ARGS.CONFIG}=custom-config.json                               -- will use the contents of custom-config.json as the config.
                         [default: ${NODE_DEFAULTS.config}]
-  --${ARGS.PVM}                 PVM Backend, one of: [${PvmBackendNames.join(", ")}].
-                        [default: ${PvmBackendNames[NODE_DEFAULTS.pvm]}]
   --${ARGS.FAST_FORWARD}        (dev mode only) Generate blocks as fast as possible without waiting for real time.
   --${ARGS.INIT_GENESIS_FROM_ANCESTRY}  (fuzz-target only) Skip parent hash and state root verification.
 `;
@@ -60,7 +56,6 @@ export enum Command {
 export type SharedOptions = {
   nodeName: string;
   config: string[];
-  pvm: PvmBackend;
 };
 
 export type Arguments =
@@ -105,23 +100,9 @@ export function parseSharedOptions(
     (v: string) => (v === "" ? null : v),
     defaultConfig,
   );
-  const { pvm } = parseStringOption(
-    args,
-    ARGS.PVM,
-    (v) => {
-      const pvm = PvmBackendNames.indexOf(v);
-      if (pvm >= 0) {
-        return pvm as PvmBackend;
-      }
-      throw Error(`Use one of ${PvmBackendNames.join(", ")}`);
-    },
-    NODE_DEFAULTS.pvm,
-  );
-
   return {
     nodeName: name,
     config,
-    pvm,
   };
 }
 
