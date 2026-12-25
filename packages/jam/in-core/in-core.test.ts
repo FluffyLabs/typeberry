@@ -80,10 +80,12 @@ function createWorkPackage(
     authConfiguration: BytesBlob.empty(),
     context: RefineContext.create({
       anchor: anchorHash,
+      anchorSlot: tryAsTimeSlot(0),
       stateRoot,
       beefyRoot: Bytes.zero(HASH_SIZE).asOpaque(),
       lookupAnchor: anchorHash,
       lookupAnchorSlot: tryAsTimeSlot(lookupAnchorSlot),
+      lookupAnchorStateRoot: Bytes.zero(HASH_SIZE).asOpaque(),
       prerequisites: [],
     }),
     items: FixedSizeArray.new([createWorkItem(authCodeHash)], tryAsWorkItemsCount(1)),

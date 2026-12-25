@@ -1,15 +1,15 @@
 language: en-US
-tone_instructions: ''
+tone_instructions: ""
 early_access: false
 enable_free_tier: true
 reviews:
   profile: chill
   request_changes_workflow: false
   high_level_summary: true
-  high_level_summary_placeholder: '@coderabbitai summary'
+  high_level_summary_placeholder: "@coderabbitai summary"
   high_level_summary_in_walkthrough: true
-  auto_title_placeholder: '@coderabbitai'
-  auto_title_instructions: ''
+  auto_title_placeholder: "@coderabbitai"
+  auto_title_instructions: ""
   review_status: true
   commit_status: true
   fail_commit_status: false
@@ -27,56 +27,56 @@ reviews:
   labeling_instructions: []
   path_filters: []
   path_instructions:
-    - path: 'bin/lib/index.ts'
+    - path: "bin/lib/index.ts"
       instructions: |
         Every new `export * as <name>` statement must have a corresponding entry point file
         at `bin/lib/exports/<name>.ts` that re-exports the package (e.g., `export * from "@typeberry/<package>"`).
         The builder will automatically detect these files and generate the appropriate exports.
         Transitive, external dependencies of re-exported packages need to be added directly to `./bin/lib/package.json`.
-    - path: 'packages/**/package.json'
+    - path: "packages/**/package.json"
       instructions: |
         Dependencies coming from the workspace (typically the ones starting with `@typeberry/`)
         must use `*` as version.
         External dependencies must be added sparingly. If package is re-exported by `@typeberry/lib`,
         the dependency must be browser-compatible and added directly to `./bin/lib/package.json` as well.
-    - path: 'packages/**/package.json'
+    - path: "packages/**/package.json"
       instructions: |
         Whenever a new package is added, the `packages/README.md` should be updated accordingly.
-    - path: 'packages/core/**/*.ts'
+    - path: "packages/core/**/*.ts"
       instructions: |
         Core packages must not import any JAM-related packages
         (i.e. packages defined under `packages/jam/**`)
-    - path: '**/*.ts'
+    - path: "**/*.ts"
       instructions: |
         rules from `./CODESTYLE.md` should be adhered to.
-    - path: '**/*.ts'
+    - path: "**/*.ts"
       instructions: |
         Any function whose documentation mention it must not be used in production code,
         can be safely used in `*.test.ts` files. Other usage should be carefuly reviewed
         and the comment must explain why it's safe to use there.
-    - path: '**/*.ts'
+    - path: "**/*.ts"
       instructions: |
         `as` conversions must not be used. Suggest using `tryAs` conversion methods.
-    - path: '**/*.ts'
+    - path: "**/*.ts"
       instructions: |
         Classes with `static Codec` field must have private constructor and static `create` method.
-    - path: '**/*.ts'
+    - path: "**/*.ts"
       instructions: |
         Casting a `bigint` (or `U64`) using `Number(x)` must have an explanation comment why
         it is safe.
-    - path: '**/*.ts'
+    - path: "**/*.ts"
       instructions: |
         When making changes to code with comments containing links (in classes, constants, methods, etc.)
         to graypaper.fluffylabs.dev, ensure those links point to the current version for this update.
-    - path: '**/package.json'
+    - path: "**/package.json"
       instructions: |
         When the package version changes all deprecated code scheduled for removal at that version (marked using
         `@deprecated` comments) should also be removed.
-    - path: '**/package.json'
+    - path: "**/package.json"
       instructions: |
         When a dependency version is changed it has to be changed in all `package.json` files uniformly (i.e. we want
         the same version everywhere).
-    - path: '**/*.ts'
+    - path: "**/*.ts"
       instructions: |
         Imports of `package.json` files are forbidden.
         If you need the name or version, import `name` and `version` from `@typeberry/utils`.

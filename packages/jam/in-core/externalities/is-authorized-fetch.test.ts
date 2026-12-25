@@ -40,10 +40,12 @@ function buildPackage(items: WorkItem[] = [buildWorkItem({})]) {
     authConfiguration: BytesBlob.blobFrom(new Uint8Array([4, 5, 6, 7])),
     context: RefineContext.create({
       anchor: Bytes.fill(HASH_SIZE, 1).asOpaque(),
+      anchorSlot: tryAsTimeSlot(0),
       stateRoot: Bytes.fill(HASH_SIZE, 2).asOpaque(),
       beefyRoot: Bytes.fill(HASH_SIZE, 3).asOpaque(),
       lookupAnchor: Bytes.fill(HASH_SIZE, 4).asOpaque(),
       lookupAnchorSlot: tryAsTimeSlot(16),
+      lookupAnchorStateRoot: Bytes.zero(HASH_SIZE).asOpaque(),
       prerequisites: [],
     }),
     items: FixedSizeArray.new(items, tryAsWorkItemsCount(items.length)),

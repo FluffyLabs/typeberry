@@ -26,7 +26,7 @@ describe("State Serialization", () => {
     for (const [actualKey, actualValue] of serialized) {
       let foundKey = false;
       for (const [expectedKey, expectedValue, details] of TEST_STATE) {
-        if (actualKey.isEqualTo(Bytes.parseBytes(expectedKey.substring(0, 64), TRUNCATED_HASH_SIZE))) {
+        if (actualKey.isEqualTo(Bytes.parseBytes(expectedKey.slice(0, 64), TRUNCATED_HASH_SIZE))) {
           deepEqual(actualValue.toString(), expectedValue, `Error while in test state at ${actualKey}: ${details}`);
           foundKey = true;
           break;

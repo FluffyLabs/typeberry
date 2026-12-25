@@ -45,8 +45,7 @@ interface JsonRpcSubscriptionErrorNotification extends JsonRpcNotification {
 }
 
 export type JsonRpcSubscriptionNotification =
-  | JsonRpcSubscriptionResultNotification
-  | JsonRpcSubscriptionErrorNotification;
+  JsonRpcSubscriptionResultNotification | JsonRpcSubscriptionErrorNotification;
 
 export type JsonRpcResponse = JsonRpcSuccessResponse | JsonRpcErrorResponse;
 

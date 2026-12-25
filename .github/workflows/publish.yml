@@ -23,63 +23,63 @@ jobs:
         project: [lib, jam, convert]
 
     steps:
-    - uses: actions/checkout@v6
-    - name: Use Node.js ${{ matrix.node-version }}
-      uses: actions/setup-node@v6
-      with:
-        node-version: ${{ matrix.node-version }}
-        cache: 'npm'
-        registry-url: 'https://registry.npmjs.org'
+      - uses: actions/checkout@v7
+      - name: Use Node.js ${{ matrix.node-version }}
+        uses: actions/setup-node@v7
+        with:
+          node-version: ${{ matrix.node-version }}
+          cache: "npm"
+          registry-url: "https://registry.npmjs.org"
 
-    - name: Install dependencies
-      run: npm ci
+      - name: Install dependencies
+        run: npm ci
 
-    - name: Get short commit SHA
-      id: sha
-      run: echo "short=$(git rev-parse --short HEAD)" >> "$GITHUB_OUTPUT"
+      - name: Get short commit SHA
+        id: sha
+        run: echo "short=$(git rev-parse --short HEAD)" >> "$GITHUB_OUTPUT"
 
-    - name: Build @typeberry/${{ matrix.project }}
-      run: npm run build -w @typeberry/${{ matrix.project }}
-      # Stamp the commit into the version for everything except a real (non-pre)
-      # release, which publishes the clean version. The SHA is the truthy branch
-      # on purpose: GitHub Actions' `cond && A || B` returns B when A is empty,
-      # so an empty-string true-branch would never win.
-      env:
-        VERSION_SHA: ${{ (github.event_name != 'release' || github.event.release.prerelease) && steps.sha.outputs.short || '' }}
+      - name: Build @typeberry/${{ matrix.project }}
+        run: npm run build -w @typeberry/${{ matrix.project }}
+        # Stamp the commit into the version for everything except a real (non-pre)
+        # release, which publishes the clean version. The SHA is the truthy branch
+        # on purpose: GitHub Actions' `cond && A || B` returns B when A is empty,
+        # so an empty-string true-branch would never win.
+        env:
+          VERSION_SHA: ${{ (github.event_name != 'release' || github.event.release.prerelease) && steps.sha.outputs.short || '' }}
 
-    - name: Determine npm tag
-      id: npm-tag
-      run: |
-        if [[ "${{ github.event_name }}" == "release" && "${{ github.event.release.prerelease }}" != "true" ]]; then
-          echo "tag=latest" >> $GITHUB_OUTPUT
-        else
-          echo "tag=next" >> $GITHUB_OUTPUT
-        fi
+      - name: Determine npm tag
+        id: npm-tag
+        run: |
+          if [[ "${{ github.event_name }}" == "release" && "${{ github.event.release.prerelease }}" != "true" ]]; then
+            echo "tag=latest" >> $GITHUB_OUTPUT
+          else
+            echo "tag=next" >> $GITHUB_OUTPUT
+          fi
 
-    - name: Get package version
-      id: pkg-version
-      working-directory: ./dist/${{ matrix.project }}
-      run: |
-        VERSION=$(node -p "require('./package.json').version")
-        echo "version=$VERSION" >> $GITHUB_OUTPUT
+      - name: Get package version
+        id: pkg-version
+        working-directory: ./dist/${{ matrix.project }}
+        run: |
+          VERSION=$(node -p "require('./package.json').version")
+          echo "version=$VERSION" >> $GITHUB_OUTPUT
 
-    - name: Check if version exists on npm
-      id: check-version
-      run: |
-        if npm view @typeberry/${{ matrix.project }}@${{ steps.pkg-version.outputs.version }} version 2>/dev/null; then
-          echo "exists=true" >> $GITHUB_OUTPUT
-        else
-          echo "exists=false" >> $GITHUB_OUTPUT
-        fi
+      - name: Check if version exists on npm
+        id: check-version
+        run: |
+          if npm view @typeberry/${{ matrix.project }}@${{ steps.pkg-version.outputs.version }} version 2>/dev/null; then
+            echo "exists=true" >> $GITHUB_OUTPUT
+          else
+            echo "exists=false" >> $GITHUB_OUTPUT
+          fi
 
-    - name: Publish @typeberry/${{ matrix.project }}
-      if: steps.check-version.outputs.exists == 'false'
-      working-directory: ./dist/${{ matrix.project }}
-      run: npm publish --access public --tag ${{ steps.npm-tag.outputs.tag }}
+      - name: Publish @typeberry/${{ matrix.project }}
+        if: steps.check-version.outputs.exists == 'false'
+        working-directory: ./dist/${{ matrix.project }}
+        run: npm publish --access public --tag ${{ steps.npm-tag.outputs.tag }}
 
-    - name: Tag existing version
-      if: steps.check-version.outputs.exists == 'true'
-      run: npm dist-tag add @typeberry/${{ matrix.project }}@${{ steps.pkg-version.outputs.version }} ${{ steps.npm-tag.outputs.tag }}
+      - name: Tag existing version
+        if: steps.check-version.outputs.exists == 'true'
+        run: npm dist-tag add @typeberry/${{ matrix.project }}@${{ steps.pkg-version.outputs.version }} ${{ steps.npm-tag.outputs.tag }}
 
   docker:
     runs-on: ubuntu-latest
@@ -88,121 +88,121 @@ jobs:
       packages: write
 
     steps:
-    - uses: actions/checkout@v6
-    - uses: docker/setup-buildx-action@v4
+      - uses: actions/checkout@v7
+      - uses: docker/setup-buildx-action@v4
 
-    - name: Get short commit SHA
-      id: sha
-      run: echo "short=$(git rev-parse --short HEAD)" >> "$GITHUB_OUTPUT"
+      - name: Get short commit SHA
+        id: sha
+        run: echo "short=$(git rev-parse --short HEAD)" >> "$GITHUB_OUTPUT"
 
-    - name: Get package version
-      id: version
-      run: echo "version=$(node -p "require('./package.json').version")" >> "$GITHUB_OUTPUT"
+      - name: Get package version
+        id: version
+        run: echo "version=$(node -p "require('./package.json').version")" >> "$GITHUB_OUTPUT"
 
-    # Stamp the commit into the version for everything except a final (non-pre)
-    # release. Mirrors the publish-npm VERSION_SHA logic.
-    - name: Compute VERSION_SHA build-arg
-      id: vsha
-      run: |
-        if [[ "${{ github.event_name }}" == "release" && "${{ github.event.release.prerelease }}" != "true" ]]; then
-          echo "value=" >> "$GITHUB_OUTPUT"
-        else
-          echo "value=${{ steps.sha.outputs.short }}" >> "$GITHUB_OUTPUT"
-        fi
+      # Stamp the commit into the version for everything except a final (non-pre)
+      # release. Mirrors the publish-npm VERSION_SHA logic.
+      - name: Compute VERSION_SHA build-arg
+        id: vsha
+        run: |
+          if [[ "${{ github.event_name }}" == "release" && "${{ github.event.release.prerelease }}" != "true" ]]; then
+            echo "value=" >> "$GITHUB_OUTPUT"
+          else
+            echo "value=${{ steps.sha.outputs.short }}" >> "$GITHUB_OUTPUT"
+          fi
 
-    # metadata-action auto-lowercases the image path and produces OCI labels.
-    # Tag matrix:
-    #   push to main         -> next + {version}-{sha}
-    #   release (prerelease) -> next + {version}-{sha}
-    #   release (final)      -> {version} + latest
-    #   pull_request/dispatch -> no tags (no push)
-    - name: Compute image tags and labels
-      id: meta
-      uses: docker/metadata-action@v6
-      with:
-        images: ghcr.io/${{ github.repository_owner }}/typeberry
-        tags: |
-          type=raw,value=next,enable=${{ github.event_name == 'push' || (github.event_name == 'release' && github.event.release.prerelease) }}
-          type=raw,value=${{ steps.version.outputs.version }}-${{ steps.sha.outputs.short }},enable=${{ github.event_name == 'push' || (github.event_name == 'release' && github.event.release.prerelease) }}
-          type=raw,value=${{ steps.version.outputs.version }},enable=${{ github.event_name == 'release' && !github.event.release.prerelease }}
-          type=raw,value=latest,enable=${{ github.event_name == 'release' && !github.event.release.prerelease }}
+      # metadata-action auto-lowercases the image path and produces OCI labels.
+      # Tag matrix:
+      #   push to main         -> next + {version}-{sha}
+      #   release (prerelease) -> next + {version}-{sha}
+      #   release (final)      -> {version} + latest
+      #   pull_request/dispatch -> no tags (no push)
+      - name: Compute image tags and labels
+        id: meta
+        uses: docker/metadata-action@v6
+        with:
+          images: ghcr.io/${{ github.repository_owner }}/typeberry
+          tags: |
+            type=raw,value=next,enable=${{ github.event_name == 'push' || (github.event_name == 'release' && github.event.release.prerelease) }}
+            type=raw,value=${{ steps.version.outputs.version }}-${{ steps.sha.outputs.short }},enable=${{ github.event_name == 'push' || (github.event_name == 'release' && github.event.release.prerelease) }}
+            type=raw,value=${{ steps.version.outputs.version }},enable=${{ github.event_name == 'release' && !github.event.release.prerelease }}
+            type=raw,value=latest,enable=${{ github.event_name == 'release' && !github.event.release.prerelease }}
 
-    # Build once and load into the local daemon so we test the exact image we
-    # push. No rebuild on push -> no cache-miss drift.
-    - name: Build Docker image
-      uses: docker/build-push-action@v7
-      with:
-        context: .
-        push: false
-        load: true
-        tags: typeberry:test
-        labels: ${{ steps.meta.outputs.labels }}
-        build-args: |
-          VERSION_SHA=${{ steps.vsha.outputs.value }}
-        cache-from: type=gha
-        cache-to: type=gha,mode=max
-        platforms: linux/amd64
+      # Build once and load into the local daemon so we test the exact image we
+      # push. No rebuild on push -> no cache-miss drift.
+      - name: Build Docker image
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          push: false
+          load: true
+          tags: typeberry:test
+          labels: ${{ steps.meta.outputs.labels }}
+          build-args: |
+            VERSION_SHA=${{ steps.vsha.outputs.value }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+          platforms: linux/amd64
 
-    - name: Test Docker image
-      run: docker run --rm typeberry:test --help
+      - name: Test Docker image
+        run: docker run --rm typeberry:test --help
 
-    # PRs: keep the image as an artifact for external/manual benchmarking.
-    - name: Save Docker image
-      if: github.event_name == 'pull_request'
-      run: docker save typeberry:test | gzip > typeberry-image.tar.gz
+      # PRs: keep the image as an artifact for external/manual benchmarking.
+      - name: Save Docker image
+        if: github.event_name == 'pull_request'
+        run: docker save typeberry:test | gzip > typeberry-image.tar.gz
 
-    - name: Upload Docker image artifact
-      if: github.event_name == 'pull_request'
-      uses: actions/upload-artifact@v4
-      with:
-        name: typeberry-docker-image
-        path: typeberry-image.tar.gz
-        retention-days: 7
+      - name: Upload Docker image artifact
+        if: github.event_name == 'pull_request'
+        uses: actions/upload-artifact@v7
+        with:
+          name: typeberry-docker-image
+          path: typeberry-image.tar.gz
+          retention-days: 7
 
-    # Non-PR events push the identical, already-tested image.
-    - name: Log in to GitHub Container Registry
-      if: github.event_name != 'pull_request'
-      uses: docker/login-action@v4
-      with:
-        registry: ghcr.io
-        username: ${{ github.actor }}
-        password: ${{ secrets.GITHUB_TOKEN }}
+      # Non-PR events push the identical, already-tested image.
+      - name: Log in to GitHub Container Registry
+        if: github.event_name != 'pull_request'
+        uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
 
-    - name: Push image tags
-      if: github.event_name != 'pull_request'
-      env:
-        TAGS: ${{ steps.meta.outputs.tags }}
-      run: |
-        printf '%s\n' "$TAGS" | while IFS= read -r tag; do
-          [ -z "$tag" ] && continue
-          docker tag typeberry:test "$tag"
-          docker push "$tag"
-        done
+      - name: Push image tags
+        if: github.event_name != 'pull_request'
+        env:
+          TAGS: ${{ steps.meta.outputs.tags }}
+        run: |
+          printf '%s\n' "$TAGS" | while IFS= read -r tag; do
+            [ -z "$tag" ] && continue
+            docker tag typeberry:test "$tag"
+            docker push "$tag"
+          done
 
-    # main only: prune old pre-release images, keep the 10 newest. Release tags
-    # (latest + pure semver) are excluded so they are never deleted. The moving
-    # `next` tag shares a digest with the `{version}-{sha}` tag, so old builds
-    # stay tagged and are governed by keep-n-tagged.
-    - name: Mint token for cleanup
-      if: github.event_name == 'push'
-      id: cleanup-token
-      uses: actions/create-github-app-token@v2
-      with:
-        app-id: ${{ vars.PR_APP_ID }}
-        private-key: ${{ secrets.PR_APP_PRIVATE_KEY }}
+      # main only: prune old pre-release images, keep the 10 newest. Release tags
+      # (latest + pure semver) are excluded so they are never deleted. The moving
+      # `next` tag shares a digest with the `{version}-{sha}` tag, so old builds
+      # stay tagged and are governed by keep-n-tagged.
+      - name: Mint token for cleanup
+        if: github.event_name == 'push'
+        id: cleanup-token
+        uses: actions/create-github-app-token@v3
+        with:
+          app-id: ${{ vars.PR_APP_ID }}
+          private-key: ${{ secrets.PR_APP_PRIVATE_KEY }}
 
-    - name: Cleanup old pre-release images
-      if: github.event_name == 'push'
-      uses: dataaxiom/ghcr-cleanup-action@v1
-      with:
-        owner: ${{ github.repository_owner }}
-        packages: 'typeberry'
-        token: ${{ steps.cleanup-token.outputs.token }}
-        use-regex: true
-        keep-n-tagged: 10
-        exclude-tags: '^latest$|^[0-9]+\.[0-9]+\.[0-9]+$'
-        delete-untagged: true
-        dry-run: true   # KEEP true until the first real run is reviewed, then flip to false
+      - name: Cleanup old pre-release images
+        if: github.event_name == 'push'
+        uses: dataaxiom/ghcr-cleanup-action@v1
+        with:
+          owner: ${{ github.repository_owner }}
+          packages: "typeberry"
+          token: ${{ steps.cleanup-token.outputs.token }}
+          use-regex: true
+          keep-n-tagged: 10
+          exclude-tags: '^latest$|^[0-9]+\.[0-9]+\.[0-9]+$'
+          delete-untagged: true
+          dry-run: true # KEEP true until the first real run is reviewed, then flip to false
 
   update-release-notes:
     if: github.event_name == 'release'
@@ -212,32 +212,32 @@ jobs:
       contents: write
 
     steps:
-    - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
 
-    - name: Compute release version (strip leading v)
-      id: ver
-      run: |
-        RAW="${{ github.event.release.tag_name }}"
-        echo "version=${RAW#v}" >> "$GITHUB_OUTPUT"
+      - name: Compute release version (strip leading v)
+        id: ver
+        run: |
+          RAW="${{ github.event.release.tag_name }}"
+          echo "version=${RAW#v}" >> "$GITHUB_OUTPUT"
 
-    - name: Update Release Notes
-      uses: softprops/action-gh-release@v3
-      with:
-        body: |
-          ## 🐳 Docker Images
+      - name: Update Release Notes
+        uses: softprops/action-gh-release@v3
+        with:
+          body: |
+            ## 🐳 Docker Images
 
-          ```bash
-          # GitHub Container Registry
-          docker pull ghcr.io/${{ github.repository_owner }}/typeberry:${{ steps.ver.outputs.version }}
-          ```
+            ```bash
+            # GitHub Container Registry
+            docker pull ghcr.io/${{ github.repository_owner }}/typeberry:${{ steps.ver.outputs.version }}
+            ```
 
-          ## 📦 NPM Packages
+            ## 📦 NPM Packages
 
-          ```bash
-          npm install @typeberry/lib@${{ steps.ver.outputs.version }}
-          npm install @typeberry/jam@${{ steps.ver.outputs.version }}
-          ```
+            ```bash
+            npm install @typeberry/lib@${{ steps.ver.outputs.version }}
+            npm install @typeberry/jam@${{ steps.ver.outputs.version }}
+            ```
 
-          ---
-          ${{ github.event.release.body }}
-        append_body: true
+            ---
+            ${{ github.event.release.body }}
+          append_body: true

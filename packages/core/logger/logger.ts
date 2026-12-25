@@ -45,7 +45,7 @@ export class Logger {
     // find minimal level to optimise logging in case
     // we don't care about low-level logs.
     const minimalLevel = Array.from(options.modules.values()).reduce((level, modLevel) => {
-      return level < modLevel ? level : modLevel;
+      return Math.min(level, modLevel);
     }, options.defaultLevel);
 
     const transport = createTransport(minimalLevel, options);

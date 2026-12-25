@@ -25,6 +25,7 @@ jam --name=my-node --config=default
 ### `jam dev <index>`
 
 Run a JAM node in development mode as a validator. The `<index>` parameter determines the validator slot and automatically configures:
+
 - Node name (e.g., `jam-1`, `jam-2`)
 - Networking port (12346, 12347, etc.)
 - Local bootnodes for a 5-validator dev network
@@ -79,6 +80,7 @@ jam --name=alice
 Configuration directives for the node. Can be specified multiple times and are evaluated left to right.
 
 A configuration directive can be:
+
 - A path to a config file
 - An inline JSON object
 - A pseudo-jq query (subset of jq syntax for modifying config)
@@ -140,13 +142,13 @@ This is the entrypoint expected by the
 [JAM conformance fuzz target packaging](https://github.com/davxy/jam-conformance/tree/main/fuzz-proto#standard-target-packaging)
 contract.
 
-| Variable | Required | Purpose |
-|----------|----------|---------|
-| `JAM_FUZZ` | Yes (any non-empty value) | Activates fuzz mode. |
-| `JAM_FUZZ_SPEC` | Yes | Chain spec: `tiny` or `full`. |
-| `JAM_FUZZ_SOCK_PATH` | Yes | Unix domain socket path the target listens on. |
-| `JAM_FUZZ_DATA_PATH` | No | Database location. A real path runs the target against the hybrid backend (in-memory leaves plus an on-disk fjall value store, recommended for full-spec runs to bound memory). Unset, empty, or `undefined` keeps the fully in-memory database (the default). |
-| `JAM_FUZZ_LOG_LEVEL` | No | Log verbosity: `error`, `warn`, `info`, `debug`, `trace`. Overrides `JAM_LOG` in fuzz mode. |
+| Variable             | Required                  | Purpose                                                                                                                                                                                                                                                        |
+| -------------------- | ------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `JAM_FUZZ`           | Yes (any non-empty value) | Activates fuzz mode.                                                                                                                                                                                                                                           |
+| `JAM_FUZZ_SPEC`      | Yes                       | Chain spec: `tiny` or `full`.                                                                                                                                                                                                                                  |
+| `JAM_FUZZ_SOCK_PATH` | Yes                       | Unix domain socket path the target listens on.                                                                                                                                                                                                                 |
+| `JAM_FUZZ_DATA_PATH` | No                        | Database location. A real path runs the target against the hybrid backend (in-memory leaves plus an on-disk fjall value store, recommended for full-spec runs to bound memory). Unset, empty, or `undefined` keeps the fully in-memory database (the default). |
+| `JAM_FUZZ_LOG_LEVEL` | No                        | Log verbosity: `error`, `warn`, `info`, `debug`, `trace`. Overrides `JAM_LOG` in fuzz mode.                                                                                                                                                                    |
 
 The target stays up across multiple fuzzer sessions; on each `Initialize`
 message it resets the state to the genesis sent by the fuzzer. By default the
@@ -157,7 +159,7 @@ falls back to in-memory. The hybrid backend keeps the trie-leaf sets in memory
 (so it still prunes at finality depth 10_000 to bound memory, like the in-memory
 backend) but persists the large values to an on-disk fjall store fronted by an
 in-memory LRU cache. This keeps memory bounded while the large values live on
-disk. 
+disk.
 
 **Docker example:**
 
@@ -173,10 +175,10 @@ docker run --rm \
 
 ### OpenTelemetry Variables
 
-| Variable | Description | Default |
-|----------|-------------|---------|
-| `OTEL_ENABLED` | Enable/disable OpenTelemetry (set to `true` to enable) | `false` |
-| `OTEL_EXPORTER_OTLP_ENDPOINT` | URL to push metrics to | `http://localhost:9090/api/v1/otlp` |
+| Variable                      | Description                                            | Default                             |
+| ----------------------------- | ------------------------------------------------------ | ----------------------------------- |
+| `OTEL_ENABLED`                | Enable/disable OpenTelemetry (set to `true` to enable) | `false`                             |
+| `OTEL_EXPORTER_OTLP_ENDPOINT` | URL to push metrics to                                 | `http://localhost:9090/api/v1/otlp` |
 
 **Example:**
 

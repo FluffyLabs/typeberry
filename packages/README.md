@@ -5,6 +5,7 @@ This directory contains all the modular packages that make up the Typeberry proj
 ## Directory Structure
 
 ### `core/`
+
 Contains fundamental packages that provide low-level functionality and utilities used throughout the project:
 
 - **bytes** - Byte manipulation utilities
@@ -31,6 +32,7 @@ Contains fundamental packages that provide low-level functionality and utilities
 - **utils** - General purpose utilities
 
 ### `jam/`
+
 Contains JAM (Join-Accumulate Machine) specific packages:
 
 - **block** - JAM block definitions and utilities
@@ -55,6 +57,7 @@ Contains JAM (Join-Accumulate Machine) specific packages:
 - **transition** - State transition logic
 
 ### `configs/`
+
 Pre-defined JSON configuration files and schemas:
 
 - Configuration schemas (`.schema.json` files)
@@ -62,12 +65,14 @@ Pre-defined JSON configuration files and schemas:
 - Default configuration templates
 
 ### `extensions/`
+
 Typeberry extension packages that are not strictly required
 for the JAM client to work, yet might add some extra functionality:
 
 - **ipc** - Inter-process communication extensions
 
 ### `workers/`
+
 Worker-related packages for background processing:
 
 - **api** - API worker utilities
@@ -78,6 +83,7 @@ Worker-related packages for background processing:
 - **jam-network** - JAM network worker
 
 ### `misc/`
+
 Miscellaneous utilities and tools:
 
 - **benchmark** - Benchmarking tools

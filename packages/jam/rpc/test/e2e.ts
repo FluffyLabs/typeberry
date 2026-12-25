@@ -231,7 +231,7 @@ describe("JSON RPC Client-Server E2E", { concurrency: false }, () => {
 
     assert.deepStrictEqual(JSON.parse(message), {
       jsonrpc: "2.0",
-      error: { code: -32602, message: "Invalid params:\n[] Too big: expected array to have <1 items" },
+      error: { code: -32602, message: "Invalid params:\n[] Too big: expected array to have <=1 items" },
       id: 1,
     });
   });
@@ -281,7 +281,7 @@ describe("JSON RPC Client-Server E2E", { concurrency: false }, () => {
 
     assert.deepStrictEqual(JSON.parse(message), {
       jsonrpc: "2.0",
-      error: { code: -32602, message: "Invalid params:\n[0] Invalid input: expected string, received undefined" },
+      error: { code: -32602, message: "Invalid params:\n[] Too small: expected array to have >=1 items" },
       id: 1,
     });
   });
@@ -307,7 +307,7 @@ describe("JSON RPC Client-Server E2E", { concurrency: false }, () => {
 
     assert.deepStrictEqual(JSON.parse(message), {
       jsonrpc: "2.0",
-      error: { code: -32602, message: "Invalid params:\n[1] Invalid input: expected number, received undefined" },
+      error: { code: -32602, message: "Invalid params:\n[] Too small: expected array to have >=2 items" },
       id: 1,
     });
   });

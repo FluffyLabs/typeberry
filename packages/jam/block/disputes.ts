@@ -7,7 +7,7 @@ import {
   type Ed25519Signature,
 } from "@typeberry/crypto/browser.js";
 import { HASH_SIZE } from "@typeberry/hash";
-import { seeThrough, WithDebug } from "@typeberry/utils";
+import { Compatibility, GpVersion, seeThrough, WithDebug } from "@typeberry/utils";
 import { codecWithContext } from "./codec-utils.js";
 import type { Epoch, ValidatorIndex } from "./common.js";
 import type { WorkReportHash } from "./hash.js";
@@ -105,9 +105,11 @@ export class Verdict extends WithDebug {
     workReportHash: codec.bytes(HASH_SIZE).asOpaque<WorkReportHash>(),
     votesEpoch: codec.u32.asOpaque<Epoch>(),
     votes: codecWithContext((context) => {
-      return codec
-        .readonlyArray(codec.sequenceFixLen(Judgement.Codec, context.validatorsSuperMajority))
-        .convert<Verdict["votes"]>(seeThrough, asKnownSize);
+      // NOTE: since GP 0.8.0 votes are a bounded sequence, before it was fixed-length.
+      const votes = Compatibility.isGreaterOrEqual(GpVersion.V0_8_0)
+        ? codec.sequenceVarLen(Judgement.Codec, { minLength: 0, maxLength: context.validatorsSuperMajority })
+        : codec.sequenceFixLen(Judgement.Codec, context.validatorsSuperMajority);
+      return codec.readonlyArray(votes).convert<Verdict["votes"]>(seeThrough, asKnownSize);
     }),
   });
 

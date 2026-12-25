@@ -65,6 +65,7 @@ describe("TransitionHasher", () => {
           report: WorkReport.create({
             workPackageSpec: WorkPackageSpec.create({
               erasureRoot: Bytes.parseBytes(report.package_spec.erasure_root, HASH_SIZE).asOpaque(),
+              erasureShards: tryAsU16(0),
               exportsCount: tryAsU16(report.package_spec.exports_count),
               exportsRoot: Bytes.parseBytes(report.package_spec.exports_root, HASH_SIZE).asOpaque(),
               hash: Bytes.parseBytes(report.package_spec.hash, HASH_SIZE).asOpaque(),
@@ -75,9 +76,11 @@ describe("TransitionHasher", () => {
             authorizerHash: Bytes.parseBytes(report.authorizer_hash, HASH_SIZE).asOpaque(),
             context: RefineContext.create({
               anchor: Bytes.parseBytes(report.context.anchor, HASH_SIZE).asOpaque(),
+              anchorSlot: tryAsTimeSlot(0),
               beefyRoot: Bytes.parseBytes(report.context.beefy_root, HASH_SIZE).asOpaque(),
               lookupAnchor: Bytes.parseBytes(report.context.lookup_anchor, HASH_SIZE).asOpaque(),
               lookupAnchorSlot: tryAsTimeSlot(report.context.lookup_anchor_slot),
+              lookupAnchorStateRoot: Bytes.zero(HASH_SIZE).asOpaque(),
               prerequisites: report.context.prerequisites.map((p) => Bytes.parseBytes(p, HASH_SIZE).asOpaque()),
               stateRoot: Bytes.parseBytes(report.context.state_root, HASH_SIZE).asOpaque(),
             }),

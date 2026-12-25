@@ -16,6 +16,7 @@ import { assertEmpty, Result } from "@typeberry/utils";
 import { computeExportsRoot } from "./exports-root.js";
 import type { ImportedSegment, PerWorkItem } from "./externalities/index.js";
 import { AuthorizationError, type AuthorizationOk, IsAuthorized } from "./is-authorized.js";
+
 export type { ImportedSegment, PerWorkItem };
 
 import { Refine, type RefineItemResult } from "./refine.js";
@@ -193,12 +194,16 @@ export class InCore {
     // TODO [ToDr] Auditable work bundle length?
     const workBundleLength = tryAsU32(0);
 
+    // TODO [MaSi]: Number of erasure shards (GP 0.8.0)?
+    const erasureShards = tryAsU16(0);
+
     return {
       report: WorkReport.create({
         workPackageSpec: WorkPackageSpec.create({
           length: workBundleLength,
           hash: workPackageHash,
           erasureRoot,
+          erasureShards,
           exportsRoot,
           // safe to convert, since we have limit on number of
           // exports per item and a limit for number of items

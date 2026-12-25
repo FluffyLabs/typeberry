@@ -21,15 +21,18 @@ const MOCK_WORK_PACKAGE_SPEC = WorkPackageSpec.create({
   hash: Bytes.zero(HASH_SIZE).asOpaque(),
   length: tryAsU32(100),
   erasureRoot: Bytes.zero(HASH_SIZE).asOpaque(),
+  erasureShards: tryAsU16(0),
   exportsRoot: Bytes.zero(HASH_SIZE).asOpaque(),
   exportsCount: tryAsU16(0),
 });
 const MOCK_CONTEXT = RefineContext.create({
   anchor: Bytes.zero(HASH_SIZE).asOpaque(),
+  anchorSlot: tryAsTimeSlot(0),
   stateRoot: Bytes.zero(HASH_SIZE).asOpaque(),
   beefyRoot: Bytes.zero(HASH_SIZE).asOpaque(),
   lookupAnchor: Bytes.zero(HASH_SIZE).asOpaque(),
   lookupAnchorSlot: tryAsTimeSlot(1),
+  lookupAnchorStateRoot: Bytes.zero(HASH_SIZE).asOpaque(),
   prerequisites: [],
 });
 const MOCK_WORK_RESULT = WorkResult.create({

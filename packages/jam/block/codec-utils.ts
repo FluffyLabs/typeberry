@@ -43,6 +43,16 @@ export function codecWithContext<T, V>(chooser: (ctx: ChainSpec) => Descriptor<T
   );
 }
 
+/** 0-byte read, return given default value */
+export const ignoreValueWithDefault = <T>(defaultValue: T) =>
+  Descriptor.new<T>(
+    "ignoreValue",
+    { bytes: 0, isExact: true },
+    (_e, _v) => {},
+    (_d) => defaultValue,
+    (_s) => {},
+  );
+
 /** Codec for a known-size array with length validation. */
 export const codecKnownSizeArray = <F extends string, T, V>(
   val: Descriptor<T, V>,
