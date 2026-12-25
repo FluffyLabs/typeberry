@@ -7,7 +7,6 @@ import type { HostCallHandler, HostCallMemory, HostCallRegisters } from "@typebe
 import { PvmExecution, traceRegisters, tryAsHostCallIndex } from "@typeberry/pvm-host-calls";
 import { type IGasCounter, tryAsSmallGas } from "@typeberry/pvm-interface";
 import { ServiceAccountInfo } from "@typeberry/state";
-import { Compatibility, GpVersion, TestSuite } from "@typeberry/utils";
 import { logger } from "../logger.js";
 import { getServiceIdOrCurrent } from "../utils.js";
 import { HostCallResult } from "./results.js";
@@ -20,10 +19,8 @@ export interface AccountsInfo {
 
 const IN_OUT_REG = 7;
 
-const OFFSET_REG =
-  Compatibility.isSuite(TestSuite.W3F_DAVXY) || Compatibility.isGreaterOrEqual(GpVersion.V0_7_2) ? 9 : 11;
-export const LEN_REG =
-  Compatibility.isSuite(TestSuite.W3F_DAVXY) || Compatibility.isGreaterOrEqual(GpVersion.V0_7_2) ? 10 : 12;
+const OFFSET_REG = 9;
+export const LEN_REG = 10;
 
 /**
  * Return info about some account.

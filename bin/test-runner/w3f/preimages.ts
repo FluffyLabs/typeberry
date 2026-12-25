@@ -16,7 +16,7 @@ import {
   tryAsLookupHistorySlots,
 } from "@typeberry/state";
 import { Preimages, type PreimagesErrorCode } from "@typeberry/transition";
-import { Compatibility, deepEqual, GpVersion, OK, Result } from "@typeberry/utils";
+import { deepEqual, OK, Result } from "@typeberry/utils";
 
 class Input {
   static fromJson: FromJson<Input> = {
@@ -53,14 +53,6 @@ class TestHistoryItem {
   value!: number[];
 }
 
-type JsonTestAccountPre072 = {
-  id: number;
-  data: {
-    preimages: TestPreimagesItem[];
-    lookup_meta: TestHistoryItem[];
-  };
-};
-
 type JsonTestAccount = {
   id: number;
   data: {
@@ -69,31 +61,16 @@ type JsonTestAccount = {
   };
 };
 
-const testAccountFromJson = Compatibility.isGreaterOrEqual(GpVersion.V0_7_2)
-  ? json.object<JsonTestAccount, TestAccountsMapEntry>(
-      {
-        id: "number",
-        data: {
-          preimage_blobs: json.array(TestPreimagesItem.fromJson),
-          preimage_requests: json.array(TestHistoryItem.fromJson),
-        },
-      },
-      ({ data, id }) => TestAccountsMapEntry.create({ id, data }),
-    )
-  : json.object<JsonTestAccountPre072, TestAccountsMapEntry>(
-      {
-        id: "number",
-        data: {
-          preimages: json.array(TestPreimagesItem.fromJson),
-          lookup_meta: json.array(TestHistoryItem.fromJson),
-        },
-      },
-      ({ data, id }) =>
-        TestAccountsMapEntry.create({
-          id,
-          data: { preimage_blobs: data.preimages, preimage_requests: data.lookup_meta },
-        }),
-    );
+const testAccountFromJson = json.object<JsonTestAccount, TestAccountsMapEntry>(
+  {
+    id: "number",
+    data: {
+      preimage_blobs: json.array(TestPreimagesItem.fromJson),
+      preimage_requests: json.array(TestHistoryItem.fromJson),
+    },
+  },
+  ({ data, id }) => TestAccountsMapEntry.create({ id, data }),
+);
 
 class TestAccountsMapEntry {
   static create({

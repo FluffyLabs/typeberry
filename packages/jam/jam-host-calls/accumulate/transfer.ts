@@ -3,7 +3,7 @@ import { Bytes } from "@typeberry/bytes";
 import type { HostCallHandler, HostCallMemory, HostCallRegisters } from "@typeberry/pvm-host-calls";
 import { PvmExecution, traceRegisters, tryAsHostCallIndex } from "@typeberry/pvm-host-calls";
 import { type IGasCounter, tryAsGas, tryAsSmallGas } from "@typeberry/pvm-interface";
-import { assertNever, Compatibility, GpVersion, resultToString } from "@typeberry/utils";
+import { assertNever, resultToString } from "@typeberry/utils";
 import { type PartialState, TRANSFER_MEMO_BYTES, TransferError } from "../externalities/partial-state.js";
 import { HostCallResult } from "../general/results.js";
 import { logger } from "../logger.js";
@@ -27,13 +27,9 @@ export class Transfer implements HostCallHandler {
    * `t` has positive value, only when status of a transfer is `OK`
    * `0` otherwise
    *
-   * Pre0.7.2: `g = 10 + ω9`
-   *
    * https://graypaper.fluffylabs.dev/#/ab2cdbd/373f00373f00?v=0.7.2
    */
-  basicGasCost = Compatibility.isGreaterOrEqual(GpVersion.V0_7_2)
-    ? tryAsSmallGas(10)
-    : (regs: HostCallRegisters) => tryAsGas(10n + regs.get(TRANSFER_GAS_FEE_REG));
+  basicGasCost = tryAsSmallGas(10);
 
   tracedRegisters = traceRegisters(IN_OUT_REG, AMOUNT_REG, TRANSFER_GAS_FEE_REG, MEMO_START_REG);
 
@@ -70,12 +66,10 @@ export class Transfer implements HostCallHandler {
 
     // All good!
     if (transferResult.isOk) {
-      if (Compatibility.isGreaterOrEqual(GpVersion.V0_7_2)) {
-        // substracting value `t`
-        const underflow = gas.sub(tryAsGas(transferGasFee));
-        if (underflow) {
-          return PvmExecution.OOG;
-        }
+      // substracting value `t`
+      const underflow = gas.sub(tryAsGas(transferGasFee));
+      if (underflow) {
+        return PvmExecution.OOG;
       }
       regs.set(IN_OUT_REG, HostCallResult.OK);
       return;

@@ -1,11 +1,10 @@
 import { type CodeHash, type ServiceId, tryAsServiceGas } from "@typeberry/block";
 import { ImportSpec, WorkItem, WorkItemExtrinsicSpec } from "@typeberry/block/work-item.js";
-import { fromJson, type JsonObject } from "@typeberry/block-json";
 import { BytesBlob } from "@typeberry/bytes";
 import { json } from "@typeberry/json-parser";
 import type { U16 } from "@typeberry/numbers";
-import type { RunOptions } from "../../common.js";
-import { runCodecTest } from "./common.js";
+import { fromJson } from "./common.js";
+import type { JsonObject } from "./json-format.js";
 
 const importSpecFromJson = json.object<JsonObject<ImportSpec>, ImportSpec>(
   {
@@ -22,6 +21,17 @@ const workItemExtrinsicSpecFromJson = json.object<WorkItemExtrinsicSpec>(
   },
   ({ hash, len }) => WorkItemExtrinsicSpec.create({ hash, len }),
 );
+
+type JsonWorkItem = {
+  service: ServiceId;
+  code_hash: CodeHash;
+  payload: BytesBlob;
+  refine_gas_limit: number;
+  accumulate_gas_limit: number;
+  import_segments: WorkItem["importSegments"];
+  extrinsic: WorkItemExtrinsicSpec[];
+  export_count: U16;
+};
 
 export const workItemFromJson = json.object<JsonWorkItem, WorkItem>(
   {
@@ -46,18 +56,3 @@ export const workItemFromJson = json.object<JsonWorkItem, WorkItem>(
       exportCount: export_count,
     }),
 );
-
-type JsonWorkItem = {
-  service: ServiceId;
-  code_hash: CodeHash;
-  payload: BytesBlob;
-  refine_gas_limit: number;
-  accumulate_gas_limit: number;
-  import_segments: WorkItem["importSegments"];
-  extrinsic: WorkItemExtrinsicSpec[];
-  export_count: U16;
-};
-
-export async function runWorkItemTest(test: WorkItem, { path }: RunOptions) {
-  runCodecTest(WorkItem.Codec, test, path);
-}

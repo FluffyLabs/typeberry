@@ -4,7 +4,7 @@ import { type AssurancesExtrinsic, assurancesExtrinsicCodec } from "@typeberry/b
 import type { WorkReport } from "@typeberry/block/work-report.js";
 import { fromJson, getAssurancesExtrinsicFromJson, workReportFromJson } from "@typeberry/block-json";
 import { Decoder, Encoder } from "@typeberry/codec";
-import { type ChainSpec, fullChainSpec, tinyChainSpec } from "@typeberry/config";
+import type { ChainSpec } from "@typeberry/config";
 import { Blake2b } from "@typeberry/hash";
 import { type FromJson, json } from "@typeberry/json-parser";
 import { type AvailabilityAssignment, type State, tryAsPerCore, type ValidatorData } from "@typeberry/state";
@@ -119,53 +119,30 @@ class Output {
   }
 }
 
-export class AssurancesTestTiny {
-  static fromJson: FromJson<AssurancesTestTiny> = {
-    input: inputFromJson(tinyChainSpec),
+export class AssurancesTest {
+  static fromJson = (spec: ChainSpec): FromJson<AssurancesTest> => ({
+    input: inputFromJson(spec),
     pre_state: TestState.fromJson,
     output: Output.fromJson,
     post_state: TestState.fromJson,
-  };
+  });
   input!: Input;
   pre_state!: TestState;
   output!: Output;
   post_state!: TestState;
 }
 
-export class AssurancesTestFull {
-  static fromJson: FromJson<AssurancesTestFull> = {
-    input: inputFromJson(fullChainSpec),
-    pre_state: TestState.fromJson,
-    output: Output.fromJson,
-    post_state: TestState.fromJson,
-  };
-  input!: Input;
-  pre_state!: TestState;
-  output!: Output;
-  post_state!: TestState;
-}
-
-export async function runAssurancesTestTiny(testContent: AssurancesTestTiny, options: RunOptions) {
+export async function runAssurancesTest(testContent: AssurancesTest, options: RunOptions) {
   const spec = options.chainSpec;
   const preState = TestState.toAssurancesState(testContent.pre_state, spec);
   const postState = TestState.toAssurancesState(testContent.post_state, spec);
   const input = Input.toAssurancesInput(testContent.input, spec, preState.availabilityAssignment);
   const expectedResult = Output.toAssurancesTransitionResult(testContent.output);
 
-  await runAssurancesTest(options, preState, postState, input, expectedResult);
+  await runAssurancesTestInternal(options, preState, postState, input, expectedResult);
 }
 
-export async function runAssurancesTestFull(testContent: AssurancesTestFull, options: RunOptions) {
-  const spec = options.chainSpec;
-  const preState = TestState.toAssurancesState(testContent.pre_state, spec);
-  const postState = TestState.toAssurancesState(testContent.post_state, spec);
-  const input = Input.toAssurancesInput(testContent.input, spec, preState.availabilityAssignment);
-  const expectedResult = Output.toAssurancesTransitionResult(testContent.output);
-
-  await runAssurancesTest(options, preState, postState, input, expectedResult);
-}
-
-async function runAssurancesTest(
+async function runAssurancesTestInternal(
   { chainSpec: spec, path }: RunOptions,
   preState: AssurancesState,
   postState: AssurancesState,

@@ -1,3 +1,15 @@
+import { Header } from "@typeberry/block";
+import { assurancesExtrinsicCodec } from "@typeberry/block/assurances.js";
+import { Block, Extrinsic } from "@typeberry/block/block.js";
+import { DisputesExtrinsic } from "@typeberry/block/disputes.js";
+import { guaranteesExtrinsicCodec } from "@typeberry/block/guarantees.js";
+import { preimagesExtrinsicCodec } from "@typeberry/block/preimage.js";
+import { RefineContext } from "@typeberry/block/refine-context.js";
+import { ticketsExtrinsicCodec } from "@typeberry/block/tickets.js";
+import { WorkItem } from "@typeberry/block/work-item.js";
+import { WorkPackage } from "@typeberry/block/work-package.js";
+import { WorkReport } from "@typeberry/block/work-report.js";
+import { WorkResult } from "@typeberry/block/work-result.js";
 import {
   blockFromJson,
   disputesExtrinsicFromJson,
@@ -8,6 +20,8 @@ import {
   preimagesExtrinsicFromJson,
   refineContextFromJson,
   ticketsExtrinsicFromJson,
+  workItemFromJson,
+  workPackageFromJson,
   workReportFromJson,
   workResultFromJson,
 } from "@typeberry/block-json";
@@ -16,60 +30,56 @@ import { StateTransition } from "@typeberry/state-vectors";
 import { runner, SelectedPvm } from "../common.js";
 import { runStateTransition } from "../state-transition/state-transition.js";
 import { AccumulateTest, runAccumulateTest } from "./accumulate.js";
-import { AssurancesTestFull, AssurancesTestTiny, runAssurancesTestFull, runAssurancesTestTiny } from "./assurances.js";
+import { AssurancesTest, runAssurancesTest } from "./assurances.js";
 import { AuthorizationsTest, runAuthorizationsTest } from "./authorizations.js";
-import {
-  runAssurancesExtrinsicTest,
-  runBlockTest,
-  runDisputesExtrinsicTest,
-  runExtrinsicTest,
-  runGuaranteesExtrinsicTest,
-  runHeaderTest,
-  runPreimagesExtrinsicTest,
-  runRefineContextTest,
-  runTicketsExtrinsicTest,
-  runWorkReportTest,
-  runWorkResultTest,
-} from "./codec/index.js";
-import { runWorkItemTest, workItemFromJson } from "./codec/work-item.js";
-import { runWorkPackageTest, workPackageFromJson } from "./codec/work-package.js";
+import { codecRunner } from "./codec/common.js";
 import { DisputesTest, runDisputesTest } from "./disputes.js";
 import { ed25519TestsFromJson, runEd25519Test } from "./ed25519.js";
 import { PreImagesTest, runPreImagesTest } from "./preimages.js";
 import { PvmTest, runPvmTest } from "./pvm.js";
-import { PvmGasCostTest, runPvmGasCostTest } from "./pvm-gas-cost.js";
 import { HistoryTest, runHistoryTest } from "./recent-history.js";
 import { ReportsTest, runReportsTest } from "./reports.js";
 import { runSafroleTest, SafroleTest } from "./safrole.js";
-import { ignoreSchemaFiles, JsonSchema } from "./schema.js";
 import { runShufflingTests, shufflingTestsFromJson } from "./shuffling.js";
-import { runStatisticsTestFull, runStatisticsTestTiny, StatisticsTestFull, StatisticsTestTiny } from "./statistics.js";
+import { runStatisticsTest, StatisticsTest } from "./statistics.js";
 import { runTrieTest, trieTestSuiteFromJson } from "./trie.js";
 
 const pvms: SelectedPvm[] = [SelectedPvm.Ananas, SelectedPvm.Builtin];
-const tiny = [tinyChainSpec];
-const full = [fullChainSpec];
-const tinyFull = [...tiny, ...full];
+const tinyFull = [tinyChainSpec, fullChainSpec];
 
 export const runners = [
   runner("accumulate", runAccumulateTest, tinyFull).fromJson(AccumulateTest.fromJson).withVariants(pvms),
-  runner("assurances/tiny", runAssurancesTestTiny, tiny).fromJson(AssurancesTestTiny.fromJson),
-  runner("assurances/full", runAssurancesTestFull, full).fromJson(AssurancesTestFull.fromJson),
+  runner("assurances", runAssurancesTest, tinyFull).fromJson(AssurancesTest.fromJson),
   runner("authorizations", runAuthorizationsTest, tinyFull).fromJson(AuthorizationsTest.fromJson),
-  ...codecRunners("tiny"),
-  ...codecRunners("full"),
+  runner("codec/assurances_extrinsic", codecRunner(assurancesExtrinsicCodec), tinyFull).fromJson(
+    getAssurancesExtrinsicFromJson,
+  ),
+  runner("codec/block", codecRunner(Block.Codec), tinyFull).fromJson(blockFromJson),
+  runner("codec/disputes_extrinsic", codecRunner(DisputesExtrinsic.Codec), tinyFull).fromJson(
+    disputesExtrinsicFromJson,
+  ),
+  runner("codec/extrinsic", codecRunner(Extrinsic.Codec), tinyFull).fromJson(getExtrinsicFromJson),
+  runner("codec/guarantees_extrinsic", codecRunner(guaranteesExtrinsicCodec), tinyFull).fromJson(
+    guaranteesExtrinsicFromJson,
+  ),
+  runner("codec/header", codecRunner(Header.Codec), tinyFull).fromJson(headerFromJson),
+  runner("codec/preimages_extrinsic", codecRunner(preimagesExtrinsicCodec), tinyFull).fromJson(
+    preimagesExtrinsicFromJson,
+  ),
+  runner("codec/refine_context", codecRunner(RefineContext.Codec), tinyFull).fromJson(refineContextFromJson),
+  runner("codec/tickets_extrinsic", codecRunner(ticketsExtrinsicCodec), tinyFull).fromJson(ticketsExtrinsicFromJson),
+  runner("codec/work_item", codecRunner(WorkItem.Codec), tinyFull).fromJson(workItemFromJson),
+  runner("codec/work_package", codecRunner(WorkPackage.Codec), tinyFull).fromJson(workPackageFromJson),
+  runner("codec/work_report", codecRunner(WorkReport.Codec), tinyFull).fromJson(workReportFromJson),
+  runner("codec/work_result", codecRunner(WorkResult.Codec), tinyFull).fromJson(workResultFromJson),
   runner("disputes", runDisputesTest, tinyFull).fromJson(DisputesTest.fromJson),
   runner("history", runHistoryTest, tinyFull).fromJson(HistoryTest.fromJson),
-  runner("schema", ignoreSchemaFiles).fromJson(JsonSchema.fromJson), // ignore schema files
   runner("preimages", runPreImagesTest, tinyFull).fromJson(PreImagesTest.fromJson),
   runner("pvm", runPvmTest).fromJson(PvmTest.fromJson),
-  runner("gas-cost-tests", runPvmGasCostTest).fromJson(PvmGasCostTest.fromJson),
   runner("reports", runReportsTest, tinyFull).fromJson(ReportsTest.fromJson),
-  runner("safrole", runSafroleTest, tiny).fromJson(SafroleTest.fromJson),
-  runner("safrole", runSafroleTest, full).fromJson(SafroleTest.fromJson),
+  runner("safrole", runSafroleTest, tinyFull).fromJson(SafroleTest.fromJson),
   runner("shuffle", runShufflingTests).fromJson(shufflingTestsFromJson),
-  runner("statistics/tiny", runStatisticsTestTiny, tiny).fromJson(StatisticsTestTiny.fromJson),
-  runner("statistics/full", runStatisticsTestFull, full).fromJson(StatisticsTestFull.fromJson),
+  runner("statistics", runStatisticsTest, tinyFull).fromJson(StatisticsTest.fromJson),
   runner("trie", runTrieTest).fromJson(trieTestSuiteFromJson),
   runner("traces", runStateTransition)
     .fromJson(StateTransition.fromJson)
@@ -77,28 +87,3 @@ export const runners = [
     .withVariants(pvms),
   runner("crypto/ed25519", runEd25519Test).fromJson(ed25519TestsFromJson),
 ].map((b) => b.build());
-
-function codecRunners(flavor: "tiny" | "full") {
-  const spec = flavor === "tiny" ? tinyChainSpec : fullChainSpec;
-  return [
-    runner(`codec/${flavor}/assurances_extrinsic`, runAssurancesExtrinsicTest, [spec]).fromJson(
-      getAssurancesExtrinsicFromJson(spec),
-    ),
-    runner(`codec/${flavor}/block`, runBlockTest, [spec]).fromJson(blockFromJson(spec)),
-    runner(`codec/${flavor}/disputes_extrinsic`, runDisputesExtrinsicTest, [spec]).fromJson(disputesExtrinsicFromJson),
-    runner(`codec/${flavor}/extrinsic`, runExtrinsicTest, [spec]).fromJson(getExtrinsicFromJson(spec)),
-    runner(`codec/${flavor}/guarantees_extrinsic`, runGuaranteesExtrinsicTest, [spec]).fromJson(
-      guaranteesExtrinsicFromJson,
-    ),
-    runner(`codec/${flavor}/header`, runHeaderTest, [spec]).fromJson(headerFromJson),
-    runner(`codec/${flavor}/preimages_extrinsic`, runPreimagesExtrinsicTest, [spec]).fromJson(
-      preimagesExtrinsicFromJson,
-    ),
-    runner(`codec/${flavor}/refine_context`, runRefineContextTest, [spec]).fromJson(refineContextFromJson),
-    runner(`codec/${flavor}/tickets_extrinsic`, runTicketsExtrinsicTest, [spec]).fromJson(ticketsExtrinsicFromJson),
-    runner(`codec/${flavor}/work_item`, runWorkItemTest, [spec]).fromJson(workItemFromJson),
-    runner(`codec/${flavor}/work_package`, runWorkPackageTest, [spec]).fromJson(workPackageFromJson),
-    runner(`codec/${flavor}/work_report`, runWorkReportTest, [spec]).fromJson(workReportFromJson),
-    runner(`codec/${flavor}/work_result`, runWorkResultTest, [spec]).fromJson(workResultFromJson),
-  ];
-}

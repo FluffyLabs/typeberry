@@ -9,7 +9,7 @@ import {
 import { getExtrinsicFromJson } from "@typeberry/block-json";
 import { bytesBlobComparator } from "@typeberry/bytes";
 import { asKnownSize, SortedSet } from "@typeberry/collections";
-import { type ChainSpec, fullChainSpec, tinyChainSpec } from "@typeberry/config";
+import type { ChainSpec } from "@typeberry/config";
 import { type FromJson, json } from "@typeberry/json-parser";
 import {
   CoreStatistics,
@@ -23,55 +23,31 @@ import {
 import { JsonValidatorStatistics, validatorDataFromJson } from "@typeberry/state-json";
 import { type Input, Statistics, type StatisticsState } from "@typeberry/transition/statistics.js";
 import { OK, Result } from "@typeberry/utils";
+import type { RunOptions } from "../common.js";
 
 type TestInput = Omit<Input, "reporters" | "currentValidatorData">;
-class TinyInput {
-  static fromJson = json.object<TinyInput, TestInput>(
+type RawTestInput = {
+  slot: TimeSlot;
+  author_index: ValidatorIndex;
+  extrinsic: Extrinsic;
+};
+
+const testInputFromJson = (spec: ChainSpec) =>
+  json.object<RawTestInput, TestInput>(
     {
       slot: "number",
       author_index: "number",
-      extrinsic: getExtrinsicFromJson(tinyChainSpec),
+      extrinsic: getExtrinsicFromJson(spec),
     },
-    ({ slot, author_index, extrinsic }) => {
-      return {
-        slot,
-        authorIndex: author_index,
-        extrinsic,
-        incomingReports: [],
-        availableReports: [],
-        accumulationStatistics: new Map(),
-      };
-    },
+    ({ slot, author_index, extrinsic }) => ({
+      slot,
+      authorIndex: author_index,
+      extrinsic,
+      incomingReports: [],
+      availableReports: [],
+      accumulationStatistics: new Map(),
+    }),
   );
-
-  slot!: TimeSlot;
-  author_index!: ValidatorIndex;
-  extrinsic!: Extrinsic;
-}
-
-class FullInput {
-  static fromJson = json.object<FullInput, TestInput>(
-    {
-      slot: "number",
-      author_index: "number",
-      extrinsic: getExtrinsicFromJson(fullChainSpec),
-    },
-    ({ slot, author_index, extrinsic }) => {
-      return {
-        slot,
-        authorIndex: author_index,
-        extrinsic,
-        incomingReports: [],
-        availableReports: [],
-        accumulationStatistics: new Map(),
-      };
-    },
-  );
-
-  slot!: TimeSlot;
-  author_index!: ValidatorIndex;
-  extrinsic!: Extrinsic;
-}
 
 class TestState {
   static fromJson: FromJson<TestState> = {
@@ -103,26 +79,13 @@ class TestState {
   }
 }
 
-export class StatisticsTestTiny {
-  static fromJson: FromJson<StatisticsTestTiny> = {
-    input: TinyInput.fromJson,
+export class StatisticsTest {
+  static fromJson = (spec: ChainSpec): FromJson<StatisticsTest> => ({
+    input: testInputFromJson(spec),
     pre_state: TestState.fromJson,
     output: json.fromAny(() => null),
     post_state: TestState.fromJson,
-  };
-  input!: TestInput;
-  pre_state!: TestState;
-  output!: null;
-  post_state!: TestState;
-}
-
-export class StatisticsTestFull {
-  static fromJson: FromJson<StatisticsTestFull> = {
-    input: FullInput.fromJson,
-    pre_state: TestState.fromJson,
-    output: json.fromAny(() => null),
-    post_state: TestState.fromJson,
-  };
+  });
   input!: TestInput;
   pre_state!: TestState;
   output!: null;
@@ -130,8 +93,8 @@ export class StatisticsTestFull {
 }
 
 export async function runStatisticsTest(
-  { input, pre_state, post_state }: StatisticsTestTiny | StatisticsTestFull,
-  spec: ChainSpec,
+  { input, pre_state, post_state }: StatisticsTest,
+  { chainSpec: spec }: RunOptions,
 ) {
   input.incomingReports = input.extrinsic.guarantees.map((g) => g.report);
 
@@ -164,12 +127,4 @@ export async function runStatisticsTest(
 
   // then
   assert.deepStrictEqual(state, InMemoryState.partial(spec, postState));
-}
-
-export async function runStatisticsTestTiny(test: StatisticsTestTiny) {
-  await runStatisticsTest(test, tinyChainSpec);
-}
-
-export async function runStatisticsTestFull(test: StatisticsTestFull) {
-  await runStatisticsTest(test, fullChainSpec);
 }

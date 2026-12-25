@@ -55,7 +55,7 @@ export class RunnerBuilder<T, V> implements Runner<T, V> {
     public readonly run: RunFunction<T, V>,
   ) {}
 
-  fromJson(fromJson: FromJson<T>) {
+  fromJson(fromJson: FromJson<T> | ((spec: ChainSpec) => FromJson<T>)) {
     this.parsers.push({ kind: testFile.json, fromJson });
     return this;
   }
@@ -126,7 +126,7 @@ export namespace testFile {
   export type Kind<T> =
     | {
         kind: json;
-        fromJson: FromJson<T>;
+        fromJson: FromJson<T> | ((spec: ChainSpec) => FromJson<T>);
       }
     | {
         kind: bin;
@@ -406,7 +406,8 @@ function prepareTest<T, V>(
 
         if (parser.kind === testFile.json && testContent.kind === testFile.json) {
           try {
-            const parsedTest = parseFromJson(testContent.content, parser.fromJson);
+            const fromJson = typeof parser.fromJson === "function" ? parser.fromJson(chainSpec) : parser.fromJson;
+            const parsedTest = parseFromJson(testContent.content, fromJson);
             matchingRunners.push(...createTestDefinitions(path, run, variants, parsedTest, chainSpec, globalOptions));
           } catch (e) {
             handleError(path, e);

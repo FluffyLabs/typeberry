@@ -1,5 +1,5 @@
 import { tryAsU32, type U32 } from "@typeberry/numbers";
-import type { Gas, IGasCounter, SmallGas } from "@typeberry/pvm-interface";
+import type { IGasCounter, SmallGas } from "@typeberry/pvm-interface";
 import { type RegisterIndex, tryAsRegisterIndex } from "@typeberry/pvm-interpreter/registers.js";
 import { asOpaqueType, type Opaque } from "@typeberry/utils";
 import type { HostCallMemory } from "./host-call-memory.js";
@@ -31,12 +31,8 @@ export interface HostCallHandler {
   /** Index of that host call (i.e. what PVM invokes via `ecalli`) */
   readonly index: HostCallIndex;
 
-  /**
-   * The gas cost of invocation of that host call.
-   *
-   * NOTE: `((reg: HostCallRegisters) => Gas)` function is for compatibility reasons: pre GP 0.7.2
-   */
-  readonly basicGasCost: SmallGas | ((reg: HostCallRegisters) => Gas);
+  /** The gas cost of invocation of that host call. */
+  readonly basicGasCost: SmallGas;
 
   /** Currently executing service id. */
   readonly currentServiceId: U32;

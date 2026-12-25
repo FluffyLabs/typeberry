@@ -30,7 +30,7 @@ import {
   type ServicesUpdate,
   tryAsPerCore,
 } from "@typeberry/state";
-import { assertEmpty, Compatibility, GpVersion, Result, TestSuite } from "@typeberry/utils";
+import { assertEmpty, Result } from "@typeberry/utils";
 import { AccumulateExternalities } from "../externalities/accumulate-externalities.js";
 import { AccumulateFetchExternalities } from "../externalities/accumulate-fetch-externalities.js";
 import type { CountAndGasUsed } from "../statistics.js";
@@ -369,28 +369,9 @@ export class Accumulate {
       const serviceStatistics = statistics.get(serviceId) ?? { count: tryAsU32(0), gasUsed: tryAsServiceGas(0) };
       const count = accumulateData.getReportsLength(serviceId);
 
-      /**
-       * [0.7.1]: We do not update statistics, if the service only had incoming transfers
-       *
-       * https://graypaper.fluffylabs.dev/#/1c979cb/18ae0318ae03?v=0.7.1
-       */
-      const shouldUpdateStatisticsPre072 = !Compatibility.isGreaterOrEqual(GpVersion.V0_7_2) && count > 0;
-      /**
-       * [0.7.2]: We update statistics if anything is changed
-       *
-       * https://graypaper.fluffylabs.dev/#/ab2cdbd/18d00318dd03?v=0.7.2
-       */
-      const shouldUpdateStatisticsPost072 =
-        Compatibility.isGreaterOrEqual(GpVersion.V0_7_2) && (count > 0 || consumedGas > 0n);
-      /**
-       * [0.7.1]: Tests are in version 0.7.1 but expect this change from 0.7.2
-       *
-       * https://github.com/davxy/jam-test-vectors/pull/104
-       */
-      const shouldUpdateStatistics071DavxyTraces =
-        Compatibility.isSuite(TestSuite.W3F_DAVXY, GpVersion.V0_7_1) && (count > 0 || consumedGas > 0n);
-
-      if (shouldUpdateStatisticsPre072 || shouldUpdateStatisticsPost072 || shouldUpdateStatistics071DavxyTraces) {
+      // [0.7.2]: We update statistics if anything is changed.
+      // https://graypaper.fluffylabs.dev/#/ab2cdbd/18d00318dd03?v=0.7.2
+      if (count > 0 || consumedGas > 0n) {
         serviceStatistics.count = tryAsU32(serviceStatistics.count + count);
         serviceStatistics.gasUsed = tryAsServiceGas(serviceStatistics.gasUsed + consumedGas);
         statistics.set(serviceId, serviceStatistics);

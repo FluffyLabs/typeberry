@@ -121,9 +121,7 @@ export class HostCallsExecutor {
 
       // retrieve the host call
       const hostCall = this.hostCalls.get(hostCallIndex);
-      // NOTE: `basicGasCost(regs)` function is for compatibility reasons: pre GP 0.7.2
-      const basicGasCost =
-        typeof hostCall.basicGasCost === "number" ? hostCall.basicGasCost : hostCall.basicGasCost(registers);
+      const basicGasCost = hostCall.basicGasCost;
 
       // calculate gas
       const gasBefore = gas.get();

@@ -25,6 +25,5 @@ jobs:
       - run: npm ci
       - run: npm run qa
       - run: npm test
-      - run: GP_VERSION=0.7.1 npm test
       - run: GP_VERSION=0.7.2 npm test
       - run: npm run docs

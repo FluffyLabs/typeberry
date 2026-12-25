@@ -9,5 +9,7 @@ export * from "./json-format.js";
 export * from "./preimages-extrinsic.js";
 export * from "./refine-context.js";
 export * from "./tickets-extrinsic.js";
+export * from "./work-item.js";
+export * from "./work-package.js";
 export * from "./work-report.js";
 export * from "./work-result.js";

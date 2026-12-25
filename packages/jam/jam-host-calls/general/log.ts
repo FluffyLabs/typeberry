@@ -2,7 +2,7 @@ import type { ServiceId } from "@typeberry/block";
 import type { HostCallHandler, HostCallMemory, HostCallRegisters } from "@typeberry/pvm-host-calls";
 import { traceRegisters, tryAsHostCallIndex } from "@typeberry/pvm-host-calls";
 import { type IGasCounter, tryAsSmallGas } from "@typeberry/pvm-interface";
-import { Compatibility, GpVersion, safeAllocUint8Array } from "@typeberry/utils";
+import { safeAllocUint8Array } from "@typeberry/utils";
 import { logger } from "../logger.js";
 import { clampU64ToU32 } from "../utils.js";
 import { HostCallResult } from "./results.js";
@@ -27,7 +27,7 @@ const IN_OUT_REG = 7;
  */
 export class LogHostCall implements HostCallHandler {
   index = tryAsHostCallIndex(100);
-  basicGasCost = Compatibility.isGreaterOrEqual(GpVersion.V0_7_2) ? tryAsSmallGas(10) : tryAsSmallGas(0);
+  basicGasCost = tryAsSmallGas(10);
   // intentionally not tracing anything here, since the message will be printed anyway.
   tracedRegisters = traceRegisters();
 
@@ -54,8 +54,6 @@ export class LogHostCall implements HostCallHandler {
     const level = clampU64ToU32(lvl);
     logger.trace`[${this.currentServiceId}] LOG(${this.currentServiceId}, ${level < Levels.UNKNOWN ? Levels[level] : Levels[Levels.UNKNOWN]}(${lvl}), ${decoder.decode(target)}, ${decoder.decode(message)})`;
 
-    if (Compatibility.isGreaterOrEqual(GpVersion.V0_7_2)) {
-      regs.set(IN_OUT_REG, HostCallResult.WHAT);
-    }
+    regs.set(IN_OUT_REG, HostCallResult.WHAT);
   }
 }

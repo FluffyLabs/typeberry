@@ -22,10 +22,10 @@ import {
   PrivilegedServices,
   tryAsPerCore,
 } from "@typeberry/state";
-import { JsonService, JsonServicePre072 } from "@typeberry/state-json";
+import { JsonService } from "@typeberry/state-json";
 import { AccumulateOutput } from "@typeberry/transition/accumulate/accumulate-output.js";
 import { Accumulate, type AccumulateRoot } from "@typeberry/transition/accumulate/index.js";
-import { Compatibility, deepEqual, GpVersion, Result } from "@typeberry/utils";
+import { deepEqual, Result } from "@typeberry/utils";
 import type { RunOptions } from "../common.js";
 
 class Input {
@@ -61,9 +61,7 @@ class TestState {
           gas: json.fromNumber((x) => tryAsServiceGas(x)),
         }),
       },
-      accounts: json.array(
-        Compatibility.isGreaterOrEqual(GpVersion.V0_7_2) ? JsonService.fromJson : JsonServicePre072.fromJson,
-      ),
+      accounts: json.array(JsonService.fromJson),
     },
     (x) => x,
   );
