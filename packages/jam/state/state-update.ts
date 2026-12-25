@@ -1,8 +1,7 @@
 import type { ServiceId, TimeSlot } from "@typeberry/block";
 import type { PreimageHash } from "@typeberry/block/preimage.js";
 import type { BytesBlob } from "@typeberry/bytes";
-import { tryAsU32, type U32 } from "@typeberry/numbers";
-import { assertNever } from "@typeberry/utils";
+import { assertNever, tryAsU32, type U32 } from "@typeberry/utils";
 import type { LookupHistoryItem, PreimageItem, ServiceAccountInfo, StorageItem, StorageKey } from "./service.js";
 
 export enum UpdatePreimageKind {

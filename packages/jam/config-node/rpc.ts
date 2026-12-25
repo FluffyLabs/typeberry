@@ -1,5 +1,5 @@
 import type { JsonObject } from "@typeberry/block-json";
-import { json } from "@typeberry/json-parser";
+import { json } from "@typeberry/utils";
 
 /** RPC server options. */
 export class RpcOptions {

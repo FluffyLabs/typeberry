@@ -1,6 +1,6 @@
 import type { HeaderHash } from "@typeberry/block";
-import { HashDictionary } from "@typeberry/collections";
-import type { ValueHash } from "@typeberry/trie";
+import { HashDictionary } from "@typeberry/bytes";
+import type { ValueHash } from "@typeberry/crypto";
 
 /** The value hashes a single block introduced and stopped referencing. */
 export interface ValueDelta {

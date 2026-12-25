@@ -2,7 +2,7 @@ import EventEmitter from "node:events";
 
 import { events, type QUICConnection } from "@matrixai/quic";
 import type { Ed25519Key } from "@typeberry/crypto";
-import { Logger } from "@typeberry/logger";
+import { Logger } from "@typeberry/utils";
 import type { PeerInfo } from "./certificate.js";
 import type { Peer, PeerAddress, PeerId, StreamCallback } from "./peers.js";
 import { QuicStream } from "./quic-stream.js";

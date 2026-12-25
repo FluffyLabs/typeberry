@@ -3,9 +3,9 @@ import { describe, it } from "node:test";
 import { tryAsServiceGas, tryAsServiceId, tryAsTimeSlot } from "@typeberry/block";
 import { Bytes, BytesBlob } from "@typeberry/bytes";
 import { Decoder, Encoder } from "@typeberry/codec";
-import { HASH_SIZE } from "@typeberry/hash";
-import { tryAsU32, tryAsU64 } from "@typeberry/numbers";
-import { deepEqual } from "@typeberry/utils";
+import { HASH_SIZE } from "@typeberry/crypto";
+import { tryAsU32, tryAsU64 } from "@typeberry/utils";
+import { deepEqual } from "@typeberry/utils/test.js";
 import { ServiceAccountInfo } from "./service.js";
 
 const encodedTestInfo =

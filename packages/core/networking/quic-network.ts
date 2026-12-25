@@ -1,5 +1,5 @@
 import type { QUICServer, QUICSocket } from "@matrixai/quic";
-import { Logger } from "@typeberry/logger";
+import { Logger } from "@typeberry/utils";
 import type { DialOptions, Network } from "./network.js";
 import type { PeerAddress, Peers, PeersManagement } from "./peers.js";
 import type { QuicPeer } from "./quic-peer.js";

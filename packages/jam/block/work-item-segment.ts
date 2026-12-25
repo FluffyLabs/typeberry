@@ -1,6 +1,5 @@
 import type { Bytes } from "@typeberry/bytes";
-import { tryAsU16, type U16 } from "@typeberry/numbers";
-import { asOpaqueType, type Opaque } from "@typeberry/utils";
+import { asOpaqueType, type Opaque, tryAsU16, type U16 } from "@typeberry/utils";
 
 /**
  * `W_E`: The basic size of erasure-coded pieces in octets. See equation H.6.

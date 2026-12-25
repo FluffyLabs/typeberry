@@ -1,6 +1,5 @@
 import type { BytesBlob } from "@typeberry/bytes";
-import { tryAsU8, type U8 } from "@typeberry/numbers";
-import { asOpaqueType, type Opaque } from "@typeberry/utils";
+import { asOpaqueType, type Opaque, tryAsU8, type U8 } from "@typeberry/utils";
 
 /**
  * Globally unique stream identifier.

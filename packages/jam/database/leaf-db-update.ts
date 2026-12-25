@@ -1,9 +1,8 @@
+import type { SortedSet } from "@typeberry/bytes";
 import { BytesBlob } from "@typeberry/bytes";
-import type { SortedSet } from "@typeberry/collections";
-import type { Blake2b, TruncatedHash } from "@typeberry/hash";
+import type { Blake2b, TruncatedHash } from "@typeberry/crypto";
+import { constructLeaf, getBlake2bTrieHasher, type LeafNode, type ValueHash } from "@typeberry/crypto";
 import { StateEntryUpdateAction, type StateKey } from "@typeberry/state-merkleization";
-import { InMemoryTrie, type LeafNode, type ValueHash } from "@typeberry/trie";
-import { getBlake2bTrieHasher } from "@typeberry/trie/hasher.js";
 import { assertNever } from "@typeberry/utils";
 
 export function updateLeafs(
@@ -25,7 +24,7 @@ export function updateLeafs(
   const removed: ValueHash[] = [];
   for (const [action, key, value] of data) {
     if (action === StateEntryUpdateAction.Insert) {
-      const leafNode = InMemoryTrie.constructLeaf(blake2bTrieHasher, key.asOpaque(), value);
+      const leafNode = constructLeaf(blake2bTrieHasher, key.asOpaque(), value);
       const displaced = leafs.replace(leafNode);
       const newHash = leafNode.hasEmbeddedValue() ? null : leafNode.getValueHash();
       const oldHash = displaced !== undefined && !displaced.hasEmbeddedValue() ? displaced.getValueHash() : null;
@@ -40,7 +39,7 @@ export function updateLeafs(
         removed.push(oldHash);
       }
     } else if (action === StateEntryUpdateAction.Remove) {
-      const leafNode = InMemoryTrie.constructLeaf(blake2bTrieHasher, key.asOpaque(), BytesBlob.empty());
+      const leafNode = constructLeaf(blake2bTrieHasher, key.asOpaque(), BytesBlob.empty());
       const removedLeaf = leafs.removeOne(leafNode);
       if (removedLeaf !== undefined && !removedLeaf.hasEmbeddedValue()) {
         removed.push(removedLeaf.getValueHash());

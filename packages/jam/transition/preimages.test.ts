@@ -3,11 +3,9 @@ import { describe, it } from "node:test";
 import type { ServiceId } from "@typeberry/block";
 import { tryAsServiceGas, tryAsServiceId, tryAsTimeSlot } from "@typeberry/block";
 import type { PreimagesExtrinsic } from "@typeberry/block/preimage.js";
-import { Bytes, BytesBlob } from "@typeberry/bytes";
-import { HashDictionary } from "@typeberry/collections";
+import { Bytes, BytesBlob, HashDictionary } from "@typeberry/bytes";
 import { tinyChainSpec } from "@typeberry/config";
-import { Blake2b, HASH_SIZE } from "@typeberry/hash";
-import { tryAsU32, tryAsU64 } from "@typeberry/numbers";
+import { Blake2b, HASH_SIZE } from "@typeberry/crypto";
 import {
   InMemoryService,
   InMemoryState,
@@ -16,7 +14,8 @@ import {
   ServiceAccountInfo,
   tryAsLookupHistorySlots,
 } from "@typeberry/state";
-import { deepEqual, Result } from "@typeberry/utils";
+import { Result, tryAsU32, tryAsU64 } from "@typeberry/utils";
+import { deepEqual } from "@typeberry/utils/test.js";
 import { Preimages, PreimagesErrorCode, type PreimagesInput } from "./preimages.js";
 
 function createInput(preimages: { requester: ServiceId; blob: BytesBlob }[], slot: number): PreimagesInput {

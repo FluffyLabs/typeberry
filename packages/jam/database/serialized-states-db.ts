@@ -1,8 +1,8 @@
 import type { HeaderHash, StateRootHash } from "@typeberry/block";
 import type { BytesBlob } from "@typeberry/bytes";
-import { HashDictionary, SortedSet } from "@typeberry/collections";
+import { HashDictionary, SortedSet } from "@typeberry/bytes";
 import type { ChainSpec } from "@typeberry/config";
-import { Blake2b } from "@typeberry/hash";
+import { Blake2b, type LeafNode, leafComparator, type ValueHash } from "@typeberry/crypto";
 import type { State } from "@typeberry/state/state.js";
 import type { ServicesUpdate } from "@typeberry/state/state-update.js";
 import {
@@ -11,7 +11,6 @@ import {
   StateEntryUpdateAction,
   serializeStateUpdate,
 } from "@typeberry/state-merkleization";
-import { type LeafNode, leafComparator, type ValueHash } from "@typeberry/trie";
 import { OK, Result } from "@typeberry/utils";
 import { LeafDb } from "./leaf-db.js";
 import { updateLeafs } from "./leaf-db-update.js";

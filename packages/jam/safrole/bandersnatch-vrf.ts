@@ -2,7 +2,7 @@ import type { EntropyHash } from "@typeberry/block";
 import { SignedTicket, tryAsTicketAttempt } from "@typeberry/block/tickets.js";
 import { Bytes, BytesBlob } from "@typeberry/bytes";
 import type { BandersnatchKey, BandersnatchSecretSeed } from "@typeberry/crypto";
-import { SEED_SIZE } from "@typeberry/crypto";
+import { HASH_SIZE, type OpaqueHash, SEED_SIZE } from "@typeberry/crypto";
 import {
   BANDERSNATCH_PROOF_BYTES,
   BANDERSNATCH_RING_ROOT_BYTES,
@@ -10,7 +10,6 @@ import {
   type BandersnatchRingRoot,
   type BandersnatchVrfSignature,
 } from "@typeberry/crypto/bandersnatch.js";
-import { HASH_SIZE, type OpaqueHash } from "@typeberry/hash";
 import { type Opaque, Result } from "@typeberry/utils";
 import type { BandernsatchWasm } from "./bandersnatch-wasm.js";
 import { JAM_TICKET_SEAL } from "./constants.js";

@@ -2,7 +2,7 @@ import assert from "node:assert";
 import { before, describe, it } from "node:test";
 import { SEGMENT_BYTES, type Segment } from "@typeberry/block";
 import { Bytes } from "@typeberry/bytes";
-import { Blake2b, HASH_SIZE } from "@typeberry/hash";
+import { Blake2b, HASH_SIZE } from "@typeberry/crypto";
 import { computeExportsRoot } from "./exports-root.js";
 
 let blake2b: Blake2b;

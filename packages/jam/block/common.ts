@@ -1,9 +1,19 @@
+import { asKnownSize, type KnownSizeArray } from "@typeberry/bytes";
 import type { Descriptor, SequenceView } from "@typeberry/codec";
-import { asKnownSize, type KnownSizeArray } from "@typeberry/collections";
 import type { ChainSpec } from "@typeberry/config";
-import type { Blake2bHash, OpaqueHash } from "@typeberry/hash";
-import { tryAsU16, tryAsU32, tryAsU64, type U16, type U32, type U64 } from "@typeberry/numbers";
-import { asOpaqueType, Compatibility, check, GpVersion, type Opaque } from "@typeberry/utils";
+import { Compatibility, GpVersion } from "@typeberry/config";
+import type { Blake2bHash, OpaqueHash } from "@typeberry/crypto";
+import {
+  asOpaqueType,
+  check,
+  type Opaque,
+  tryAsU16,
+  tryAsU32,
+  tryAsU64,
+  type U16,
+  type U32,
+  type U64,
+} from "@typeberry/utils";
 import { codecKnownSizeArray, codecWithContext } from "./codec-utils.js";
 
 /**

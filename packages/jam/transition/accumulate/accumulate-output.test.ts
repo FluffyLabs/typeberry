@@ -1,10 +1,9 @@
 import { describe, it } from "node:test";
 import { tryAsServiceId } from "@typeberry/block";
-import { Bytes } from "@typeberry/bytes";
-import { SortedArray } from "@typeberry/collections";
-import { HASH_SIZE } from "@typeberry/hash";
+import { Bytes, SortedArray } from "@typeberry/bytes";
+import { HASH_SIZE } from "@typeberry/crypto";
 import { AccumulationOutput, accumulationOutputComparator } from "@typeberry/state";
-import { deepEqual } from "@typeberry/utils";
+import { deepEqual } from "@typeberry/utils/test.js";
 import { AccumulateOutput } from "./accumulate-output.js";
 
 describe("AccumulateOutput", () => {

@@ -10,19 +10,17 @@ import {
 import { type BlockView, Extrinsic } from "@typeberry/block/block.js";
 import { DisputesExtrinsic } from "@typeberry/block/disputes.js";
 import type { SignedTicket } from "@typeberry/block/tickets.js";
-import { Bytes, BytesBlob } from "@typeberry/bytes";
-import { HashSet } from "@typeberry/collections/hash-set.js";
+import { Bytes, BytesBlob, HashSet } from "@typeberry/bytes";
 import type { ChainSpec } from "@typeberry/config";
+import type { Blake2b, keccak } from "@typeberry/crypto";
 import { BANDERSNATCH_VRF_SIGNATURE_BYTES, type BandersnatchSecretSeed } from "@typeberry/crypto";
 import type { BlocksDb, StatesDb } from "@typeberry/database";
-import type { Blake2b, keccak } from "@typeberry/hash";
-import { Logger } from "@typeberry/logger";
 import { Safrole } from "@typeberry/safrole";
 import bandersnatchVrf, { type VrfOutputHash } from "@typeberry/safrole/bandersnatch-vrf.js";
 import type { BandernsatchWasm } from "@typeberry/safrole/bandersnatch-wasm.js";
 import { JAM_ENTROPY } from "@typeberry/safrole/constants.js";
 import { TransitionHasher } from "@typeberry/transition";
-import { asOpaqueType, type Opaque, Result } from "@typeberry/utils";
+import { asOpaqueType, Logger, type Opaque, Result } from "@typeberry/utils";
 
 const EMPTY_AUX_DATA = BytesBlob.empty();
 const logger = Logger.new(import.meta.filename, "author");
@@ -146,7 +144,7 @@ export class BlockGenerator {
     const filtered = pendingTickets.filter(({ id }) => !accumulatedIds.has(id));
 
     // Sort by ID ascending
-    filtered.sort((a, b) => a.id.compare(b.id).value);
+    filtered.sort((a, b) => a.id.compare(b.id));
 
     // Deduplicate by ID (pool dedup is best-effort; state may produce duplicates across reorgs)
     const deduped: typeof filtered = [];

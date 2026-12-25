@@ -1,7 +1,7 @@
 import { AvailabilityAssurance } from "@typeberry/block/assurances.js";
 import { BitVec, Bytes } from "@typeberry/bytes";
 import type { ChainSpec } from "@typeberry/config";
-import { json } from "@typeberry/json-parser";
+import { json } from "@typeberry/utils";
 import { fromJson } from "./common.js";
 import type { JsonObject } from "./json-format.js";
 

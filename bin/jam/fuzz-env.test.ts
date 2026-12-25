@@ -1,7 +1,7 @@
 import assert from "node:assert";
 import { describe, it } from "node:test";
 import { KnownChainSpec, NODE_DEFAULTS } from "@typeberry/config-node";
-import { Level } from "@typeberry/logger";
+import { Level } from "@typeberry/utils";
 import { Command } from "./args.js";
 import {
   fuzzDatabaseBasePath,

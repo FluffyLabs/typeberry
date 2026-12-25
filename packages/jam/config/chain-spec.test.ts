@@ -1,6 +1,6 @@
 import assert from "node:assert";
 import { describe, it } from "node:test";
-import { tryAsU16 } from "@typeberry/numbers";
+import { tryAsU16 } from "@typeberry/utils";
 import { ChainSpec, fullChainSpec, tinyChainSpec } from "./chain-spec.js";
 
 describe("ChainSpec", () => {

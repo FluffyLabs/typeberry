@@ -1,11 +1,11 @@
 import type { WorkReportHash } from "@typeberry/block";
 import type { DisputesExtrinsic } from "@typeberry/block/disputes.js";
 import { WorkReport } from "@typeberry/block/work-report.js";
+import { HashDictionary, HashSet, SortedArray, SortedSet } from "@typeberry/bytes";
 import { Encoder } from "@typeberry/codec";
-import { HashDictionary, HashSet, SortedArray, SortedSet } from "@typeberry/collections";
 import type { ChainSpec } from "@typeberry/config";
-import type { Ed25519Key } from "@typeberry/crypto";
-import type { Blake2b } from "@typeberry/hash";
+import { Compatibility, GpVersion } from "@typeberry/config";
+import type { Blake2b, Ed25519Key } from "@typeberry/crypto";
 import {
   type AvailabilityAssignment,
   DisputesRecords,
@@ -13,7 +13,7 @@ import {
   type PerCore,
   tryAsPerCore,
 } from "@typeberry/state";
-import { Compatibility, GpVersion, Result } from "@typeberry/utils";
+import { Result } from "@typeberry/utils";
 import { DisputesErrorCode } from "./disputes-error-code.js";
 import type { DisputesState, DisputesStateUpdate } from "./disputes-state.js";
 import { isUniqueSortedBy, isUniqueSortedByIndex } from "./sort-utils.js";

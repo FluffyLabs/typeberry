@@ -1,10 +1,9 @@
 import type { EntropyHash } from "@typeberry/block";
 import type { SignedTicket } from "@typeberry/block/tickets.js";
 import type { BandersnatchKey, BandersnatchSecretSeed } from "@typeberry/crypto";
-import { Logger } from "@typeberry/logger";
 import bandersnatchVrf from "@typeberry/safrole/bandersnatch-vrf.js";
 import type { BandernsatchWasm } from "@typeberry/safrole/bandersnatch-wasm.js";
-import { Result } from "@typeberry/utils";
+import { Logger, Result } from "@typeberry/utils";
 
 const logger = Logger.new(import.meta.filename, "tickets-generator");
 

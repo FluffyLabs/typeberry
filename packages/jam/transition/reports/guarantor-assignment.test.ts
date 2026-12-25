@@ -3,8 +3,8 @@ import { before, describe, it } from "node:test";
 import { tryAsPerValidator, tryAsTimeSlot } from "@typeberry/block";
 import { Bytes } from "@typeberry/bytes";
 import { fullChainSpec, tinyChainSpec } from "@typeberry/config";
-import { Blake2b, HASH_SIZE } from "@typeberry/hash";
-import { deepEqual } from "@typeberry/utils";
+import { Blake2b, HASH_SIZE } from "@typeberry/crypto";
+import { deepEqual } from "@typeberry/utils/test.js";
 import { generateCoreAssignment } from "./guarantor-assignment.js";
 
 let blake2b: Blake2b;

@@ -1,10 +1,9 @@
 import os from "node:os";
 import { type SignedTicket, tryAsEpoch } from "@typeberry/block";
-import { HashSet } from "@typeberry/collections";
+import { HashSet } from "@typeberry/bytes";
 import type { ChainSpec } from "@typeberry/config";
-import { Logger } from "@typeberry/logger";
 import type { State } from "@typeberry/state";
-import { measure } from "@typeberry/utils";
+import { Logger, measure } from "@typeberry/utils";
 import type { ValidatorKey } from "./ticket-generator.js";
 import { TicketGeneratorPool } from "./worker-pool.js";
 

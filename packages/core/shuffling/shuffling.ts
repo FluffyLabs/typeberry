@@ -1,7 +1,6 @@
 import type { Bytes } from "@typeberry/bytes";
-import type { Blake2b } from "@typeberry/hash";
-import { leBytesAsU32, tryAsU32, u32AsLeBytes } from "@typeberry/numbers";
-import { check, safeAllocUint8Array } from "@typeberry/utils";
+import type { Blake2b } from "@typeberry/crypto";
+import { check, leBytesAsU32, safeAllocUint8Array, tryAsU32, u32AsLeBytes } from "@typeberry/utils";
 
 const ENTROPY_BYTES = 32;
 type ENTROPY_BYTES = typeof ENTROPY_BYTES;

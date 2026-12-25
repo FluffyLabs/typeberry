@@ -25,14 +25,12 @@ describe("Basic Usage Examples", () => {
 
   it("should demonstrate working with numbers", async () => {
     // <!-- example:numbers -->
-    const { tryAsU8, tryAsU32, isU8 } = await import("@typeberry/lib/numbers");
+    const { tryAsU8, tryAsU32 } = await import("@typeberry/lib/utils");
 
     // Create typed numbers
     const smallNumber = tryAsU8(42);
     const largeNumber = tryAsU32(1000000);
 
-    // Type checking
-    assert.ok(isU8(42));
     assert.strictEqual(smallNumber, 42);
     assert.strictEqual(largeNumber, 1000000);
     // <!-- /example:numbers -->

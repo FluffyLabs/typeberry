@@ -1,8 +1,8 @@
 import type { Epoch, ValidatorIndex, WorkReportHash } from "@typeberry/block";
 import { Culprit, DisputesExtrinsic, Fault, Judgement, Verdict } from "@typeberry/block/disputes.js";
-import { asKnownSize } from "@typeberry/collections";
+import { asKnownSize } from "@typeberry/bytes";
 import type { Ed25519Key, Ed25519Signature } from "@typeberry/crypto";
-import { json } from "@typeberry/json-parser";
+import { json } from "@typeberry/utils";
 import { fromJson } from "./common.js";
 
 type JsonFault = {

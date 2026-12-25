@@ -2,9 +2,8 @@ import type { ServiceGas, ServiceId } from "@typeberry/block";
 import { type CodeHash, tryAsServiceGas } from "@typeberry/block";
 import { WorkExecResult, WorkExecResultKind, WorkRefineLoad, WorkResult } from "@typeberry/block/work-result.js";
 import { BytesBlob } from "@typeberry/bytes";
-import type { OpaqueHash } from "@typeberry/hash";
-import { json } from "@typeberry/json-parser";
-import { tryAsU32, type U32 } from "@typeberry/numbers";
+import type { OpaqueHash } from "@typeberry/crypto";
+import { json, tryAsU32, type U32 } from "@typeberry/utils";
 import { fromJson } from "./common.js";
 
 // TODO [ToDr] Introduce fromJson.union?

@@ -1,5 +1,5 @@
 import { KnownChainSpec, NODE_DEFAULTS } from "@typeberry/config-node";
-import { Level } from "@typeberry/logger";
+import { Level } from "@typeberry/utils";
 import { type Arguments, Command } from "./args.js";
 
 export type FuzzEnv = {

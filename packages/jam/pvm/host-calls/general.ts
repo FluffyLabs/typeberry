@@ -1,10 +1,17 @@
 import { type ServiceId, tryAsServiceGas, tryAsServiceId, tryAsTimeSlot } from "@typeberry/block";
 import { BytesBlob } from "@typeberry/bytes";
 import { codec, Encoder } from "@typeberry/codec";
-import { type Blake2bHash, HASH_SIZE } from "@typeberry/hash";
-import { tryAsU64, type U32, type U64 } from "@typeberry/numbers";
+import { type Blake2bHash, HASH_SIZE } from "@typeberry/crypto";
 import { ServiceAccountInfo, type StorageKey } from "@typeberry/state";
-import { asOpaqueType, type Result, resultToString, safeAllocUint8Array } from "@typeberry/utils";
+import {
+  asOpaqueType,
+  type Result,
+  resultToString,
+  safeAllocUint8Array,
+  tryAsU64,
+  type U32,
+  type U64,
+} from "@typeberry/utils";
 import { defineHostCall, type HostCallHandler, PvmExecution } from "../host-call-handler.js";
 import type { HostCallMemory } from "../host-call-memory.js";
 import type { HostCallRegisters } from "../host-call-registers.js";

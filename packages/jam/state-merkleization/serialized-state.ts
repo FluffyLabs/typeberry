@@ -1,11 +1,10 @@
 import { type ServiceId, tryAsTimeSlot } from "@typeberry/block";
 import type { PreimageHash } from "@typeberry/block/preimage.js";
 import type { BytesBlob } from "@typeberry/bytes";
+import { HashDictionary } from "@typeberry/bytes";
 import { type Decode, Decoder } from "@typeberry/codec";
-import { HashDictionary } from "@typeberry/collections";
 import type { ChainSpec } from "@typeberry/config";
-import type { Blake2b } from "@typeberry/hash";
-import type { U32 } from "@typeberry/numbers";
+import type { Blake2b } from "@typeberry/crypto";
 import {
   type EnumerableState,
   type LookupHistorySlots,
@@ -16,6 +15,7 @@ import {
   tryAsLookupHistorySlots,
 } from "@typeberry/state";
 import type { StateView, WithStateView } from "@typeberry/state/state-view.js";
+import type { U32 } from "@typeberry/utils";
 import { TEST_COMPARE_USING } from "@typeberry/utils";
 import type { StateKey } from "./keys.js";
 import { serialize } from "./serialize.js";

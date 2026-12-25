@@ -1,5 +1,14 @@
-import { tryAsU8, tryAsU16, tryAsU32, tryAsU64, type U8, type U16, type U32, type U64 } from "@typeberry/numbers";
-import { WithDebug } from "@typeberry/utils";
+import {
+  tryAsU8,
+  tryAsU16,
+  tryAsU32,
+  tryAsU64,
+  type U8,
+  type U16,
+  type U32,
+  type U64,
+  WithDebug,
+} from "@typeberry/utils";
 
 /** `W_G`: W_P * W_E = 4104 The size of a segment in octets. */
 export const EC_SEGMENT_SIZE = 4104;

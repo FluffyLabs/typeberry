@@ -1,7 +1,7 @@
 import assert from "node:assert";
 import { before, describe, it } from "node:test";
 import { Bytes } from "@typeberry/bytes";
-import { Blake2b } from "@typeberry/hash";
+import { Blake2b } from "@typeberry/crypto";
 import { fisherYatesShuffle } from "./shuffling.js";
 
 let blake2b: Blake2b;

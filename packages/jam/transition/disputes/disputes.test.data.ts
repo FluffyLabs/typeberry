@@ -1,10 +1,14 @@
 import { tryAsEpoch, tryAsPerValidator, tryAsValidatorIndex } from "@typeberry/block";
 import { Culprit, Fault, Judgement, Verdict } from "@typeberry/block/disputes.js";
-import { Bytes } from "@typeberry/bytes";
-import { asKnownSize } from "@typeberry/collections";
+import { asKnownSize, Bytes } from "@typeberry/bytes";
 import { tinyChainSpec } from "@typeberry/config";
-import { BANDERSNATCH_KEY_BYTES, BLS_KEY_BYTES, ED25519_KEY_BYTES, ED25519_SIGNATURE_BYTES } from "@typeberry/crypto";
-import { HASH_SIZE } from "@typeberry/hash";
+import {
+  BANDERSNATCH_KEY_BYTES,
+  BLS_KEY_BYTES,
+  ED25519_KEY_BYTES,
+  ED25519_SIGNATURE_BYTES,
+  HASH_SIZE,
+} from "@typeberry/crypto";
 import { VALIDATOR_META_BYTES, ValidatorData } from "@typeberry/state";
 
 export const currentValidatorData = tryAsPerValidator(

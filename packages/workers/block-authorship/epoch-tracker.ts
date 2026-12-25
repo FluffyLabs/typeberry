@@ -1,10 +1,10 @@
 import { type EntropyHash, type Epoch, type TimeSlot, tryAsEpoch } from "@typeberry/block";
 import type { ChainSpec } from "@typeberry/config";
-import type { Blake2b } from "@typeberry/hash";
-import type { Logger } from "@typeberry/logger";
+import type { Blake2b } from "@typeberry/crypto";
 import { Safrole } from "@typeberry/safrole";
 import type { BandernsatchWasm } from "@typeberry/safrole/bandersnatch-wasm.js";
 import { type SafroleSealingKeys, SafroleSealingKeysKind, type State } from "@typeberry/state";
+import type { Logger } from "@typeberry/utils";
 import { Result } from "@typeberry/utils";
 import { EpochAuthoringSlots, type SlotSealData } from "./epoch-authoring-slots.js";
 import type { ValidatorSecrets } from "./protocol.js";

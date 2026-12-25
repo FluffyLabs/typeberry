@@ -2,10 +2,9 @@ import type { CodeHash, CoreIndex, PerValidator, ServiceGas, ServiceId, TimeSlot
 import { W_T } from "@typeberry/block/gp-constants.js";
 import type { PreimageHash } from "@typeberry/block/preimage.js";
 import type { Bytes, BytesBlob } from "@typeberry/bytes";
-import type { OpaqueHash } from "@typeberry/hash";
-import type { U64 } from "@typeberry/numbers";
+import type { OpaqueHash } from "@typeberry/crypto";
 import type { AuthorizationQueue, LookupHistorySlots, PerCore, ValidatorData } from "@typeberry/state";
-import type { OK, Result } from "@typeberry/utils";
+import type { OK, Result, U64 } from "@typeberry/utils";
 
 /** Size of the transfer memo. */
 export const TRANSFER_MEMO_BYTES = W_T;

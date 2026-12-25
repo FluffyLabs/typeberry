@@ -1,6 +1,6 @@
 import assert from "node:assert";
 import { describe, it } from "node:test";
-import { tryAsU32, tryAsU64 } from "@typeberry/numbers";
+import { tryAsU32, tryAsU64 } from "@typeberry/utils";
 import { EcalliTraceLogger, IoTraceTracker } from "./ecalli-trace-logger.js";
 import { tryAsHostCallIndex } from "./host-call-handler.js";
 import { HostCallRegisters } from "./host-call-registers.js";

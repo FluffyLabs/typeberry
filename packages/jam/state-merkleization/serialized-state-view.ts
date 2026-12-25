@@ -1,8 +1,7 @@
 import type { ServiceId } from "@typeberry/block";
 import type { AuthorizerHash } from "@typeberry/block/refine-context.js";
-import type { BytesBlob } from "@typeberry/bytes";
+import type { BytesBlob, HashDictionary } from "@typeberry/bytes";
 import { type CodecWithView, Decoder, type SequenceView } from "@typeberry/codec";
-import type { HashDictionary } from "@typeberry/collections";
 import type { ChainSpec } from "@typeberry/config";
 import type {
   AccumulationQueueView,

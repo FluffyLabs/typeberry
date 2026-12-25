@@ -1,5 +1,4 @@
-import { tryAsU64, type U64 } from "@typeberry/numbers";
-import { check } from "@typeberry/utils";
+import { check, tryAsU64, type U64 } from "@typeberry/utils";
 import type { IoTracker } from "./ecalli-io-tracker.js";
 import { NO_OF_REGISTERS, REGISTER_BYTE_SIZE } from "./interface.js";
 

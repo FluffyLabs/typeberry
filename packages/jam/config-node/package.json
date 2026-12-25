@@ -12,9 +12,6 @@
     "@typeberry/bytes": "*",
     "@typeberry/config": "*",
     "@typeberry/configs": "*",
-    "@typeberry/json-parser": "*",
-    "@typeberry/logger": "*",
-    "@typeberry/numbers": "*",
     "@typeberry/utils": "*"
   },
   "author": "Fluffy Labs",

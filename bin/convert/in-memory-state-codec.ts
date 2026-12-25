@@ -2,13 +2,11 @@ import { codecPerValidator, type ServiceId, type TimeSlot } from "@typeberry/blo
 import { type CodecHashDictionaryOptions, codecHashDictionary } from "@typeberry/block/codec-utils.js";
 import type { PreimageHash } from "@typeberry/block/preimage.js";
 import { Ticket } from "@typeberry/block/tickets.js";
+import { asKnownSize, HashDictionary } from "@typeberry/bytes";
 import { type CodecRecord, codec, Descriptor } from "@typeberry/codec";
-import { asKnownSize, HashDictionary } from "@typeberry/collections";
 import type { ChainSpec } from "@typeberry/config";
+import { HASH_SIZE } from "@typeberry/crypto";
 import { BANDERSNATCH_RING_ROOT_BYTES, type BandersnatchRingRoot } from "@typeberry/crypto/bandersnatch.js";
-import { HASH_SIZE } from "@typeberry/hash";
-import { tryAsU32 } from "@typeberry/numbers";
-import { Ordering } from "@typeberry/ordering";
 import {
   InMemoryService,
   InMemoryState,
@@ -22,7 +20,7 @@ import {
 } from "@typeberry/state";
 import { SafroleSealingKeysData } from "@typeberry/state/safrole-data.js";
 import { serialize } from "@typeberry/state-merkleization/serialize.js";
-import { seeThrough } from "@typeberry/utils";
+import { seeThrough, tryAsU32 } from "@typeberry/utils";
 
 type LookupHistoryEntry = {
   key: PreimageHash;
@@ -38,16 +36,7 @@ export const codecMap = <T>(
     compare = (a, b) => {
       const keyA = extractKey(a);
       const keyB = extractKey(b);
-
-      if (keyA < keyB) {
-        return Ordering.Less;
-      }
-
-      if (keyA > keyB) {
-        return Ordering.Greater;
-      }
-
-      return Ordering.Equal;
+      return keyA < keyB ? -1 : keyA > keyB ? 1 : 0;
     },
   }: CodecHashDictionaryOptions<T> = {},
 ): Descriptor<Map<string, T>> => {
@@ -59,7 +48,7 @@ export const codecMap = <T>(
     },
     (e, v) => {
       const data = Array.from(v.values());
-      data.sort((a, b) => compare(a, b).value);
+      data.sort((a, b) => compare(a, b));
 
       e.varU32(tryAsU32(data.length));
 
@@ -77,7 +66,7 @@ export const codecMap = <T>(
         if (map.has(k)) {
           throw new Error(`Duplicate item in the dictionary encoding: "${k}"!`);
         }
-        if (prevValue !== null && compare(prevValue, v).isGreaterOrEqual()) {
+        if (prevValue !== null && compare(prevValue, v) >= 0) {
           throw new Error(
             `The keys in dictionary encoding are not sorted "${extractKey(prevValue)}" >= "${extractKey(v)}"!`,
           );

@@ -1,6 +1,6 @@
 import { BytesBlob } from "@typeberry/bytes";
-import { Level, Logger } from "@typeberry/logger";
-import type { U32, U64 } from "@typeberry/numbers";
+import type { U32, U64 } from "@typeberry/utils";
+import { Level, Logger } from "@typeberry/utils";
 import type { IoTracker } from "./ecalli-io-tracker.js";
 import type { HostCallIndex } from "./host-call-handler.js";
 import type { HostCallRegisters } from "./host-call-registers.js";

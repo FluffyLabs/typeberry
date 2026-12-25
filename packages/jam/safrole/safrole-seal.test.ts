@@ -9,12 +9,10 @@ import {
   tryAsValidatorIndex,
   ValidatorKeys,
 } from "@typeberry/block";
-import { Bytes } from "@typeberry/bytes";
-import { asKnownSize } from "@typeberry/collections";
+import { asKnownSize, Bytes } from "@typeberry/bytes";
 import { tinyChainSpec } from "@typeberry/config";
-import { BANDERSNATCH_KEY_BYTES, BLS_KEY_BYTES, ED25519_KEY_BYTES } from "@typeberry/crypto";
+import { BANDERSNATCH_KEY_BYTES, BLS_KEY_BYTES, ED25519_KEY_BYTES, HASH_SIZE } from "@typeberry/crypto";
 import { BANDERSNATCH_VRF_SIGNATURE_BYTES } from "@typeberry/crypto/bandersnatch.js";
-import { HASH_SIZE } from "@typeberry/hash";
 import { VALIDATOR_META_BYTES, ValidatorData } from "@typeberry/state";
 import { SafroleSealingKeysData } from "@typeberry/state/safrole-data.js";
 import { BandernsatchWasm } from "./bandersnatch-wasm.js";

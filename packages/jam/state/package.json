@@ -12,13 +12,9 @@
     "@typeberry/block": "*",
     "@typeberry/bytes": "*",
     "@typeberry/codec": "*",
-    "@typeberry/collections": "*",
     "@typeberry/config": "*",
     "@typeberry/crypto": "*",
-    "@typeberry/hash": "*",
     "@typeberry/mmr": "*",
-    "@typeberry/numbers": "*",
-    "@typeberry/ordering": "*",
     "@typeberry/utils": "*"
   },
   "type": "module"

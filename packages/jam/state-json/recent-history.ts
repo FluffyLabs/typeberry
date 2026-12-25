@@ -1,10 +1,10 @@
 import type { HeaderHash, StateRootHash } from "@typeberry/block";
 import { type ExportsRootHash, type WorkPackageHash, WorkPackageInfo } from "@typeberry/block/refine-context.js";
 import { fromJson } from "@typeberry/block-json";
-import { HashDictionary } from "@typeberry/collections";
-import type { KeccakHash } from "@typeberry/hash";
-import { json } from "@typeberry/json-parser";
+import { HashDictionary } from "@typeberry/bytes";
+import type { KeccakHash } from "@typeberry/crypto";
 import { BlockState, type BlocksState, RecentBlocks } from "@typeberry/state";
+import { json } from "@typeberry/utils";
 
 export const reportedWorkPackageFromJson = json.object<JsonReportedWorkPackageInfo, WorkPackageInfo>(
   {

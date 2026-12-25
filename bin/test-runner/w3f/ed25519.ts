@@ -2,7 +2,7 @@ import assert from "node:assert";
 import { it } from "node:test";
 import { Bytes, BytesBlob } from "@typeberry/bytes";
 import { type Ed25519Key, ed25519, initWasm } from "@typeberry/crypto";
-import { type FromJson, json } from "@typeberry/json-parser";
+import { type FromJson, json } from "@typeberry/utils";
 
 const bytes32NoPrefix = <T extends Bytes<32>>() =>
   json.fromString<T>((v) => Bytes.parseBytesNoPrefix(v, 32).asOpaque());

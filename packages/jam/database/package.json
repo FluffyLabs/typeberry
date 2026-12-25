@@ -7,12 +7,10 @@
     "@typeberry/block": "*",
     "@typeberry/bytes": "*",
     "@typeberry/codec": "*",
-    "@typeberry/collections": "*",
     "@typeberry/config": "*",
-    "@typeberry/hash": "*",
+    "@typeberry/crypto": "*",
     "@typeberry/state": "*",
     "@typeberry/state-merkleization": "*",
-    "@typeberry/trie": "*",
     "@typeberry/utils": "*"
   },
   "scripts": {

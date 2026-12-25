@@ -1,7 +1,7 @@
 import { SignedTicket } from "@typeberry/block/tickets.js";
 import { Bytes } from "@typeberry/bytes";
 import { BANDERSNATCH_PROOF_BYTES } from "@typeberry/crypto/bandersnatch.js";
-import { json } from "@typeberry/json-parser";
+import { json } from "@typeberry/utils";
 import { fromJson } from "./common.js";
 
 const ticketEnvelopeFromJson = json.object<SignedTicket>(

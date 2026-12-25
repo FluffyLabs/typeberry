@@ -1,7 +1,6 @@
 import type { BlockView, ExtrinsicView, HeaderHash, HeaderView, StateRootHash } from "@typeberry/block";
-import { Bytes } from "@typeberry/bytes";
-import { HashDictionary } from "@typeberry/collections";
-import { HASH_SIZE, type WithHash } from "@typeberry/hash";
+import { Bytes, HashDictionary } from "@typeberry/bytes";
+import { HASH_SIZE, type WithHash } from "@typeberry/crypto";
 
 /**
  * Blockchain database interface.

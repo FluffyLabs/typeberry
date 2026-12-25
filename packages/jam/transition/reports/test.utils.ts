@@ -21,20 +21,19 @@ import { RefineContext, type WorkPackageHash, type WorkPackageInfo } from "@type
 import { testWorkReportHex } from "@typeberry/block/test-helpers.js";
 import { WorkReport } from "@typeberry/block/work-report.js";
 import { WorkExecResult, WorkRefineLoad, WorkResult } from "@typeberry/block/work-result.js";
-import { Bytes, BytesBlob } from "@typeberry/bytes";
+import { asKnownSize, Bytes, BytesBlob, FixedSizeArray, HashDictionary, HashSet } from "@typeberry/bytes";
 import { codec, Decoder } from "@typeberry/codec";
-import { asKnownSize, FixedSizeArray, HashDictionary } from "@typeberry/collections";
-import { HashSet } from "@typeberry/collections/hash-set.js";
 import { type ChainSpec, tinyChainSpec } from "@typeberry/config";
 import {
   BANDERSNATCH_KEY_BYTES,
   BLS_KEY_BYTES,
+  Blake2b,
   ED25519_KEY_BYTES,
   ED25519_SIGNATURE_BYTES,
   type Ed25519Signature,
+  HASH_SIZE,
+  type OpaqueHash,
 } from "@typeberry/crypto";
-import { Blake2b, HASH_SIZE, type OpaqueHash } from "@typeberry/hash";
-import { tryAsU32, tryAsU64 } from "@typeberry/numbers";
 import type { AuthorizationPool, NotYetAccumulatedReport, PerCore } from "@typeberry/state";
 import {
   AvailabilityAssignment,
@@ -47,7 +46,7 @@ import {
   ValidatorData,
 } from "@typeberry/state";
 import { RecentBlocks } from "@typeberry/state/recent-blocks.js";
-import { asOpaqueType } from "@typeberry/utils";
+import { asOpaqueType, tryAsU32, tryAsU64 } from "@typeberry/utils";
 import type { HeaderChain } from "./input.js";
 import { Reports, type ReportsState } from "./reports.js";
 

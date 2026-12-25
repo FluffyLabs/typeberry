@@ -1,7 +1,6 @@
 import type { ServiceId } from "@typeberry/block";
 import { type CodecRecord, codec } from "@typeberry/codec";
-import { HASH_SIZE, type KeccakHash } from "@typeberry/hash";
-import { Ordering } from "@typeberry/ordering";
+import { HASH_SIZE, type KeccakHash } from "@typeberry/crypto";
 
 /**
  * Single service-indexed commitment to accumulation output
@@ -24,16 +23,10 @@ export class AccumulationOutput {
   ) {}
 }
 
-export function accumulationOutputComparator(a: AccumulationOutput, b: AccumulationOutput) {
+export function accumulationOutputComparator(a: AccumulationOutput, b: AccumulationOutput): number {
   const result = a.serviceId - b.serviceId;
-
-  if (result < 0) {
-    return Ordering.Less;
+  if (result !== 0) {
+    return result < 0 ? -1 : 1;
   }
-
-  if (result > 0) {
-    return Ordering.Greater;
-  }
-
   return a.output.compare(b.output);
 }

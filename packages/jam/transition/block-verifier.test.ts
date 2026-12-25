@@ -13,9 +13,10 @@ import { testBlockView } from "@typeberry/block/test-helpers.js";
 import { Bytes } from "@typeberry/bytes";
 import { Decoder, Encoder } from "@typeberry/codec";
 import { tinyChainSpec } from "@typeberry/config";
+import { Blake2b, HASH_SIZE, keccak, WithHash } from "@typeberry/crypto";
 import { InMemoryBlocks } from "@typeberry/database";
-import { Blake2b, HASH_SIZE, keccak, WithHash } from "@typeberry/hash";
-import { deepEqual, Result } from "@typeberry/utils";
+import { Result } from "@typeberry/utils";
+import { deepEqual } from "@typeberry/utils/test.js";
 import { BlockVerifier, BlockVerifierError } from "./block-verifier.js";
 import { TransitionHasher } from "./hasher.js";
 

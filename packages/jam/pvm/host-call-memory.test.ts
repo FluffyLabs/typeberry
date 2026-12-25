@@ -1,6 +1,6 @@
 import { beforeEach, describe, it } from "node:test";
-import { tryAsU32, tryAsU64, type U32 } from "@typeberry/numbers";
-import { deepEqual, OK, Result } from "@typeberry/utils";
+import { OK, Result, tryAsU32, tryAsU64, type U32 } from "@typeberry/utils";
+import { deepEqual } from "@typeberry/utils/test.js";
 import { HostCallMemory } from "./host-call-memory.js";
 import { getPageStartAddress, type IMemory, MAX_MEMORY_INDEX, MEMORY_SIZE, type PageFault } from "./interface.js";
 

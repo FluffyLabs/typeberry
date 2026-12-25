@@ -1,8 +1,9 @@
 import assert from "node:assert";
 import * as fs from "node:fs";
 import { describe, it } from "node:test";
-import { tryAsU8 } from "@typeberry/numbers";
-import { CURRENT_VERSION, deepEqual, version } from "@typeberry/utils";
+import { CURRENT_VERSION } from "@typeberry/config";
+import { tryAsU8, version } from "@typeberry/utils";
+import { deepEqual } from "@typeberry/utils/test.js";
 import { getFuzzDetails, resolveFuzzDbBase, wipeFuzzDb } from "./main-fuzz.js";
 
 describe("fuzzing config", () => {

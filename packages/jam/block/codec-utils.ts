@@ -1,10 +1,9 @@
+import type { Comparator } from "@typeberry/bytes";
+import { asKnownSize, FixedSizeArray, HashDictionary, type KnownSizeArray } from "@typeberry/bytes";
 import { codec, Descriptor, type SequenceVarLenOptions, type SequenceView } from "@typeberry/codec";
-import { asKnownSize, FixedSizeArray, HashDictionary, type KnownSizeArray } from "@typeberry/collections";
 import { ChainSpec, fullChainSpec } from "@typeberry/config";
-import type { OpaqueHash } from "@typeberry/hash";
-import { tryAsU32 } from "@typeberry/numbers";
-import type { Comparator } from "@typeberry/ordering";
-import { seeThrough } from "@typeberry/utils";
+import type { OpaqueHash } from "@typeberry/crypto";
+import { seeThrough, tryAsU32 } from "@typeberry/utils";
 
 /**
  * Helper function to declare a codec descriptor that depends on the context.
@@ -110,7 +109,7 @@ export const codecHashDictionary = <K extends OpaqueHash, T>(
     },
     (e, v) => {
       const data = Array.from(v.values());
-      data.sort((a, b) => compare(a, b).value);
+      data.sort((a, b) => compare(a, b));
 
       e.varU32(tryAsU32(data.length));
 
@@ -128,7 +127,7 @@ export const codecHashDictionary = <K extends OpaqueHash, T>(
         if (map.has(k)) {
           throw new Error(`Duplicate item in the dictionary encoding: "${k}"!`);
         }
-        if (prevValue !== null && compare(prevValue, v).isGreaterOrEqual()) {
+        if (prevValue !== null && compare(prevValue, v) >= 0) {
           throw new Error(`The keys in dictionary encoding are not sorted "${prevValue}" >= "${v}"!`);
         }
         map.set(k, v);

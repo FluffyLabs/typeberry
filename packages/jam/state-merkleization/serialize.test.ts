@@ -3,8 +3,8 @@ import { before, describe, it } from "node:test";
 import { tryAsServiceId } from "@typeberry/block";
 import { Bytes, BytesBlob } from "@typeberry/bytes";
 import { Decoder, Encoder } from "@typeberry/codec";
-import { Blake2b, HASH_SIZE } from "@typeberry/hash";
-import { tryAsU32 } from "@typeberry/numbers";
+import { Blake2b, HASH_SIZE } from "@typeberry/crypto";
+import { tryAsU32 } from "@typeberry/utils";
 import type { StateKey } from "./keys.js";
 import { dumpCodec, serialize } from "./serialize.js";
 

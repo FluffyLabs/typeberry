@@ -5,12 +5,11 @@ import { RefineContext, type WorkPackageHash } from "@typeberry/block/refine-con
 import { tryAsWorkItemsCount } from "@typeberry/block/work-package.js";
 import { WorkPackageSpec, WorkReport } from "@typeberry/block/work-report.js";
 import { WorkExecResult, WorkRefineLoad, WorkResult } from "@typeberry/block/work-result.js";
-import { Bytes, BytesBlob } from "@typeberry/bytes";
-import { FixedSizeArray, HashSet } from "@typeberry/collections";
+import { Bytes, BytesBlob, FixedSizeArray, HashSet } from "@typeberry/bytes";
 import { tinyChainSpec } from "@typeberry/config";
-import { Blake2b, HASH_SIZE } from "@typeberry/hash";
-import { tryAsU16, tryAsU32 } from "@typeberry/numbers";
-import { deepEqual } from "@typeberry/utils";
+import { Blake2b, HASH_SIZE } from "@typeberry/crypto";
+import { tryAsU16, tryAsU32 } from "@typeberry/utils";
+import { deepEqual } from "@typeberry/utils/test.js";
 import { generateNextServiceId, getWorkPackageHashes, uniquePreserveOrder } from "./accumulate-utils.js";
 
 let blake2b: Blake2b;

@@ -1,8 +1,8 @@
 import { type HeaderHash, type StateRootHash, type TimeSlot, tryAsTimeSlot } from "@typeberry/block";
 import { type BeefyHash, RefineContext, type WorkPackageHash } from "@typeberry/block/refine-context.js";
 import { Bytes } from "@typeberry/bytes";
-import { HASH_SIZE } from "@typeberry/hash";
-import { json } from "@typeberry/json-parser";
+import { HASH_SIZE } from "@typeberry/crypto";
+import { json } from "@typeberry/utils";
 import { fromJson } from "./common.js";
 
 export const refineContextFromJson = json.object<JsonRefineContext, RefineContext>(

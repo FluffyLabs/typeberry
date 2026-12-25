@@ -1,7 +1,6 @@
 import type { GuaranteesExtrinsicView } from "@typeberry/block/guarantees.js";
-import { sumU64 } from "@typeberry/numbers";
 import type { State, StateView } from "@typeberry/state";
-import { OK, Result } from "@typeberry/utils";
+import { OK, Result, sumU64 } from "@typeberry/utils";
 import { ReportsError } from "./error.js";
 
 /** `G_A`: The gas allocated to invoke a work-report’s Accumulation logic. */

@@ -6,7 +6,6 @@ export type {
   BandersnatchVrfSignature,
   BlsKey,
 } from "./bandersnatch.js";
-
 export * as bandersnatch from "./bandersnatch.js";
 export {
   BANDERSNATCH_KEY_BYTES,
@@ -15,10 +14,14 @@ export {
   BANDERSNATCH_VRF_SIGNATURE_BYTES,
   BLS_KEY_BYTES,
 } from "./bandersnatch.js";
+export * from "./binary-merkleization.js";
+export * from "./blake2b.js";
 export type { Ed25519Key, Ed25519Signature } from "./ed25519.js";
 export * as ed25519 from "./ed25519.js";
 export { ED25519_KEY_BYTES, ED25519_PRIV_KEY_BYTES, ED25519_SIGNATURE_BYTES, Ed25519Pair } from "./ed25519.js";
-
+export * from "./hash.js";
+export * as keccak from "./keccak.js";
 export type { BandersnatchSecretSeed, Ed25519SecretSeed, KeySeed as PublicKeySeed } from "./key-derivation.js";
 export * as keyDerivation from "./key-derivation.js";
 export { SEED_SIZE } from "./key-derivation.js";
+export * from "./trie.js";

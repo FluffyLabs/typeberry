@@ -11,10 +11,9 @@ import {
 import type { WorkPackageHash } from "@typeberry/block/refine-context.js";
 import type { WorkReport } from "@typeberry/block/work-report.js";
 import { fromJson, workReportFromJson } from "@typeberry/block-json";
-import { asKnownSize, HashSet } from "@typeberry/collections";
+import { asKnownSize, HashSet } from "@typeberry/bytes";
 import type { ChainSpec } from "@typeberry/config";
-import { Blake2b } from "@typeberry/hash";
-import { type FromJson, json } from "@typeberry/json-parser";
+import { Blake2b } from "@typeberry/crypto";
 import {
   type InMemoryService,
   InMemoryState,
@@ -25,7 +24,8 @@ import {
 import { JsonService } from "@typeberry/state-json";
 import { AccumulateOutput } from "@typeberry/transition/accumulate/accumulate-output.js";
 import { Accumulate, type AccumulateRoot } from "@typeberry/transition/accumulate/index.js";
-import { deepEqual, Result } from "@typeberry/utils";
+import { type FromJson, json, Result } from "@typeberry/utils";
+import { deepEqual } from "@typeberry/utils/test.js";
 import type { RunOptions } from "../common.js";
 
 class Input {

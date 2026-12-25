@@ -3,9 +3,8 @@ import { before, describe, it } from "node:test";
 
 import { tryAsValidatorIndex } from "@typeberry/block";
 import { type SignedTicket, tryAsTicketAttempt } from "@typeberry/block/tickets.js";
-import { Bytes, BytesBlob } from "@typeberry/bytes";
-import { asKnownSize } from "@typeberry/collections";
-import { BANDERSNATCH_KEY_BYTES, SEED_SIZE } from "@typeberry/crypto";
+import { asKnownSize, Bytes, BytesBlob } from "@typeberry/bytes";
+import { BANDERSNATCH_KEY_BYTES, HASH_SIZE, SEED_SIZE } from "@typeberry/crypto";
 import {
   BANDERSNATCH_PROOF_BYTES,
   BANDERSNATCH_RING_ROOT_BYTES,
@@ -14,8 +13,8 @@ import {
   type BandersnatchRingRoot,
 } from "@typeberry/crypto/bandersnatch.js";
 import { deriveBandersnatchPublicKey } from "@typeberry/crypto/key-derivation.js";
-import { HASH_SIZE } from "@typeberry/hash";
-import { deepEqual, Result } from "@typeberry/utils";
+import { Result } from "@typeberry/utils";
+import { deepEqual } from "@typeberry/utils/test.js";
 import bandersnatchVrf from "./bandersnatch-vrf.js";
 import { BandernsatchWasm } from "./bandersnatch-wasm.js";
 

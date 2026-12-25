@@ -1,9 +1,8 @@
 // biome-ignore-all lint/suspicious/noConsole: bin file
 
-import { loadConfig, NODE_DEFAULTS } from "@typeberry/config-node";
-import { Level, Logger } from "@typeberry/logger";
+import { loadConfig, NODE_DEFAULTS, workspacePathFix } from "@typeberry/config-node";
 import { importBlocks, JamConfig, main as node } from "@typeberry/node";
-import { workspacePathFix } from "@typeberry/utils";
+import { Level, Logger } from "@typeberry/utils";
 
 Logger.configureAll(process.env.JAM_LOG ?? "", Level.LOG);
 

@@ -1,7 +1,7 @@
 import { type CoreIndex, type TimeSlot, tryAsCoreIndex } from "@typeberry/block";
 import type { AuthorizerHash } from "@typeberry/block/refine-context.js";
-import { asKnownSize } from "@typeberry/collections";
-import type { HashSet } from "@typeberry/collections/hash-set.js";
+import type { HashSet } from "@typeberry/bytes";
+import { asKnownSize } from "@typeberry/bytes";
 import type { ChainSpec } from "@typeberry/config";
 import { AUTHORIZATION_QUEUE_SIZE, MAX_AUTH_POOL_SIZE, type State, tryAsPerCore } from "@typeberry/state";
 

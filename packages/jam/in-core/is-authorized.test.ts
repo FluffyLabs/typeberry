@@ -7,13 +7,12 @@ import { tryAsCoreIndex, tryAsServiceGas, tryAsServiceId, tryAsTimeSlot } from "
 import { RefineContext } from "@typeberry/block/refine-context.js";
 import { WorkItem } from "@typeberry/block/work-item.js";
 import { tryAsWorkItemsCount, WorkPackage } from "@typeberry/block/work-package.js";
-import { Bytes, BytesBlob } from "@typeberry/bytes";
-import { asKnownSize, FixedSizeArray, HashDictionary } from "@typeberry/collections";
+import { asKnownSize, Bytes, BytesBlob, FixedSizeArray, HashDictionary } from "@typeberry/bytes";
 import { tinyChainSpec } from "@typeberry/config";
-import { Blake2b, HASH_SIZE, type OpaqueHash } from "@typeberry/hash";
-import { tryAsU16, tryAsU32, tryAsU64 } from "@typeberry/numbers";
+import { Blake2b, HASH_SIZE, type OpaqueHash } from "@typeberry/crypto";
 import { InMemoryService, InMemoryState, PreimageItem, ServiceAccountInfo } from "@typeberry/state";
 import { buildWorkPackageFetchData } from "@typeberry/transition/externalities/fetch-externalities.js";
+import { tryAsU16, tryAsU32, tryAsU64 } from "@typeberry/utils";
 import { AuthorizationError, IsAuthorized } from "./is-authorized.js";
 
 function buildPackageAndFetchData(authCodeHash: CodeHash, authToken: BytesBlob, authConfiguration: BytesBlob) {

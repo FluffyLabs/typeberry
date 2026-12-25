@@ -1,6 +1,6 @@
 import { Preimage } from "@typeberry/block/preimage.js";
 import { BytesBlob } from "@typeberry/bytes";
-import { json } from "@typeberry/json-parser";
+import { json } from "@typeberry/utils";
 
 const preimageFromJson = json.object<Preimage>(
   {

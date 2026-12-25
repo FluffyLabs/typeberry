@@ -1,18 +1,17 @@
 import type { StateRootHash } from "@typeberry/block";
-import { BytesBlob } from "@typeberry/bytes";
-import { SortedSet, TruncatedHashDictionary } from "@typeberry/collections";
-import type { Blake2b } from "@typeberry/hash";
-import { type SerializedStateBackend, StateEntries, type StateKey } from "@typeberry/state-merkleization";
+import { BytesBlob, SortedSet, TruncatedHashDictionary } from "@typeberry/bytes";
+import type { Blake2b } from "@typeberry/crypto";
 import {
-  InMemoryTrie,
+  computeStateRoot,
+  getBlake2bTrieHasher,
   type LeafNode,
   leafComparator,
   NodeType,
   TRIE_NODE_BYTES,
   TrieNode,
   type ValueHash,
-} from "@typeberry/trie";
-import { getBlake2bTrieHasher } from "@typeberry/trie/hasher.js";
+} from "@typeberry/crypto";
+import { type SerializedStateBackend, StateEntries, type StateKey } from "@typeberry/state-merkleization";
 import { assertNever, Result } from "@typeberry/utils";
 
 /** Error during `LeafDb` creation. */
@@ -109,7 +108,7 @@ export class LeafDb implements SerializedStateBackend {
 
   getStateRoot(blake2b: Blake2b): StateRootHash {
     const blake2bTrieHasher = getBlake2bTrieHasher(blake2b);
-    return InMemoryTrie.computeStateRoot(blake2bTrieHasher, this.leafs).asOpaque();
+    return computeStateRoot(blake2bTrieHasher, this.leafs).asOpaque();
   }
 
   intoStateEntries(): StateEntries {

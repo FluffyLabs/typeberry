@@ -1,5 +1,5 @@
+import { asKnownSize } from "@typeberry/bytes";
 import { type CodecRecord, codec, type DescribedBy } from "@typeberry/codec";
-import { asKnownSize } from "@typeberry/collections";
 import { WithDebug } from "@typeberry/utils";
 import { type AssurancesExtrinsic, assurancesExtrinsicCodec } from "./assurances.js";
 import { type TimeSlot, tryAsTimeSlot } from "./common.js";

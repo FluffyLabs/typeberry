@@ -1,6 +1,6 @@
 import type { Epoch } from "@typeberry/block";
 import type { SignedTicket } from "@typeberry/block/tickets.js";
-import { Logger } from "@typeberry/logger";
+import { Logger } from "@typeberry/utils";
 
 const logger = Logger.new(import.meta.filename, "pending-pool");
 

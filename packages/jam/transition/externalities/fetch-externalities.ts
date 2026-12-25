@@ -5,8 +5,7 @@ import { MAX_NUMBER_OF_WORK_ITEMS, WorkPackage, type WorkPackageView } from "@ty
 import { BytesBlob } from "@typeberry/bytes";
 import { codec, Decoder, type DescribedBy, Encoder, SequenceView } from "@typeberry/codec";
 import type { ChainSpec } from "@typeberry/config";
-import { HASH_SIZE } from "@typeberry/hash";
-import { tryAsU16, tryAsU32, tryAsU64, type U64 } from "@typeberry/numbers";
+import { HASH_SIZE } from "@typeberry/crypto";
 import { PendingTransfer } from "@typeberry/pvm";
 import {
   BASE_SERVICE_BALANCE,
@@ -14,6 +13,7 @@ import {
   ELECTIVE_ITEM_BALANCE,
   MAX_RECENT_HISTORY,
 } from "@typeberry/state";
+import { tryAsU16, tryAsU32, tryAsU64, type U64 } from "@typeberry/utils";
 import { GAS_TO_INVOKE_WORK_REPORT } from "../accumulate/accumulate-state.js";
 import { Operand } from "../accumulate/operand.js";
 import { REPORT_TIMEOUT_GRACE_PERIOD } from "../assurances.js";

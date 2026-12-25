@@ -1,7 +1,7 @@
 import assert from "node:assert";
 import { describe, it } from "node:test";
 import { BytesBlob } from "@typeberry/bytes";
-import { parseFromJson } from "@typeberry/json-parser";
+import { parseFromJson } from "@typeberry/utils";
 import { JipChainSpec } from "./jip-chain-spec.js";
 
 const JIP_CHAIN_SPEC_TEST = {

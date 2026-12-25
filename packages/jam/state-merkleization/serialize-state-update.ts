@@ -2,8 +2,7 @@ import type { ServiceId } from "@typeberry/block";
 import { BytesBlob } from "@typeberry/bytes";
 import { type Encode, Encoder } from "@typeberry/codec";
 import type { ChainSpec } from "@typeberry/config";
-import type { Blake2b } from "@typeberry/hash";
-import { tryAsU32 } from "@typeberry/numbers";
+import type { Blake2b } from "@typeberry/crypto";
 import {
   SafroleData,
   type ServicesUpdate,
@@ -16,6 +15,7 @@ import {
   type UpdateStorage,
   UpdateStorageKind,
 } from "@typeberry/state";
+import { tryAsU32 } from "@typeberry/utils";
 import type { StateKey } from "./keys.js";
 import { type StateCodec, serialize } from "./serialize.js";
 

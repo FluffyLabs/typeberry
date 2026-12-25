@@ -1,6 +1,5 @@
 import type { ReadableStreamDefaultReader } from "node:stream/web";
 import { BytesBlob } from "@typeberry/bytes";
-import { Logger } from "@typeberry/logger";
 import {
   encodeMessageLength,
   handleMessageFragmentation,
@@ -10,8 +9,8 @@ import {
   type StreamErrorCallback,
   StreamErrorKind,
 } from "@typeberry/networking";
-import { tryAsU32 } from "@typeberry/numbers";
 import type { OK } from "@typeberry/utils";
+import { Logger, tryAsU32 } from "@typeberry/utils";
 import {
   type StreamHandler,
   type StreamId,

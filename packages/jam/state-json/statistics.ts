@@ -1,8 +1,8 @@
 import { type ServiceGas, type ServiceId, tryAsPerValidator, tryAsServiceGas } from "@typeberry/block";
 import type { ChainSpec } from "@typeberry/config";
-import { type FromJson, json } from "@typeberry/json-parser";
-import type { U16, U32 } from "@typeberry/numbers";
 import { CoreStatistics, ServiceStatistics, StatisticsData, tryAsPerCore, ValidatorStatistics } from "@typeberry/state";
+import type { U16, U32 } from "@typeberry/utils";
+import { type FromJson, json } from "@typeberry/utils";
 
 export class JsonValidatorStatistics {
   static fromJson = json.object<JsonValidatorStatistics, ValidatorStatistics>(

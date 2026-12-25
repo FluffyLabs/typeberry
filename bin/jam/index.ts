@@ -1,20 +1,18 @@
 // biome-ignore-all lint/suspicious/noConsole: bin file
 
 import { Bootnode } from "@typeberry/config";
-import { KnownChainSpec, loadConfig } from "@typeberry/config-node";
-import { ed25519 } from "@typeberry/crypto";
+import { KnownChainSpec, loadConfig, workspacePathFix } from "@typeberry/config-node";
+import { Blake2b, ed25519 } from "@typeberry/crypto";
 import { deriveEd25519SecretKey } from "@typeberry/crypto/key-derivation.js";
-import { Blake2b } from "@typeberry/hash";
-import { Level, Logger } from "@typeberry/logger";
 import { altNameRaw } from "@typeberry/networking";
 import { exportBlocks, getChainSpec, getDatabasePath, importBlocks, JamConfig, main, mainFuzz } from "@typeberry/node";
 import { RpcServer, rpcHandlers } from "@typeberry/rpc";
 import { validation } from "@typeberry/rpc-validation";
-import { asOpaqueType, type Closer, workspacePathFix } from "@typeberry/utils";
-import { installShutdownHandlers } from "@typeberry/utils/shutdown.node.js";
+import { asOpaqueType, Level, Logger } from "@typeberry/utils";
 import { FjallWorkerConfig } from "@typeberry/workers-api-node";
 import { type Arguments, Command, HELP, parseArgs } from "./args.js";
 import { readFuzzEnv, synthesizeFuzzArgs } from "./fuzz-env.js";
+import { type Closer, installShutdownHandlers } from "./shutdown.js";
 
 export * from "./args.js";
 

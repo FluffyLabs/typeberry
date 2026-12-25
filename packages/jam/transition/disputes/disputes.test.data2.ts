@@ -4,11 +4,10 @@ import { tryAsCoreIndex, tryAsPerValidator, tryAsServiceGas, tryAsServiceId, try
 import { RefineContext, type WorkPackageHash } from "@typeberry/block/refine-context.js";
 import { WorkPackageSpec, WorkReport } from "@typeberry/block/work-report.js";
 import { WorkExecResult, WorkRefineLoad, WorkResult } from "@typeberry/block/work-result.js";
-import { Bytes, BytesBlob } from "@typeberry/bytes";
-import { FixedSizeArray } from "@typeberry/collections";
+import { Bytes, BytesBlob, FixedSizeArray } from "@typeberry/bytes";
 import { tinyChainSpec } from "@typeberry/config";
-import { HASH_SIZE } from "@typeberry/hash";
-import { tryAsU8, tryAsU16, tryAsU32 } from "@typeberry/numbers";
+import { HASH_SIZE } from "@typeberry/crypto";
+import { tryAsU8, tryAsU16, tryAsU32 } from "@typeberry/utils";
 import { createCulprit, createFault, createValidatorData, createVerdict } from "./disputes.test.data.js";
 
 export const currentValidatorData = tryAsPerValidator(

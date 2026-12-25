@@ -4,7 +4,7 @@
   "description": "Validation schemas and type definitions for Typeberry JAM JSON-RPC client and server.",
   "main": "index.ts",
   "dependencies": {
-    "@typeberry/hash": "*",
+    "@typeberry/crypto": "*",
     "zod": "^4.6.7"
   },
   "scripts": {

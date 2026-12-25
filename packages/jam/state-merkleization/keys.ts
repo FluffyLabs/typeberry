@@ -1,10 +1,10 @@
 import type { ServiceId } from "@typeberry/block";
 import type { PreimageHash } from "@typeberry/block/preimage.js";
 import { Bytes, BytesBlob } from "@typeberry/bytes";
-import { type Blake2b, HASH_SIZE, type OpaqueHash } from "@typeberry/hash";
-import { tryAsU32, type U32, u32AsLeBytes } from "@typeberry/numbers";
+import { type Blake2b, HASH_SIZE, type OpaqueHash } from "@typeberry/crypto";
 import type { StorageKey } from "@typeberry/state";
 import type { Opaque } from "@typeberry/utils";
+import { tryAsU32, type U32, u32AsLeBytes } from "@typeberry/utils";
 
 export type StateKey = Opaque<OpaqueHash, "stateKey">;
 

@@ -1,8 +1,29 @@
 import type { HeaderHash, TimeSlot } from "@typeberry/block";
 import type { LeafDb } from "@typeberry/database";
-import { Level, Logger } from "@typeberry/logger";
 import type { SerializedState } from "@typeberry/state-merkleization";
-import { memoryTracker, now } from "@typeberry/utils";
+import { Level, Logger, now } from "@typeberry/utils";
+
+const BYTES_IN_MB = 1024 * 1024;
+const toMb = (bytes: number) => (bytes / BYTES_IN_MB).toFixed(1);
+const signedMb = (bytes: number) => `${bytes >= 0 ? "+" : ""}${toMb(bytes)}`;
+
+function memoryTracker(withDetails: boolean): { toString(): string } {
+  let prev: NodeJS.MemoryUsage | null = null;
+  return {
+    toString() {
+      const m = process.memoryUsage();
+      const base = withDetails
+        ? `rss=${toMb(m.rss)}MB heap=${toMb(m.heapUsed)}/${toMb(m.heapTotal)}MB external=${toMb(m.external)}MB arrayBuffers=${toMb(m.arrayBuffers)}MB`
+        : `rss=${toMb(m.rss)}MB heap=${toMb(m.heapUsed)}/${toMb(m.heapTotal)}MB`;
+      const delta =
+        prev === null || !withDetails
+          ? ""
+          : ` (Δrss=${signedMb(m.rss - prev.rss)}MB ΔarrayBuffers=${signedMb(m.arrayBuffers - prev.arrayBuffers)}MB)`;
+      prev = m;
+      return `${base}${delta}`;
+    },
+  };
+}
 
 const logger = Logger.new(import.meta.filename, "stats");
 

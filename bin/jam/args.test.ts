@@ -1,8 +1,8 @@
 import assert from "node:assert";
 import { describe, it } from "node:test";
 import { NODE_DEFAULTS } from "@typeberry/config-node";
-import { tryAsU16 } from "@typeberry/numbers";
-import { deepEqual } from "@typeberry/utils";
+import { tryAsU16 } from "@typeberry/utils";
+import { deepEqual } from "@typeberry/utils/test.js";
 import { Command, parseArgs, type SharedOptions } from "./args.js";
 
 describe("CLI", () => {

@@ -1,7 +1,7 @@
 import assert from "node:assert";
 import { describe, it } from "node:test";
 import { Encoder } from "@typeberry/codec";
-import { tryAsU32 } from "@typeberry/numbers";
+import { tryAsU32 } from "@typeberry/utils";
 import { tryAsServiceGas } from "./common.js";
 import { WorkRefineLoad } from "./work-result.js";
 

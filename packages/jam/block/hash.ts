@@ -1,4 +1,4 @@
-import type { OpaqueHash } from "@typeberry/hash";
+import type { OpaqueHash } from "@typeberry/crypto";
 import type { Opaque } from "@typeberry/utils";
 
 /**

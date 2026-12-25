@@ -1,4 +1,4 @@
-import { tryAsU64 } from "@typeberry/numbers";
+import { tryAsU64 } from "@typeberry/utils";
 
 /**
  * Host call result constants.

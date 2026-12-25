@@ -1,7 +1,8 @@
 import { Bytes } from "@typeberry/bytes";
 import { type CodecRecord, codec } from "@typeberry/codec";
-import { HASH_SIZE, type OpaqueHash } from "@typeberry/hash";
-import { Compatibility, GpVersion, type Opaque, WithDebug } from "@typeberry/utils";
+import { Compatibility, GpVersion } from "@typeberry/config";
+import { HASH_SIZE, type OpaqueHash } from "@typeberry/crypto";
+import { type Opaque, WithDebug } from "@typeberry/utils";
 import { ignoreValueWithDefault } from "./codec-utils.js";
 import { type StateRootHash, type TimeSlot, tryAsTimeSlot } from "./common.js";
 import type { HeaderHash } from "./hash.js";

@@ -3,8 +3,7 @@ import { describe, it } from "node:test";
 import { tryAsEpoch } from "@typeberry/block";
 import { SignedTicket, tryAsTicketAttempt } from "@typeberry/block/tickets.js";
 import { Bytes } from "@typeberry/bytes";
-import { BANDERSNATCH_PROOF_BYTES } from "@typeberry/crypto";
-import { HASH_SIZE } from "@typeberry/hash";
+import { BANDERSNATCH_PROOF_BYTES, HASH_SIZE } from "@typeberry/crypto";
 import { AcceptTicketsValidator, DenyTicketsValidator, ValidationError } from "./ticket-validator.js";
 
 const E1 = tryAsEpoch(1);

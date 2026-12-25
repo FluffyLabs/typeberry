@@ -1,8 +1,8 @@
 import { Bytes, BytesBlob } from "@typeberry/bytes";
-import type { Blake2b } from "@typeberry/hash";
-import { type U32, u32AsLeBytes } from "@typeberry/numbers";
 import type { Opaque } from "@typeberry/utils";
+import { type U32, u32AsLeBytes } from "@typeberry/utils";
 import { type BandersnatchKey, publicKey } from "./bandersnatch.js";
+import type { Blake2b } from "./blake2b.js";
 import { type Ed25519Key, privateKey } from "./ed25519.js";
 
 export const SEED_SIZE = 32;

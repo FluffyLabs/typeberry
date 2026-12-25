@@ -2,9 +2,8 @@ import { Header, type HeaderHash, type TimeSlot } from "@typeberry/block";
 import type { BytesBlob } from "@typeberry/bytes";
 import { type CodecRecord, codec, Decoder, Encoder } from "@typeberry/codec";
 import type { ChainSpec } from "@typeberry/config";
-import { HASH_SIZE } from "@typeberry/hash";
-import { Logger } from "@typeberry/logger";
-import { WithDebug } from "@typeberry/utils";
+import { HASH_SIZE } from "@typeberry/crypto";
+import { Logger, WithDebug } from "@typeberry/utils";
 import { type StreamHandler, type StreamId, type StreamMessageSender, tryAsStreamKind } from "./stream.js";
 
 /**

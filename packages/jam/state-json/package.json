@@ -14,12 +14,8 @@
     "@typeberry/block-json": "*",
     "@typeberry/bytes": "*",
     "@typeberry/codec": "*",
-    "@typeberry/collections": "*",
     "@typeberry/config": "*",
     "@typeberry/crypto": "*",
-    "@typeberry/hash": "*",
-    "@typeberry/json-parser": "*",
-    "@typeberry/numbers": "*",
     "@typeberry/state": "*",
     "@typeberry/state-merkleization": "*",
     "@typeberry/utils": "*"

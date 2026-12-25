@@ -4,7 +4,7 @@ import { afterEach, before, beforeEach, describe, it } from "node:test";
 import { testBlockView } from "@typeberry/block/test-helpers.js";
 import { Bytes } from "@typeberry/bytes";
 import { tinyChainSpec } from "@typeberry/config";
-import { Blake2b, HASH_SIZE, WithHash } from "@typeberry/hash";
+import { Blake2b, HASH_SIZE, WithHash } from "@typeberry/crypto";
 import { FjallBlocks } from "./blocks.js";
 import { FjallRoot } from "./root.js";
 

@@ -2,7 +2,7 @@ import { describe, it } from "node:test";
 import type { BytesBlob } from "@typeberry/bytes";
 import { type Encode, Encoder } from "@typeberry/codec";
 import { tinyChainSpec } from "@typeberry/config";
-import { deepEqual } from "@typeberry/utils";
+import { deepEqual } from "@typeberry/utils/test.js";
 import { accumulationQueueCodec } from "./accumulation-queue.js";
 import { availabilityAssignmentsCodec } from "./assurances.js";
 import { authPoolsCodec, authQueuesCodec } from "./auth.js";

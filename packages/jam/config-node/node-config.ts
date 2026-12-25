@@ -1,9 +1,7 @@
 import fs from "node:fs";
 import os from "node:os";
 import { getDefaultConfig, getDevTinyConfig } from "@typeberry/configs";
-import { type FromJson, json, parseFromJson } from "@typeberry/json-parser";
-import { Logger } from "@typeberry/logger";
-import { isBrowser } from "@typeberry/utils";
+import { type FromJson, json, Logger, parseFromJson } from "@typeberry/utils";
 import { JipChainSpec } from "./jip-chain-spec.js";
 import { RpcOptions } from "./rpc.js";
 
@@ -16,7 +14,7 @@ export const DEV_TINY_CONFIG = "dev";
 export const DEFAULT_CONFIG = "default";
 
 export const NODE_DEFAULTS = {
-  name: isBrowser() ? "browser" : os.hostname(),
+  name: os.hostname(),
   config: [DEFAULT_CONFIG],
 };
 

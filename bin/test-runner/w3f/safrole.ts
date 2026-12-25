@@ -11,25 +11,23 @@ import {
 } from "@typeberry/block";
 import type { SignedTicket, Ticket, TicketsExtrinsic } from "@typeberry/block/tickets.js";
 import { fromJson } from "@typeberry/block-json";
-import { Bytes } from "@typeberry/bytes";
+import { asKnownSize, Bytes, FixedSizeArray, SortedSet } from "@typeberry/bytes";
 import { Decoder, Encoder } from "@typeberry/codec";
-import { asKnownSize, FixedSizeArray, SortedSet } from "@typeberry/collections";
 import type { ChainSpec } from "@typeberry/config";
-import { BANDERSNATCH_KEY_BYTES, ED25519_KEY_BYTES, type Ed25519Key } from "@typeberry/crypto";
+import { BANDERSNATCH_KEY_BYTES, Blake2b, ED25519_KEY_BYTES, type Ed25519Key } from "@typeberry/crypto";
 import {
   BANDERSNATCH_PROOF_BYTES,
   BANDERSNATCH_RING_ROOT_BYTES,
   type BandersnatchRingRoot,
 } from "@typeberry/crypto/bandersnatch.js";
-import { Blake2b } from "@typeberry/hash";
-import { type FromJson, json } from "@typeberry/json-parser";
 import { Safrole } from "@typeberry/safrole";
 import { BandernsatchWasm } from "@typeberry/safrole/bandersnatch-wasm.js";
 import { type OkResult, SafroleErrorCode, type SafroleState } from "@typeberry/safrole/safrole.js";
 import { ENTROPY_ENTRIES, hashComparator, type ValidatorData } from "@typeberry/state";
 import { TicketsOrKeys, ticketFromJson, validatorDataFromJson } from "@typeberry/state-json";
 import { copyAndUpdateState } from "@typeberry/transition/test.utils.js";
-import { deepEqual, Result } from "@typeberry/utils";
+import { type FromJson, json, Result } from "@typeberry/utils";
+import { deepEqual } from "@typeberry/utils/test.js";
 import type { RunOptions } from "../common.js";
 
 namespace safroleFromJson {

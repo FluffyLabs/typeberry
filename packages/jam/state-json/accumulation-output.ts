@@ -1,6 +1,6 @@
 import { fromJson } from "@typeberry/block-json";
-import { json } from "@typeberry/json-parser";
 import { AccumulationOutput } from "@typeberry/state/accumulation-output.js";
+import { json } from "@typeberry/utils";
 
 export const accumulationOutput = json.object<AccumulationOutput>(
   {

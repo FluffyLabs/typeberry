@@ -12,8 +12,7 @@ import util from "node:util";
 import { type Decode, Decoder } from "@typeberry/codec";
 import { type ChainSpec, tinyChainSpec } from "@typeberry/config";
 import { initWasm } from "@typeberry/crypto";
-import { type FromJson, parseFromJson } from "@typeberry/json-parser";
-import { Level, Logger } from "@typeberry/logger";
+import { type FromJson, Level, Logger, parseFromJson } from "@typeberry/utils";
 import minimist from "minimist";
 
 Logger.configureAll(process.env.JAM_LOG ?? "", Level.LOG);

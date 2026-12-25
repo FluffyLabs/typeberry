@@ -1,6 +1,5 @@
 import type { BytesBlob } from "@typeberry/bytes";
-import { tryAsU32, type U32 } from "@typeberry/numbers";
-import { OK, Result } from "@typeberry/utils";
+import { OK, Result, tryAsU32, type U32 } from "@typeberry/utils";
 import { HostCallMemory } from "./host-call-memory.js";
 import {
   type Gas,

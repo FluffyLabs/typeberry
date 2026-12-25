@@ -16,12 +16,10 @@
     "@matrixai/quic": "2.0.9",
     "@peculiar/webcrypto": "2.0.0",
     "@peculiar/x509": "3.1.0",
-    "reflect-metadata": "0.2.2",
     "@typeberry/bytes": "*",
     "@typeberry/config": "*",
     "@typeberry/crypto": "*",
-    "@typeberry/logger": "*",
-    "@typeberry/numbers": "*",
-    "@typeberry/utils": "*"
+    "@typeberry/utils": "*",
+    "reflect-metadata": "0.2.2"
   }
 }

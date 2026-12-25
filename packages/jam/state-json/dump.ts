@@ -1,11 +1,9 @@
 import { type EntropyHash, type PerEpochBlock, tryAsPerEpochBlock, tryAsServiceGas } from "@typeberry/block";
 import type { AuthorizerHash, WorkPackageHash } from "@typeberry/block/refine-context.js";
 import { fromJson } from "@typeberry/block-json";
-import { Bytes } from "@typeberry/bytes";
-import { asKnownSize, HashSet, SortedArray } from "@typeberry/collections";
+import { asKnownSize, Bytes, HashSet, SortedArray } from "@typeberry/bytes";
 import type { ChainSpec } from "@typeberry/config";
 import { BANDERSNATCH_RING_ROOT_BYTES } from "@typeberry/crypto/bandersnatch.js";
-import { json } from "@typeberry/json-parser";
 import {
   type AccumulationOutput,
   AUTHORIZATION_QUEUE_SIZE,
@@ -18,6 +16,7 @@ import {
   type State,
   tryAsPerCore,
 } from "@typeberry/state";
+import { json } from "@typeberry/utils";
 import { JsonService } from "./accounts.js";
 import { accumulationOutput } from "./accumulation-output.js";
 import { availabilityAssignmentFromJson } from "./availability-assignment.js";

@@ -4,14 +4,12 @@ import { RefineContext, type WorkPackageHash, WorkPackageInfo } from "@typeberry
 import { tryAsWorkItemsCount } from "@typeberry/block/work-package.js";
 import { WorkPackageSpec, WorkReport } from "@typeberry/block/work-report.js";
 import { WorkExecResult, WorkRefineLoad, WorkResult } from "@typeberry/block/work-result.js";
-
-import { Bytes, BytesBlob } from "@typeberry/bytes";
-import { asKnownSize, FixedSizeArray, HashSet } from "@typeberry/collections";
+import { asKnownSize, Bytes, BytesBlob, FixedSizeArray, HashSet } from "@typeberry/bytes";
 import { tinyChainSpec } from "@typeberry/config";
-import { HASH_SIZE } from "@typeberry/hash";
-import { tryAsU16, tryAsU32 } from "@typeberry/numbers";
+import { HASH_SIZE } from "@typeberry/crypto";
 import { InMemoryState, NotYetAccumulatedReport, PrivilegedServices, tryAsPerCore } from "@typeberry/state";
-import { deepEqual } from "@typeberry/utils";
+import { tryAsU16, tryAsU32 } from "@typeberry/utils";
+import { deepEqual } from "@typeberry/utils/test.js";
 import { AccumulateQueue, pruneQueue } from "./accumulate-queue.js";
 
 describe("accumulate-queue", () => {

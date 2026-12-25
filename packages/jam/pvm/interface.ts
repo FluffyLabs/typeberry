@@ -1,5 +1,13 @@
-import { tryAsU32, tryAsU64, type U32, type U64 } from "@typeberry/numbers";
-import { asOpaqueType, type OK, type Opaque, type Result } from "@typeberry/utils";
+import {
+  asOpaqueType,
+  type OK,
+  type Opaque,
+  type Result,
+  tryAsU32,
+  tryAsU64,
+  type U32,
+  type U64,
+} from "@typeberry/utils";
 
 export const NO_OF_REGISTERS = 13;
 export const REGISTER_BYTE_SIZE = 8;

@@ -1,8 +1,7 @@
-import { loadConfig, NODE_DEFAULTS } from "@typeberry/config-node";
-import { Blake2b } from "@typeberry/hash";
+import { loadConfig, NODE_DEFAULTS, workspacePathFix } from "@typeberry/config-node";
+import { Blake2b } from "@typeberry/crypto";
 import { getChainSpec, getDatabasePath } from "@typeberry/node";
 import { validation } from "@typeberry/rpc-validation";
-import { workspacePathFix } from "@typeberry/utils";
 import { FjallWorkerConfig } from "@typeberry/workers-api-node";
 import { handlers } from "../src/handlers.js";
 import { RpcServer } from "../src/server.js";

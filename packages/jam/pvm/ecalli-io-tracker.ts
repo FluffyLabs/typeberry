@@ -1,4 +1,4 @@
-import type { U32, U64 } from "@typeberry/numbers";
+import type { U32, U64 } from "@typeberry/utils";
 
 export interface IoTracker {
   setReg(idx: number, val: U64): void;

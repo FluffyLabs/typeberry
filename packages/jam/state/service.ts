@@ -9,11 +9,10 @@ import {
 } from "@typeberry/block";
 import type { PreimageHash } from "@typeberry/block/preimage.js";
 import type { BytesBlob } from "@typeberry/bytes";
+import { asKnownSize, type KnownSizeArray } from "@typeberry/bytes";
 import { type CodecRecord, codec, type DescribedBy, Descriptor } from "@typeberry/codec";
-import { asKnownSize, type KnownSizeArray } from "@typeberry/collections";
-import { HASH_SIZE } from "@typeberry/hash";
-import { tryAsU64, type U32, type U64 } from "@typeberry/numbers";
-import { asOpaqueType, type Opaque, WithDebug } from "@typeberry/utils";
+import { HASH_SIZE } from "@typeberry/crypto";
+import { asOpaqueType, type Opaque, tryAsU64, type U32, type U64, WithDebug } from "@typeberry/utils";
 
 /**
  * `B_S`: The basic minimum balance which all services require.

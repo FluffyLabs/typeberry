@@ -3,7 +3,7 @@ import type { AuthorizerHash, ExportsRootHash, WorkPackageHash } from "@typeberr
 import { WorkExecResult } from "@typeberry/block/work-result.js";
 import { BytesBlob } from "@typeberry/bytes";
 import { type CodecRecord, codec } from "@typeberry/codec";
-import { HASH_SIZE, type OpaqueHash } from "@typeberry/hash";
+import { HASH_SIZE, type OpaqueHash } from "@typeberry/crypto";
 import { WithDebug } from "@typeberry/utils";
 
 /**

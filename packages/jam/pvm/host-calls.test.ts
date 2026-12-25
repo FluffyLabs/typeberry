@@ -10,10 +10,9 @@ import {
 } from "@typeberry/block";
 import { Bytes, BytesBlob } from "@typeberry/bytes";
 import { tinyChainSpec } from "@typeberry/config";
-import { HASH_SIZE } from "@typeberry/hash";
-import { tryAsU32, tryAsU64 } from "@typeberry/numbers";
+import { HASH_SIZE } from "@typeberry/crypto";
 import { ServiceAccountInfo } from "@typeberry/state";
-import { OK, Result } from "@typeberry/utils";
+import { OK, Result, tryAsU32, tryAsU64 } from "@typeberry/utils";
 import {
   EjectError,
   NewServiceError,

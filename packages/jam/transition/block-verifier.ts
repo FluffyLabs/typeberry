@@ -1,7 +1,7 @@
 import type { BlockView, HeaderHash } from "@typeberry/block";
 import { Bytes } from "@typeberry/bytes";
+import { HASH_SIZE } from "@typeberry/crypto";
 import type { BlocksDb } from "@typeberry/database";
-import { HASH_SIZE } from "@typeberry/hash";
 import { Result } from "@typeberry/utils";
 import type { TransitionHasher } from "./hasher.js";
 

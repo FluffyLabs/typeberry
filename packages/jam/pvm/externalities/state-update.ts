@@ -2,9 +2,8 @@ import type { CoreIndex, PerValidator, ServiceId, TimeSlot } from "@typeberry/bl
 import type { PreimageHash } from "@typeberry/block/preimage.js";
 import type { AuthorizerHash } from "@typeberry/block/refine-context.js";
 import type { BytesBlob } from "@typeberry/bytes";
-import { asKnownSize, type FixedSizeArray } from "@typeberry/collections";
-import type { OpaqueHash } from "@typeberry/hash";
-import { isU32, isU64, tryAsU32, type U64 } from "@typeberry/numbers";
+import { asKnownSize, type FixedSizeArray } from "@typeberry/bytes";
+import type { OpaqueHash } from "@typeberry/crypto";
 import {
   type AUTHORIZATION_QUEUE_SIZE,
   LookupHistoryItem,
@@ -22,7 +21,7 @@ import {
   UpdateStorage,
   type ValidatorData,
 } from "@typeberry/state";
-import { assertNever, check, OK, Result } from "@typeberry/utils";
+import { assertNever, check, isU32, isU64, OK, Result, tryAsU32, type U64 } from "@typeberry/utils";
 import type { PendingTransfer } from "./pending-transfer.js";
 
 export const InsufficientFundsError = "insufficient funds";

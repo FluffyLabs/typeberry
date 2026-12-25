@@ -9,10 +9,7 @@ import {
 } from "@typeberry/block";
 import type { PreimageHash } from "@typeberry/block/preimage.js";
 import { fromJson } from "@typeberry/block-json";
-import { BytesBlob } from "@typeberry/bytes";
-import { HashDictionary } from "@typeberry/collections";
-import { json } from "@typeberry/json-parser";
-import { tryAsU32, tryAsU64, type U32, type U64 } from "@typeberry/numbers";
+import { BytesBlob, HashDictionary } from "@typeberry/bytes";
 import {
   InMemoryService,
   LookupHistoryItem,
@@ -22,7 +19,7 @@ import {
   StorageItem,
   type StorageKey,
 } from "@typeberry/state";
-import { asOpaqueType } from "@typeberry/utils";
+import { asOpaqueType, json, tryAsU32, tryAsU64, type U32, type U64 } from "@typeberry/utils";
 
 class JsonServiceInfo {
   static fromJson = json.object<JsonServiceInfo, ServiceAccountInfo>(

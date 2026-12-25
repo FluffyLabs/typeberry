@@ -14,15 +14,13 @@ import { RefineContext, WorkPackageInfo } from "@typeberry/block/refine-context.
 import { SignedTicket, tryAsTicketAttempt } from "@typeberry/block/tickets.js";
 import { WorkPackageSpec, WorkReport } from "@typeberry/block/work-report.js";
 import { WorkExecResult, WorkRefineLoad, WorkResult } from "@typeberry/block/work-result.js";
-import { Bytes, BytesBlob } from "@typeberry/bytes";
+import { asKnownSize, Bytes, BytesBlob } from "@typeberry/bytes";
 import { Decoder, Encoder } from "@typeberry/codec";
-import { asKnownSize } from "@typeberry/collections";
 import { tinyChainSpec } from "@typeberry/config";
-import { ED25519_SIGNATURE_BYTES } from "@typeberry/crypto";
+import { Blake2b, ED25519_SIGNATURE_BYTES, HASH_SIZE, keccak } from "@typeberry/crypto";
 import { BANDERSNATCH_PROOF_BYTES } from "@typeberry/crypto/bandersnatch.js";
-import { Blake2b, HASH_SIZE, keccak } from "@typeberry/hash";
-import { tryAsU16, tryAsU32 } from "@typeberry/numbers";
-import { asOpaqueType, deepEqual } from "@typeberry/utils";
+import { asOpaqueType, tryAsU16, tryAsU32 } from "@typeberry/utils";
+import { deepEqual } from "@typeberry/utils/test.js";
 import { TransitionHasher } from "./hasher.js";
 
 describe("TransitionHasher", () => {

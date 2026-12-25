@@ -2,7 +2,7 @@ import QuicLogger, { formatting, LogLevel, StreamHandler } from "@matrixai/logge
 import { events, QUICClient, type QUICConnection, QUICServer, QUICSocket } from "@matrixai/quic";
 import { BytesBlob } from "@typeberry/bytes";
 import type { Ed25519Pair } from "@typeberry/crypto/ed25519.js";
-import { Level, Logger } from "@typeberry/logger";
+import { Level, Logger } from "@typeberry/utils";
 import {
   altNameRaw,
   certToPEM,

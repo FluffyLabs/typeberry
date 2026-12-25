@@ -1,7 +1,7 @@
 import assert from "node:assert";
 import { describe, it } from "node:test";
 import { codec } from "@typeberry/codec";
-import { tryAsU64, type U64 } from "@typeberry/numbers";
+import { tryAsU64, type U64 } from "@typeberry/utils";
 import { Channel } from "./channel.js";
 import { DirectPort } from "./port.js";
 import { createProtocol } from "./protocol.js";

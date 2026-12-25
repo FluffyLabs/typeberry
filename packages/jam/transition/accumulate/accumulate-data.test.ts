@@ -4,11 +4,10 @@ import { testWorkReportHex } from "@typeberry/block/test-helpers.js";
 import { WorkReport } from "@typeberry/block/work-report.js";
 import { Bytes, BytesBlob } from "@typeberry/bytes";
 import { Decoder } from "@typeberry/codec";
-import { ArrayView } from "@typeberry/collections";
 import { tinyChainSpec } from "@typeberry/config";
-import { tryAsU64 } from "@typeberry/numbers";
 import { PendingTransfer, TRANSFER_MEMO_BYTES } from "@typeberry/pvm";
-import { deepEqual } from "@typeberry/utils";
+import { tryAsU64 } from "@typeberry/utils";
+import { deepEqual } from "@typeberry/utils/test.js";
 import { AccumulateData } from "./accumulate-data.js";
 import { Operand } from "./operand.js";
 
@@ -62,7 +61,7 @@ describe("AccumulateData", () => {
     it("should return correct operands for a report", () => {
       const serviceId = tryAsServiceId(129);
       const report = getWorkReport();
-      const reports = ArrayView.from([report]);
+      const reports = [report];
       const accumulateData = new AccumulateData(reports, [], new Map());
       const expectedOperands = transformReportToOperands(report);
 
@@ -76,7 +75,7 @@ describe("AccumulateData", () => {
     it("should return correct reports length for a report", () => {
       const serviceId = tryAsServiceId(129);
       const report = getWorkReport();
-      const reports = ArrayView.from([report]);
+      const reports = [report];
       const accumulateData = new AccumulateData(reports, [], new Map());
       const expectedLength = report.results.length;
 
@@ -90,7 +89,7 @@ describe("AccumulateData", () => {
     it("should return correct gas cost for a report", () => {
       const serviceId = tryAsServiceId(129);
       const report = getWorkReport();
-      const reports = ArrayView.from([report]);
+      const reports = [report];
       const accumulateData = new AccumulateData(reports, [], new Map());
       const expectedGasCost = report.results.reduce((acc, result) => acc + result.gas, 0n);
 
@@ -105,7 +104,7 @@ describe("AccumulateData", () => {
       const autoAccumulateGas = 100n;
       const autoAccumulateServices = createAutoAccumulate([[129, autoAccumulateGas]]);
 
-      const reports = ArrayView.from([report]);
+      const reports = [report];
       const accumulateData = new AccumulateData(reports, [], autoAccumulateServices);
       const expectedGasCost = report.results.reduce((acc, result) => acc + result.gas, 0n) + autoAccumulateGas;
 
@@ -117,7 +116,7 @@ describe("AccumulateData", () => {
 
   describe("getServiceIds", () => {
     it("should return empty array when no reports and auto accumulate services", () => {
-      const accumulateData = new AccumulateData(ArrayView.from([]), [], new Map());
+      const accumulateData = new AccumulateData([], [], new Map());
 
       const result = accumulateData.getServiceIds();
 
@@ -125,7 +124,7 @@ describe("AccumulateData", () => {
     });
 
     it("should return unique service ids from reports", () => {
-      const reports = ArrayView.from([getWorkReport(), getWorkReport()]);
+      const reports = [getWorkReport(), getWorkReport()];
       const expectedServiceIds = [129].map(tryAsServiceId);
       const accumulateData = new AccumulateData(reports, [], new Map());
 
@@ -140,7 +139,7 @@ describe("AccumulateData", () => {
         [129, 0n],
       ]);
       const expectedServiceIds = [129].map(tryAsServiceId);
-      const accumulateData = new AccumulateData(ArrayView.from([]), [], autoAccumulateServices);
+      const accumulateData = new AccumulateData([], [], autoAccumulateServices);
 
       const result = accumulateData.getServiceIds();
 
@@ -148,7 +147,7 @@ describe("AccumulateData", () => {
     });
 
     it("should return unique service ids from reports and auto accumulate services", () => {
-      const reports = ArrayView.from([getWorkReport()]);
+      const reports = [getWorkReport()];
       const autoAccumulateServices = createAutoAccumulate([[129, 0n]]);
       const expectedServiceIds = [129].map(tryAsServiceId);
       const accumulateData = new AccumulateData(reports, [], autoAccumulateServices);
@@ -164,7 +163,7 @@ describe("AccumulateData", () => {
       const serviceId = tryAsServiceId(129);
       const transfer = getTransfer(serviceId);
       const transfers = [transfer];
-      const accumulateData = new AccumulateData(ArrayView.from([]), transfers, new Map());
+      const accumulateData = new AccumulateData([], transfers, new Map());
 
       const result = accumulateData.getTransfers(serviceId);
 
@@ -176,7 +175,7 @@ describe("AccumulateData", () => {
     it("should return operands for a service id", () => {
       const serviceId = tryAsServiceId(129);
       const report = getWorkReport();
-      const reports = ArrayView.from([report]);
+      const reports = [report];
       const accumulateData = new AccumulateData(reports, [], new Map());
       const expectedOperands = transformReportToOperands(report);
 

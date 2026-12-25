@@ -1,10 +1,10 @@
 import assert from "node:assert";
 import { before, describe, it } from "node:test";
 import { Bytes } from "@typeberry/bytes";
-import { Blake2b } from "@typeberry/hash";
-import { tryAsU32 } from "@typeberry/numbers";
-import { deepEqual } from "@typeberry/utils";
+import { tryAsU32 } from "@typeberry/utils";
+import { deepEqual } from "@typeberry/utils/test.js";
 import type { BandersnatchKey } from "./bandersnatch.js";
+import { Blake2b } from "./blake2b.js";
 import type { Ed25519Key } from "./ed25519.js";
 import { initWasm } from "./index.js";
 import {
@@ -30,8 +30,10 @@ describe("Key Derivation: trivial seed", () => {
     const seed = trivialSeed(tryAsU32(1));
     assert.deepStrictEqual(
       seed,
-      Bytes.fromNumbers(
-        [1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0],
+      Bytes.fromBlob(
+        new Uint8Array([
+          1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0,
+        ]),
         SEED_SIZE,
       ).asOpaque<KeySeed>(),
     );
@@ -40,8 +42,10 @@ describe("Key Derivation: trivial seed", () => {
     const seed = trivialSeed(tryAsU32(2));
     assert.deepStrictEqual(
       seed,
-      Bytes.fromNumbers(
-        [2, 0, 0, 0, 2, 0, 0, 0, 2, 0, 0, 0, 2, 0, 0, 0, 2, 0, 0, 0, 2, 0, 0, 0, 2, 0, 0, 0, 2, 0, 0, 0],
+      Bytes.fromBlob(
+        new Uint8Array([
+          2, 0, 0, 0, 2, 0, 0, 0, 2, 0, 0, 0, 2, 0, 0, 0, 2, 0, 0, 0, 2, 0, 0, 0, 2, 0, 0, 0, 2, 0, 0, 0,
+        ]),
         SEED_SIZE,
       ).asOpaque<KeySeed>(),
     );
@@ -50,8 +54,10 @@ describe("Key Derivation: trivial seed", () => {
     const seed = trivialSeed(tryAsU32(3));
     assert.deepStrictEqual(
       seed,
-      Bytes.fromNumbers(
-        [3, 0, 0, 0, 3, 0, 0, 0, 3, 0, 0, 0, 3, 0, 0, 0, 3, 0, 0, 0, 3, 0, 0, 0, 3, 0, 0, 0, 3, 0, 0, 0],
+      Bytes.fromBlob(
+        new Uint8Array([
+          3, 0, 0, 0, 3, 0, 0, 0, 3, 0, 0, 0, 3, 0, 0, 0, 3, 0, 0, 0, 3, 0, 0, 0, 3, 0, 0, 0, 3, 0, 0, 0,
+        ]),
         SEED_SIZE,
       ).asOpaque<KeySeed>(),
     );
@@ -60,8 +66,10 @@ describe("Key Derivation: trivial seed", () => {
     const seed = trivialSeed(tryAsU32(4));
     assert.deepStrictEqual(
       seed,
-      Bytes.fromNumbers(
-        [4, 0, 0, 0, 4, 0, 0, 0, 4, 0, 0, 0, 4, 0, 0, 0, 4, 0, 0, 0, 4, 0, 0, 0, 4, 0, 0, 0, 4, 0, 0, 0],
+      Bytes.fromBlob(
+        new Uint8Array([
+          4, 0, 0, 0, 4, 0, 0, 0, 4, 0, 0, 0, 4, 0, 0, 0, 4, 0, 0, 0, 4, 0, 0, 0, 4, 0, 0, 0, 4, 0, 0, 0,
+        ]),
         SEED_SIZE,
       ).asOpaque<KeySeed>(),
     );
@@ -70,8 +78,10 @@ describe("Key Derivation: trivial seed", () => {
     const seed = trivialSeed(tryAsU32(5));
     assert.deepStrictEqual(
       seed,
-      Bytes.fromNumbers(
-        [5, 0, 0, 0, 5, 0, 0, 0, 5, 0, 0, 0, 5, 0, 0, 0, 5, 0, 0, 0, 5, 0, 0, 0, 5, 0, 0, 0, 5, 0, 0, 0],
+      Bytes.fromBlob(
+        new Uint8Array([
+          5, 0, 0, 0, 5, 0, 0, 0, 5, 0, 0, 0, 5, 0, 0, 0, 5, 0, 0, 0, 5, 0, 0, 0, 5, 0, 0, 0, 5, 0, 0, 0,
+        ]),
         SEED_SIZE,
       ).asOpaque<KeySeed>(),
     );
@@ -80,11 +90,11 @@ describe("Key Derivation: trivial seed", () => {
     const seed = trivialSeed(tryAsU32(0xdeadbeef));
     assert.deepStrictEqual(
       seed,
-      Bytes.fromNumbers(
-        [
+      Bytes.fromBlob(
+        new Uint8Array([
           0xef, 0xbe, 0xad, 0xde, 0xef, 0xbe, 0xad, 0xde, 0xef, 0xbe, 0xad, 0xde, 0xef, 0xbe, 0xad, 0xde, 0xef, 0xbe,
           0xad, 0xde, 0xef, 0xbe, 0xad, 0xde, 0xef, 0xbe, 0xad, 0xde, 0xef, 0xbe, 0xad, 0xde,
-        ],
+        ]),
         SEED_SIZE,
       ).asOpaque<KeySeed>(),
     );

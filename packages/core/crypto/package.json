@@ -1,7 +1,7 @@
 {
   "name": "@typeberry/crypto",
   "version": "0.11.0",
-  "description": "JAM crypto-related utilities.",
+  "description": "JAM cryptography, hashing, trie, and binary merkleization.",
   "main": "index.ts",
   "scripts": {
     "test": "tsx --test $(find . -type f -name '*.test.ts' | tr '\\n' ' ')"
@@ -9,10 +9,9 @@
   "dependencies": {
     "@noble/ed25519": "3.3.0",
     "@typeberry/bytes": "*",
-    "@typeberry/hash": "*",
     "@typeberry/native": "0.6.1",
-    "@typeberry/numbers": "*",
-    "@typeberry/utils": "*"
+    "@typeberry/utils": "*",
+    "hash-wasm": "4.13.0"
   },
   "author": "Fluffy Labs",
   "license": "MPL-2.0",

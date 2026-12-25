@@ -1,12 +1,11 @@
 import { describe, it } from "node:test";
 import { tryAsPerValidator, tryAsTimeSlot } from "@typeberry/block";
 import { ReportGuarantee } from "@typeberry/block/guarantees.js";
-import { Bytes, BytesBlob } from "@typeberry/bytes";
-import { HashSet } from "@typeberry/collections";
+import { Bytes, BytesBlob, HashSet } from "@typeberry/bytes";
 import { tinyChainSpec } from "@typeberry/config";
-import { ED25519_SIGNATURE_BYTES, type Ed25519Key } from "@typeberry/crypto";
-import { Blake2b } from "@typeberry/hash";
-import { asOpaqueType, deepEqual } from "@typeberry/utils";
+import { Blake2b, ED25519_SIGNATURE_BYTES, type Ed25519Key } from "@typeberry/crypto";
+import { asOpaqueType } from "@typeberry/utils";
+import { deepEqual } from "@typeberry/utils/test.js";
 import { ReportsError } from "./error.js";
 import {
   ENTROPY,

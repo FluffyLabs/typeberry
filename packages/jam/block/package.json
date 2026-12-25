@@ -6,11 +6,8 @@
   "dependencies": {
     "@typeberry/bytes": "*",
     "@typeberry/codec": "*",
-    "@typeberry/collections": "*",
     "@typeberry/config": "*",
     "@typeberry/crypto": "*",
-    "@typeberry/hash": "*",
-    "@typeberry/numbers": "*",
     "@typeberry/utils": "*"
   },
   "scripts": {

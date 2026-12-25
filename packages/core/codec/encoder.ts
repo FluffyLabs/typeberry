@@ -1,8 +1,6 @@
 import type { BitVec } from "@typeberry/bytes";
 import { Bytes, BytesBlob } from "@typeberry/bytes";
-import { tryAsU32, type U32 } from "@typeberry/numbers";
-import { check } from "@typeberry/utils";
-import { tryAsU8 } from "../numbers/index.js";
+import { check, tryAsU8, tryAsU32, type U32 } from "@typeberry/utils";
 
 /** Hint for how big the encoded object will be. */
 export type SizeHint = {

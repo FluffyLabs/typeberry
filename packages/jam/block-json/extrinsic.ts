@@ -1,6 +1,6 @@
 import { Extrinsic } from "@typeberry/block";
 import type { ChainSpec } from "@typeberry/config";
-import { json } from "@typeberry/json-parser";
+import { json } from "@typeberry/utils";
 
 import { getAssurancesExtrinsicFromJson } from "./assurances-extrinsic.js";
 import { disputesExtrinsicFromJson } from "./disputes-extrinsic.js";

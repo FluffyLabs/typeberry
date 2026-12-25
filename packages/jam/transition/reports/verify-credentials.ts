@@ -1,7 +1,7 @@
 import type { CoreIndex, PerValidator, TimeSlot, WorkReportHash } from "@typeberry/block";
 import { type GuaranteesExtrinsicView, REQUIRED_CREDENTIALS_RANGE } from "@typeberry/block/guarantees.js";
+import type { KnownSizeArray } from "@typeberry/bytes";
 import { BytesBlob } from "@typeberry/bytes";
-import type { KnownSizeArray } from "@typeberry/collections";
 import type { Ed25519Key, ed25519 } from "@typeberry/crypto";
 import { Result } from "@typeberry/utils";
 import { ReportsError } from "./error.js";

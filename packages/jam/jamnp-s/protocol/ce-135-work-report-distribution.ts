@@ -2,12 +2,10 @@ import type { TimeSlot } from "@typeberry/block";
 import { codecKnownSizeArray, codecWithContext } from "@typeberry/block/codec-utils.js";
 import { Credential } from "@typeberry/block/guarantees.js";
 import { WorkReport } from "@typeberry/block/work-report.js";
-import type { BytesBlob } from "@typeberry/bytes";
+import type { BytesBlob, KnownSizeArray } from "@typeberry/bytes";
 import { type CodecRecord, codec, Decoder, Encoder } from "@typeberry/codec";
-import type { KnownSizeArray } from "@typeberry/collections";
 import type { ChainSpec } from "@typeberry/config";
-import { Logger } from "@typeberry/logger";
-import { WithDebug } from "@typeberry/utils";
+import { Logger, WithDebug } from "@typeberry/utils";
 import { type StreamHandler, type StreamId, type StreamMessageSender, tryAsStreamKind } from "./stream.js";
 
 /**

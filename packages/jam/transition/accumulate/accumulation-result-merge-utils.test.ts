@@ -10,12 +10,9 @@ import {
   tryAsTimeSlot,
 } from "@typeberry/block";
 import type { AuthorizerHash } from "@typeberry/block/refine-context.js";
-import { Bytes } from "@typeberry/bytes";
-import { FixedSizeArray } from "@typeberry/collections";
+import { Bytes, FixedSizeArray } from "@typeberry/bytes";
 import { tinyChainSpec } from "@typeberry/config";
-import { BANDERSNATCH_KEY_BYTES, BLS_KEY_BYTES, ED25519_KEY_BYTES } from "@typeberry/crypto";
-import { HASH_SIZE } from "@typeberry/hash";
-import { MAX_VALUE_U64, tryAsU32, tryAsU64, type U64 } from "@typeberry/numbers";
+import { BANDERSNATCH_KEY_BYTES, BLS_KEY_BYTES, ED25519_KEY_BYTES, HASH_SIZE } from "@typeberry/crypto";
 import { AccumulationStateUpdate, PendingTransfer, TRANSFER_MEMO_BYTES } from "@typeberry/pvm";
 import {
   AUTHORIZATION_QUEUE_SIZE,
@@ -31,7 +28,8 @@ import {
   VALIDATOR_META_BYTES,
   ValidatorData,
 } from "@typeberry/state";
-import { deepEqual } from "@typeberry/utils";
+import { MAX_VALUE_U64, tryAsU32, tryAsU64, type U64 } from "@typeberry/utils";
+import { deepEqual } from "@typeberry/utils/test.js";
 import { mergePerallelAccumulationResults } from "./accumulation-result-merge-utils.js";
 
 class AccumulationStateUpdateBuilder {

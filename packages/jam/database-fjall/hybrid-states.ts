@@ -1,7 +1,9 @@
 import type { HeaderHash, StateRootHash } from "@typeberry/block";
 import type { BytesBlob } from "@typeberry/bytes";
-import { HashDictionary, SortedSet } from "@typeberry/collections";
+import { HashDictionary, SortedSet } from "@typeberry/bytes";
 import type { ChainSpec } from "@typeberry/config";
+import type { Blake2b } from "@typeberry/crypto";
+import { type LeafNode, leafComparator, type ValueHash } from "@typeberry/crypto";
 import {
   type InitStatesDb,
   InMemoryValueRefsStore,
@@ -13,8 +15,6 @@ import {
   type ValueRefsUpdate,
   type ValuesDb,
 } from "@typeberry/database";
-import type { Blake2b } from "@typeberry/hash";
-import { Logger } from "@typeberry/logger";
 import type { ServicesUpdate, State } from "@typeberry/state";
 import {
   SerializedState,
@@ -22,8 +22,7 @@ import {
   StateEntryUpdateAction,
   serializeStateUpdate,
 } from "@typeberry/state-merkleization";
-import { type LeafNode, leafComparator, type ValueHash } from "@typeberry/trie";
-import { OK, Result } from "@typeberry/utils";
+import { Logger, OK, Result } from "@typeberry/utils";
 import { FjallRoot, type FjallRootOptions, type Partition, toUint8Array } from "./root.js";
 
 const logger = Logger.new(import.meta.filename, "db");

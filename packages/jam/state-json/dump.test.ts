@@ -1,9 +1,9 @@
 import { strictEqual } from "node:assert";
 import { before, describe, it } from "node:test";
 import { tinyChainSpec } from "@typeberry/config";
-import { Blake2b } from "@typeberry/hash";
-import { parseFromJson } from "@typeberry/json-parser";
+import { Blake2b } from "@typeberry/crypto";
 import { StateEntries } from "@typeberry/state-merkleization";
+import { parseFromJson } from "@typeberry/utils";
 import { fullStateDumpFromJson } from "./dump.js";
 
 let blake2b: Blake2b;

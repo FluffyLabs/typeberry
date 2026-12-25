@@ -1,12 +1,16 @@
 import assert from "node:assert";
 import { test } from "node:test";
-
-import { Bytes, BytesBlob } from "@typeberry/bytes";
-import { SortedSet } from "@typeberry/collections";
-import { Blake2b } from "@typeberry/hash";
-import { type FromJson, json } from "@typeberry/json-parser";
-import { InMemoryTrie, leafComparator, type StateKey, type TrieNodeHash } from "@typeberry/trie";
-import { getBlake2bTrieHasher } from "@typeberry/trie/hasher.js";
+import { Bytes, BytesBlob, SortedSet } from "@typeberry/bytes";
+import {
+  Blake2b,
+  computeStateRoot,
+  constructLeaf,
+  getBlake2bTrieHasher,
+  leafComparator,
+  type StateKey,
+  type TrieNodeHash,
+} from "@typeberry/crypto";
+import { type FromJson, json } from "@typeberry/utils";
 
 export class TrieTest {
   static fromJson: FromJson<TrieTest> = {
@@ -40,20 +44,10 @@ export async function runTrieTest(testContent: TrieTestSuite) {
   const blake2bTrieHasher = getBlake2bTrieHasher(await Blake2b.createHasher());
   for (const [id, testData] of testContent.entries()) {
     await test(`Trie test ${id}`, () => {
-      const trie = InMemoryTrie.empty(blake2bTrieHasher);
-
-      for (const [key, value] of testData.input.entries()) {
-        trie.set(key, value);
-      }
-      assert.deepStrictEqual(trie.getRootHash(), testData.output);
-
-      const leaves = Array.from(testData.input.entries()).map(([key, value]) => {
-        return InMemoryTrie.constructLeaf(blake2bTrieHasher, key, value);
-      });
-      const quickStateRoot = InMemoryTrie.computeStateRoot(
-        blake2bTrieHasher,
-        SortedSet.fromArray(leafComparator, leaves),
+      const leaves = Array.from(testData.input.entries()).map(([key, value]) =>
+        constructLeaf(blake2bTrieHasher, key, value),
       );
+      const quickStateRoot = computeStateRoot(blake2bTrieHasher, SortedSet.fromArray(leafComparator, leaves));
       assert.deepStrictEqual(quickStateRoot, testData.output);
     });
   }

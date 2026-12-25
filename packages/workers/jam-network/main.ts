@@ -3,12 +3,10 @@ import type { SignedTicket } from "@typeberry/block/tickets.js";
 import { Bytes } from "@typeberry/bytes";
 import type { AuthorshipComms } from "@typeberry/comms-authorship-network";
 import { parseBootnode } from "@typeberry/config-node";
-import { ed25519, initWasm } from "@typeberry/crypto";
-import { HASH_SIZE } from "@typeberry/hash";
+import { ed25519, HASH_SIZE, initWasm } from "@typeberry/crypto";
 import { setup } from "@typeberry/jamnp-s";
-import { Logger } from "@typeberry/logger";
 import { type TicketValidator, type ValidatedTicket, ValidationError } from "@typeberry/ticket-pool";
-import { Result } from "@typeberry/utils";
+import { Logger, Result } from "@typeberry/utils";
 import type { WorkerConfig } from "@typeberry/workers-api";
 import type { NetworkingConfig, NetworkingInternal } from "./protocol.js";
 

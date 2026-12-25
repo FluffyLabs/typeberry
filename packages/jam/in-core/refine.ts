@@ -13,12 +13,11 @@ import { WorkExecResult, WorkExecResultKind, WorkRefineLoad, WorkResult } from "
 import { BytesBlob } from "@typeberry/bytes";
 import { codec, Encoder } from "@typeberry/codec";
 import type { ChainSpec } from "@typeberry/config";
-import { type Blake2b, HASH_SIZE } from "@typeberry/hash";
-import { tryAsU32 } from "@typeberry/numbers";
+import { type Blake2b, HASH_SIZE } from "@typeberry/crypto";
 import { PvmExecutor, type RefineHostCallExternalities, ReturnStatus, type ReturnValue } from "@typeberry/pvm";
 import type { State } from "@typeberry/state";
 import type { WorkPackageFetchData } from "@typeberry/transition/externalities/fetch-externalities.js";
-import { assertNever, Result } from "@typeberry/utils";
+import { assertNever, Result, tryAsU32 } from "@typeberry/utils";
 import {
   type ImportedSegment,
   type PerWorkItem,

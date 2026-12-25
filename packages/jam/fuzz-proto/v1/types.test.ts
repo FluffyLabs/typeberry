@@ -5,8 +5,8 @@ import { testBlockView } from "@typeberry/block/test-helpers.js";
 import { Bytes, BytesBlob } from "@typeberry/bytes";
 import { Decoder, Encoder } from "@typeberry/codec";
 import { tinyChainSpec } from "@typeberry/config";
-import { HASH_SIZE } from "@typeberry/hash";
-import { tryAsU8, tryAsU32 } from "@typeberry/numbers";
+import { HASH_SIZE } from "@typeberry/crypto";
+import { tryAsU8, tryAsU32 } from "@typeberry/utils";
 import {
   AncestryItem,
   ancestryCodec,

@@ -1,9 +1,9 @@
 import { codecFixedSizeArray, codecKnownSizeArray } from "@typeberry/block/codec-utils.js";
 import { O, Q } from "@typeberry/block/gp-constants.js";
 import type { AuthorizerHash } from "@typeberry/block/refine-context.js";
+import type { FixedSizeArray, KnownSizeArray } from "@typeberry/bytes";
 import { codec, type SequenceView } from "@typeberry/codec";
-import type { FixedSizeArray, KnownSizeArray } from "@typeberry/collections";
-import { HASH_SIZE } from "@typeberry/hash";
+import { HASH_SIZE } from "@typeberry/crypto";
 import { codecPerCore } from "./common.js";
 
 /** `O`: Maximal authorization pool size. */
