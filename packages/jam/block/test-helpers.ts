@@ -14,7 +14,7 @@ export function testBlock() {
 }
 
 export function testBlockView() {
-  return Decoder.decodeObject(Block.Codec.View, BytesBlob.parseBlob(testBlockHex()), tinyChainSpec);
+  return Decoder.decodeObject(Block.Codec, BytesBlob.parseBlob(testBlockHex()), tinyChainSpec);
 }
 
 export function testWorkReportHex() {

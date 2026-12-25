@@ -1,5 +1,5 @@
 import type { CoreIndex, PerValidator, TimeSlot, WorkReportHash } from "@typeberry/block";
-import { type GuaranteesExtrinsicView, REQUIRED_CREDENTIALS_RANGE } from "@typeberry/block/guarantees.js";
+import { type GuaranteesExtrinsic, REQUIRED_CREDENTIALS_RANGE } from "@typeberry/block/guarantees.js";
 import type { KnownSizeArray } from "@typeberry/bytes";
 import { BytesBlob } from "@typeberry/bytes";
 import type { Ed25519Key, ed25519 } from "@typeberry/crypto";
@@ -20,7 +20,7 @@ type GetGuarantorAssignment = (
  * Verify guarantee credentials and return the signatures to verification.
  */
 export function verifyCredentials(
-  guarantees: GuaranteesExtrinsicView,
+  guarantees: GuaranteesExtrinsic,
   // same number of items as in guarantees view
   workReportHashes: KnownSizeArray<WorkReportHash, "Guarantees">,
   slot: TimeSlot,
@@ -36,8 +36,8 @@ export function verifyCredentials(
   const headerTimeSlot = slot;
   let index = 0;
   for (const guarantee of guarantees) {
-    const guaranteeView = guarantee.view();
-    const coreIndex = guaranteeView.report.view().coreIndex.materialize();
+    const guaranteeView = guarantee;
+    const coreIndex = guaranteeView.report.coreIndex;
     const workReportHash = workReportHashes[index];
     index += 1;
     /**
@@ -46,7 +46,7 @@ export function verifyCredentials(
      *
      * https://graypaper.fluffylabs.dev/#/ab2cdbd/152b01152d01?v=0.7.2
      */
-    const credentialsView = guaranteeView.credentials.view();
+    const credentialsView = guaranteeView.credentials;
     if (
       credentialsView.length < REQUIRED_CREDENTIALS_RANGE[0] ||
       credentialsView.length > REQUIRED_CREDENTIALS_RANGE[1]
@@ -58,7 +58,7 @@ export function verifyCredentials(
     }
 
     /** Retrieve current core assignment. */
-    const timeSlot = guaranteeView.slot.materialize();
+    const timeSlot = guaranteeView.slot;
     const maybeGuarantorAssignments = getGuarantorAssignment(headerTimeSlot, timeSlot);
     if (maybeGuarantorAssignments.isError) {
       return maybeGuarantorAssignments;
@@ -68,8 +68,8 @@ export function verifyCredentials(
     /** Credentials must be ordered by their validator index. */
     let lastValidatorIndex = -1;
     for (const credential of credentialsView) {
-      const credentialView = credential.view();
-      const validatorIndex = credentialView.validatorIndex.materialize();
+      const credentialView = credential;
+      const validatorIndex = credentialView.validatorIndex;
 
       if (lastValidatorIndex >= validatorIndex) {
         return Result.error(
@@ -81,7 +81,7 @@ export function verifyCredentials(
 
       lastValidatorIndex = validatorIndex;
 
-      const signature = credentialView.signature.materialize();
+      const signature = credentialView.signature;
       const guarantorData = guarantorAssignments[validatorIndex];
       if (guarantorData === undefined) {
         return Result.error(ReportsError.BadValidatorIndex, () => `Invalid validator index: ${validatorIndex}`);

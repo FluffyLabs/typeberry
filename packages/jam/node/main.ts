@@ -1,5 +1,5 @@
 import { isMainThread } from "node:worker_threads";
-import type { BlockView, HeaderHash, HeaderView, StateRootHash } from "@typeberry/block";
+import type { Block, Header, HeaderHash, StateRootHash } from "@typeberry/block";
 import { AUTHORSHIP_NETWORK_PORT } from "@typeberry/comms-authorship-network";
 import type { ChainSpec } from "@typeberry/config";
 import { CURRENT_VERSION } from "@typeberry/config";
@@ -39,7 +39,7 @@ import {
 export type NodeApi = {
   chainSpec: ChainSpec;
   getStateEntries(hash: HeaderHash): Promise<StateEntries | null>;
-  importBlock(block: BlockView): Promise<Result<StateRootHash, string>>;
+  importBlock(block: Block): Promise<Result<StateRootHash, string>>;
   getBestStateRootHash(): Promise<StateRootHash>;
   close(): Promise<void>;
 };
@@ -116,7 +116,7 @@ export async function main(config: JamConfig, withRelPath: (v: string) => string
     ({ importer, finish: closeImporter } = await spawnImporterWorker(importerConfig.config));
   }
 
-  const bestHeader = new Listener<WithHash<HeaderHash, HeaderView>>();
+  const bestHeader = new Listener<WithHash<HeaderHash, Header>>();
   importer.setOnBestHeaderAnnouncement(async (header) => {
     await bestHeader.callbackHandler()(header);
   });
@@ -185,7 +185,7 @@ export async function main(config: JamConfig, withRelPath: (v: string) => string
 
   const api: NodeApi = {
     chainSpec,
-    async importBlock(block: BlockView) {
+    async importBlock(block: Block) {
       const res = await importer.sendImportBlock(block);
       if (res.isOk) {
         return Result.ok(await importer.sendGetBestStateRootHash());
@@ -271,7 +271,7 @@ const initAuthorship = async (
 
   // relay blocks from generator to importer
   generator.setOnBlock(async (block) => {
-    logger.log`✍️  Produced block at ${block.header.view().timeSlotIndex.materialize()}`;
+    logger.log`✍️  Produced block at ${block.header.timeSlotIndex}`;
     await importer.sendImportBlock(block);
   });
 
@@ -298,7 +298,7 @@ const initNetwork = async (
   },
   genesisHeaderHash: HeaderHash,
   networkConfig: NetworkConfig | null,
-  bestHeader: Listener<WithHash<HeaderHash, HeaderView>>,
+  bestHeader: Listener<WithHash<HeaderHash, Header>>,
 ) => {
   if (networkConfig === null) {
     logger.log`🛜 Networking off: no config`;

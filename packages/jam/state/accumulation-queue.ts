@@ -4,7 +4,7 @@ import { MAX_REPORT_DEPENDENCIES } from "@typeberry/block/gp-constants.js";
 import type { WorkPackageHash } from "@typeberry/block/refine-context.js";
 import { WorkReport } from "@typeberry/block/work-report.js";
 import type { KnownSizeArray } from "@typeberry/bytes";
-import { type CodecRecord, codec, type DescribedBy } from "@typeberry/codec";
+import { type CodecRecord, codec } from "@typeberry/codec";
 import { HASH_SIZE } from "@typeberry/crypto";
 import { WithDebug } from "@typeberry/utils";
 
@@ -53,5 +53,3 @@ export type AccumulationQueue = PerEpochBlock<readonly NotYetAccumulatedReport[]
 export const accumulationQueueCodec = codecPerEpochBlock(
   codec.readonlyArray(codec.sequenceVarLen(NotYetAccumulatedReport.Codec)),
 );
-
-export type AccumulationQueueView = DescribedBy<typeof accumulationQueueCodec.View>;

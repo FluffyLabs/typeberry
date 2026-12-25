@@ -10,7 +10,7 @@ import {
 import type { PreimageHash } from "@typeberry/block/preimage.js";
 import type { BytesBlob } from "@typeberry/bytes";
 import { asKnownSize, type KnownSizeArray } from "@typeberry/bytes";
-import { type CodecRecord, codec, type DescribedBy, Descriptor } from "@typeberry/codec";
+import { type CodecRecord, codec, Descriptor } from "@typeberry/codec";
 import { HASH_SIZE } from "@typeberry/crypto";
 import { asOpaqueType, type Opaque, tryAsU64, type U32, type U64, WithDebug } from "@typeberry/utils";
 
@@ -34,7 +34,7 @@ export const ELECTIVE_ITEM_BALANCE = 10n;
 export const ELECTIVE_BYTE_BALANCE = 1n;
 
 /** Encode and decode object with leading version number. */
-export const codecWithVersion = <T, V>(val: Descriptor<T, V>): Descriptor<T, V> =>
+export const codecWithVersion = <T>(val: Descriptor<T>): Descriptor<T> =>
   Descriptor.new<T>(
     "withVersion",
     {
@@ -51,10 +51,6 @@ export const codecWithVersion = <T, V>(val: Descriptor<T, V>): Descriptor<T, V> 
         throw new Error("Non-zero version is not supported!");
       }
       return val.decode(d);
-    },
-    (s) => {
-      s.varU64();
-      val.skip(s);
     },
   );
 
@@ -136,8 +132,6 @@ export class ServiceAccountInfo extends WithDebug {
     super();
   }
 }
-
-export type ServiceAccountInfoView = DescribedBy<typeof ServiceAccountInfo.Codec.View>;
 
 export class PreimageItem extends WithDebug {
   static Codec = codec.Class(PreimageItem, {

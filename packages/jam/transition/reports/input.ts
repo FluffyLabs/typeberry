@@ -1,5 +1,5 @@
 import type { HeaderHash, TimeSlot } from "@typeberry/block";
-import type { GuaranteesExtrinsicView } from "@typeberry/block/guarantees.js";
+import type { GuaranteesExtrinsic } from "@typeberry/block/guarantees.js";
 import type { HashSet } from "@typeberry/bytes";
 import type { Ed25519Key } from "@typeberry/crypto";
 import type { SafroleStateUpdate } from "@typeberry/safrole";
@@ -34,7 +34,7 @@ export type ReportsInput = {
    *
    * https://graypaper.fluffylabs.dev/#/ab2cdbd/138001138401?v=0.7.2
    */
-  guarantees: GuaranteesExtrinsicView;
+  guarantees: GuaranteesExtrinsic;
   /** Current time slot, excerpted from block header. */
   slot: TimeSlot;
   /** `eta_prime`: New entropy, after potential epoch transition. */

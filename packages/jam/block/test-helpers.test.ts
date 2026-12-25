@@ -4,13 +4,13 @@ import { inspect } from "@typeberry/utils";
 import { testBlockView } from "./test-helpers.js";
 
 describe("test helpers", () => {
-  it("block view should proper toString", () => {
-    const blockView = testBlockView();
-    assert.strictEqual(`${blockView}`, "View<Block>(cache: 0)");
+  it("block should have proper toString", () => {
+    const block = testBlockView();
+    assert.ok(`${block}`.startsWith("Block {"));
   });
 
-  it("block view should not fail when inspecting", () => {
-    const blockView = testBlockView();
-    assert.strictEqual(`${inspect(blockView)}`, "View<Block>(cache: 0)");
+  it("block should not fail when inspecting", () => {
+    const block = testBlockView();
+    assert.ok(`${inspect(block)}`.startsWith("Block {"));
   });
 });

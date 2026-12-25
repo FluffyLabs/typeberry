@@ -1,7 +1,8 @@
 import assert from "node:assert";
 import { before, describe, it } from "node:test";
-import type { BlockView, HeaderHash } from "@typeberry/block";
+import { Block, type HeaderHash } from "@typeberry/block";
 import { testBlockView } from "@typeberry/block/test-helpers.js";
+import { Encoder } from "@typeberry/codec";
 import { tinyChainSpec } from "@typeberry/config";
 import { Blake2b } from "@typeberry/crypto";
 import { OK, tryAsU32, type U32 } from "@typeberry/utils";
@@ -26,7 +27,7 @@ describe("CE 128: Block Request", () => {
     handlers.server.registerHandlers(ServerHandler.new(tinyChainSpec, getBlockSequence));
     handlers.client.registerHandlers(ClientHandler.new(tinyChainSpec));
 
-    const receivedData: BlockView[] = await new Promise((resolve) => {
+    const receivedData: Block[] = await new Promise((resolve) => {
       handlers.client.withNewStream(STREAM_KIND, (handler: ClientHandler, sender) => {
         (async () => {
           const blocks = await handler.requestBlockSequence(sender, HEADER_HASH, Direction.DescIncl, MAX_BLOCKS);
@@ -37,17 +38,12 @@ describe("CE 128: Block Request", () => {
     });
 
     assert.deepStrictEqual(
-      `${receivedData.map((x) => x.encoded())}`,
-      `${[TEST_BLOCK_VIEW, TEST_BLOCK_VIEW].map((x) => x.encoded())}`,
+      `${receivedData.map((x) => Encoder.encodeObject(Block.Codec, x, tinyChainSpec))}`,
+      `${[TEST_BLOCK_VIEW, TEST_BLOCK_VIEW].map((x) => Encoder.encodeObject(Block.Codec, x, tinyChainSpec))}`,
     );
   });
 });
 
-const getBlockSequence = (
-  _streamId: StreamId,
-  _hash: HeaderHash,
-  _direction: Direction,
-  _maxBlocks: U32,
-): BlockView[] => {
+const getBlockSequence = (_streamId: StreamId, _hash: HeaderHash, _direction: Direction, _maxBlocks: U32): Block[] => {
   return [TEST_BLOCK_VIEW, TEST_BLOCK_VIEW];
 };

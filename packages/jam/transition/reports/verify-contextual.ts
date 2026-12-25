@@ -33,7 +33,7 @@ export function verifyContextualValidity(
   const segmentRootLookupHashes = HashSet.new<WorkPackageHash>();
 
   for (const guaranteeView of input.guarantees) {
-    const guarantee = guaranteeView.materialize();
+    const guarantee = guaranteeView;
     contexts.push(guarantee.report.context);
     const info = WorkPackageInfo.create({
       workPackageHash: guarantee.report.workPackageSpec.hash,
@@ -110,7 +110,7 @@ export function verifyContextualValidity(
   // - recently reported work package info
   // (i.e. segmentRootLookup needs to be a sub-dictionary)
   for (const gurantee of input.guarantees) {
-    const report = gurantee.materialize().report;
+    const report = gurantee.report;
     for (const lookup of report.segmentRootLookup) {
       let root = currentWorkPackages.get(lookup.workPackageHash);
       if (root === undefined) {

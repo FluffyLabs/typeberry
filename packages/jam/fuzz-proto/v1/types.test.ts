@@ -246,7 +246,7 @@ describe("Fuzzer V1 Data Structures", () => {
 
   describe("Initialize", () => {
     it("should encode and decode initialize message", () => {
-      const header = testBlockView().header.materialize();
+      const header = testBlockView().header;
       const keyvals = [
         KeyValue.create({
           key: Bytes.fill(31, 0x11),
@@ -360,7 +360,7 @@ describe("Fuzzer V1 Data Structures", () => {
     });
 
     it("should encode and decode Initialize message", () => {
-      const header = testBlockView().header.materialize();
+      const header = testBlockView().header;
       const keyvals = [
         KeyValue.create({
           key: Bytes.fill(31, 0x33),
@@ -425,7 +425,7 @@ describe("Fuzzer V1 Data Structures", () => {
 
     it("should encode different message types with correct tags", () => {
       // Test Initialize message type tag
-      const header = testBlockView().header.materialize();
+      const header = testBlockView().header;
       const initialize = Initialize.create({
         header,
         keyvals: [],

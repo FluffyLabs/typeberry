@@ -55,7 +55,7 @@ export class DummyFinalizer implements Finalizer {
       return null;
     }
 
-    const parentHash = header.parentHeaderHash.materialize();
+    const parentHash = header.parentHeaderHash;
 
     // Try to attach the block to an existing chain at its tip.
     let extendedChain: Chain | null = null;

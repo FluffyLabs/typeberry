@@ -1,5 +1,5 @@
 import type { HeaderHash, TimeSlot } from "@typeberry/block";
-import type { AssurancesExtrinsicView } from "@typeberry/block/assurances.js";
+import type { AssurancesExtrinsic } from "@typeberry/block/assurances.js";
 import type { WorkReport } from "@typeberry/block/work-report.js";
 import { asKnownSize, BytesBlob, FixedSizeArray } from "@typeberry/bytes";
 import type { ChainSpec } from "@typeberry/config";
@@ -12,7 +12,7 @@ import { check, OK, Result } from "@typeberry/utils";
 /** Assurances transition input. */
 export type AssurancesInput = {
   /** A view of assurances extrinsic. */
-  assurances: AssurancesExtrinsicView;
+  assurances: AssurancesExtrinsic;
   /** Current header time slot. */
   slot: TimeSlot;
   /** Parent hash that all assurances need to be anchored at. */
@@ -77,8 +77,7 @@ export class Assurances {
      */
     const signaturesVerification = this.verifySignatures(input.assurances);
 
-    // materialize the assurances
-    const assurances = input.assurances.map((x) => x.materialize());
+    const assurances = input.assurances;
 
     // calculate number of assurances for each of the core
     const perCoreAssurances = FixedSizeArray.new(Array(coresCount).fill(0), coresCount);
@@ -174,22 +173,21 @@ export class Assurances {
   }
 
   /** Asynchronously verify all signatures. */
-  private async verifySignatures(assurances: AssurancesExtrinsicView): Promise<Result<OK, AssurancesError>> {
+  private async verifySignatures(assurances: AssurancesExtrinsic): Promise<Result<OK, AssurancesError>> {
     const validatorData = this.state.currentValidatorData;
     const signatures: ed25519.Input<BytesBlob>[] = [];
     for (const assurance of assurances) {
-      const v = assurance.view();
-      const key = validatorData[v.validatorIndex.materialize()];
+      const key = validatorData[assurance.validatorIndex];
       if (key === undefined) {
         return Result.error(
           AssurancesError.InvalidValidatorIndex,
-          () => `Invalid validator index: ${v.validatorIndex.materialize()}`,
+          () => `Invalid validator index: ${assurance.validatorIndex}`,
         );
       }
       signatures.push({
-        signature: v.signature.materialize(),
+        signature: assurance.signature,
         key: key.ed25519,
-        message: signingPayload(this.blake2b, v.anchor.encoded(), v.bitfield.encoded()),
+        message: signingPayload(this.blake2b, assurance.anchor, BytesBlob.blobFrom(assurance.bitfield.raw)),
       });
     }
     const signaturesValid = await ed25519.verify(signatures);

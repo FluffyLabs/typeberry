@@ -76,10 +76,6 @@ export const codecMap = <T>(
       }
       return map;
     },
-    (s) => {
-      const len = s.decoder.varU32();
-      s.sequenceFixLen(value, len);
-    },
   );
 };
 

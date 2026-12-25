@@ -1,6 +1,6 @@
 import { codecKnownSizeArray, codecWithContext } from "@typeberry/block/codec-utils.js";
 import type { KnownSizeArray } from "@typeberry/bytes";
-import type { Descriptor, SequenceView } from "@typeberry/codec";
+import type { Descriptor } from "@typeberry/codec";
 import type { ChainSpec } from "@typeberry/config";
 import { asOpaqueType, check } from "@typeberry/utils";
 
@@ -14,7 +14,7 @@ export function tryAsPerCore<T>(array: T[], spec: ChainSpec): PerCore<T> {
   `;
   return asOpaqueType(array);
 }
-export const codecPerCore = <T, V>(val: Descriptor<T, V>): Descriptor<PerCore<T>, SequenceView<T, V>> =>
+export const codecPerCore = <T>(val: Descriptor<T>): Descriptor<PerCore<T>> =>
   codecWithContext((context) => {
     return codecKnownSizeArray(val, { fixedLength: context.coresCount });
   });

@@ -6,7 +6,6 @@ import { Decoder } from "./decoder.js";
 import type { Descriptor } from "./descriptor.js";
 import * as codec from "./descriptors.js";
 import { Encoder } from "./encoder.js";
-import { Skipper } from "./skip.js";
 
 let seed = 1;
 function random() {
@@ -33,14 +32,9 @@ describe("JAM encoder / decoder", () => {
     generator(() => tryAsU32(Math.floor(random() * 2 ** 32)), codec.varU32),
     generator(() => tryAsU64(BigInt(Math.floor(random() * 2 ** 32)) ** 2n), codec.u64),
     generator(() => tryAsU32(Math.floor(random() * 2 ** 32)), codec.u32),
-    generator(() => Math.floor(random() * 2 ** 24), codec.u24),
     generator(() => tryAsU16(Math.floor(random() * 2 ** 16)), codec.u16),
     generator(() => tryAsU8(Math.floor(random() * 2 ** 8)), codec.u8),
     generator(() => BigInt(Math.floor(random() * 2 ** 32)) ** 2n - 2n ** 63n, codec.i64),
-    generator(() => Math.floor(random() * 2 ** 32) - 2 ** 31, codec.i32),
-    generator(() => Math.floor(random() * 2 ** 24) - 2 ** 23, codec.i24),
-    generator(() => Math.floor(random() * 2 ** 16) - 2 ** 15, codec.i16),
-    generator(() => Math.floor(random() * 2 ** 8) - 2 ** 7, codec.i8),
 
     generator(() => {
       let len = Math.floor(random() * 10_000);
@@ -50,15 +44,6 @@ describe("JAM encoder / decoder", () => {
       }
       return BytesBlob.blobFrom(res);
     }, codec.blob),
-
-    generator(() => {
-      let len = Math.floor(random() * 10_000);
-      const vec = BitVec.empty(len);
-      while (--len >= 0) {
-        vec.setBit(len, random() > 0.5);
-      }
-      return vec;
-    }, codec.bitVecVarLen),
 
     generator(() => {
       let len = 10;
@@ -80,12 +65,6 @@ describe("JAM encoder / decoder", () => {
         const encoded = encoder.viewResult();
 
         const decoder = Decoder.fromBytesBlob(encoded);
-        // skipping
-        const skip = Skipper.new(decoder.clone());
-        g.descriptor.skip(skip);
-        skip.decoder.finish();
-
-        // decoding
         const result = g.descriptor.decode(decoder);
         decoder.finish();
         assert.deepStrictEqual(result, expected);

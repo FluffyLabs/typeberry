@@ -1,9 +1,7 @@
 import {
   type EntropyHash,
   EpochMarker,
-  type EpochMarkerView,
   TicketsMarker,
-  type TicketsMarkerView,
   type TimeSlot,
   tryAsPerEpochBlock,
   tryAsPerValidator,
@@ -244,8 +242,8 @@ function extractMarkers(
   expectedResult: Result<Omit<OkResult, "stateUpdate">, SafroleErrorCode>,
   chainSpec: ChainSpec,
 ): {
-  epochMarker: EpochMarkerView | null;
-  ticketsMarker: TicketsMarkerView | null;
+  epochMarker: EpochMarker | null;
+  ticketsMarker: TicketsMarker | null;
 } {
   if (expectedResult.isOk) {
     const { ok } = expectedResult;
@@ -253,7 +251,7 @@ function extractMarkers(
       ok.epochMark === null
         ? null
         : Decoder.decodeObject(
-            EpochMarker.Codec.View,
+            EpochMarker.Codec,
             Encoder.encodeObject(EpochMarker.Codec, ok.epochMark, chainSpec),
             chainSpec,
           );
@@ -261,7 +259,7 @@ function extractMarkers(
       ok.ticketsMark === null
         ? null
         : Decoder.decodeObject(
-            TicketsMarker.Codec.View,
+            TicketsMarker.Codec,
             Encoder.encodeObject(TicketsMarker.Codec, ok.ticketsMark, chainSpec),
             chainSpec,
           );

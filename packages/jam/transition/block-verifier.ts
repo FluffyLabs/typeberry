@@ -1,5 +1,6 @@
-import type { BlockView, HeaderHash } from "@typeberry/block";
+import type { Block, HeaderHash } from "@typeberry/block";
 import { Bytes } from "@typeberry/bytes";
+import type { ChainSpec } from "@typeberry/config";
 import { HASH_SIZE } from "@typeberry/crypto";
 import type { BlocksDb } from "@typeberry/database";
 import { Result } from "@typeberry/utils";
@@ -22,21 +23,22 @@ type BlockVerificationOptions = {
 };
 
 export class BlockVerifier {
-  static new(hasher: TransitionHasher, blocks: BlocksDb) {
-    return new BlockVerifier(hasher, blocks);
+  static new(hasher: TransitionHasher, blocks: BlocksDb, chainSpec: ChainSpec) {
+    return new BlockVerifier(hasher, blocks, chainSpec);
   }
 
   private constructor(
     public readonly hasher: TransitionHasher,
     private readonly blocks: BlocksDb,
+    private readonly chainSpec: ChainSpec,
   ) {}
 
   async verifyBlock(
-    block: BlockView,
+    block: Block,
     options: BlockVerificationOptions = { skipParentAndStateRoot: false },
   ): Promise<Result<HeaderHash, BlockVerifierError>> {
-    const headerView = block.header.view();
-    const headerHash = this.hasher.header(headerView);
+    const headerView = block.header;
+    const headerHash = this.hasher.header(headerView, this.chainSpec);
     // check if current block is already imported
     if (this.blocks.getHeader(headerHash.hash) !== null) {
       return Result.error(BlockVerifierError.AlreadyImported, () => `Block ${headerHash.hash} is already imported.`);
@@ -45,7 +47,7 @@ export class BlockVerifier {
     // Check if parent block exists.
     // https://graypaper.fluffylabs.dev/#/cc517d7/0c82000c8200?v=0.6.5
     // https://graypaper.fluffylabs.dev/#/cc517d7/0c9d000c9d00?v=0.6.5
-    const parentHash = headerView.parentHeaderHash.materialize();
+    const parentHash = headerView.parentHeaderHash;
     // importing genesis block
     if (!parentHash.isEqualTo(ZERO_HASH) && !options.skipParentAndStateRoot) {
       const parentBlock = this.blocks.getHeader(parentHash);
@@ -55,8 +57,8 @@ export class BlockVerifier {
 
       // Check if the time slot index is consecutive and not from future.
       // https://graypaper.fluffylabs.dev/#/cc517d7/0c02010c0201?v=0.6.5
-      const timeslot = headerView.timeSlotIndex.materialize();
-      const parentTimeslot = parentBlock.timeSlotIndex.materialize();
+      const timeslot = headerView.timeSlotIndex;
+      const parentTimeslot = parentBlock.timeSlotIndex;
       if (timeslot <= parentTimeslot) {
         return Result.error(
           BlockVerifierError.InvalidTimeSlot,
@@ -67,8 +69,8 @@ export class BlockVerifier {
 
     // Check if extrinsic is valid.
     // https://graypaper.fluffylabs.dev/#/ab2cdbd/0cba000cba00?v=0.7.2
-    const extrinsicHash = headerView.extrinsicHash.materialize();
-    const extrinsicMerkleCommitment = this.hasher.extrinsic(block.extrinsic.view());
+    const extrinsicHash = headerView.extrinsicHash;
+    const extrinsicMerkleCommitment = this.hasher.extrinsic(block.extrinsic, this.chainSpec);
     if (!extrinsicHash.isEqualTo(extrinsicMerkleCommitment.hash)) {
       return Result.error(
         BlockVerifierError.InvalidExtrinsic,
@@ -80,7 +82,7 @@ export class BlockVerifier {
     if (!options.skipParentAndStateRoot) {
       // Check if the state root is valid.
       // https://graypaper.fluffylabs.dev/#/ab2cdbd/0c73010c7301?v=0.7.2
-      const stateRoot = headerView.priorStateRoot.materialize();
+      const stateRoot = headerView.priorStateRoot;
       const posteriorStateRoot = this.blocks.getPostStateRoot(parentHash);
       if (posteriorStateRoot === null) {
         return Result.error(

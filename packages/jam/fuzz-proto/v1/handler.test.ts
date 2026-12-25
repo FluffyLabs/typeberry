@@ -1,6 +1,6 @@
 import assert from "node:assert";
 import { describe, it, type Mock, mock } from "node:test";
-import { type BlockView, type HeaderHash, type StateRootHash, tryAsTimeSlot } from "@typeberry/block";
+import { type Block, type HeaderHash, type StateRootHash, tryAsTimeSlot } from "@typeberry/block";
 import { testBlockView } from "@typeberry/block/test-helpers.js";
 import { Bytes, BytesBlob } from "@typeberry/bytes";
 import { Decoder, Encoder } from "@typeberry/codec";
@@ -26,7 +26,7 @@ const spec = tinyChainSpec;
 class MockV1MessageHandler implements FuzzMessageHandler {
   getPeerInfo: Mock<(value: PeerInfo) => Promise<PeerInfo>> = mock.fn();
   initialize: Mock<(value: Initialize) => Promise<StateRootHash>> = mock.fn();
-  importBlock: Mock<(value: BlockView) => Promise<Result<StateRootHash, ErrorMessage>>> = mock.fn();
+  importBlock: Mock<(value: Block) => Promise<Result<StateRootHash, ErrorMessage>>> = mock.fn();
   getSerializedState: Mock<(value: HeaderHash) => Promise<KeyValue[]>> = mock.fn();
 }
 
@@ -117,7 +117,7 @@ describe("FuzzV1Target Handler", () => {
       // Complete handshake first
       await completeHandshake(mockMessageHandler, mockSender);
 
-      const header = testBlockView().header.materialize();
+      const header = testBlockView().header;
       const keyvals = [
         KeyValue.create({
           key: Bytes.fill(31, 0x01),

@@ -1,4 +1,4 @@
-import type { BlockView, ExtrinsicView, HeaderHash, HeaderView, StateRootHash } from "@typeberry/block";
+import type { Block, Extrinsic, Header, HeaderHash, StateRootHash } from "@typeberry/block";
 import { Bytes, HashDictionary } from "@typeberry/bytes";
 import { HASH_SIZE, type WithHash } from "@typeberry/crypto";
 
@@ -15,15 +15,15 @@ export interface BlocksDb {
   /** Get posterior state root of given block hash. */
   getPostStateRoot(hash: HeaderHash): StateRootHash | null;
   /** Insert and flush a new block into the database. */
-  insertBlock(block: WithHash<HeaderHash, BlockView>): Promise<void>;
+  insertBlock(block: WithHash<HeaderHash, Block>): Promise<void>;
   /** Retrieve header by hash. */
-  getHeader(hash: HeaderHash): HeaderView | null;
+  getHeader(hash: HeaderHash): Header | null;
   /**
    * Retrieve extrinsic data by hash of the header they are part of.
    *
    * NOTE: this is not extrinsic hash!
    */
-  getExtrinsic(hash: HeaderHash): ExtrinsicView | null;
+  getExtrinsic(hash: HeaderHash): Extrinsic | null;
   /** Mark a block as no longer needed. Backend may remove its data. */
   markUnused(hash: HeaderHash): void;
   /** Close the database and free resources. */
@@ -32,8 +32,8 @@ export interface BlocksDb {
 
 /** In-memory (non-persistent) blocks database. */
 export class InMemoryBlocks implements BlocksDb {
-  private readonly headersByHash: HashDictionary<HeaderHash, HeaderView> = HashDictionary.new();
-  private readonly extrinsicsByHeaderHash: HashDictionary<HeaderHash, ExtrinsicView> = HashDictionary.new();
+  private readonly headersByHash: HashDictionary<HeaderHash, Header> = HashDictionary.new();
+  private readonly extrinsicsByHeaderHash: HashDictionary<HeaderHash, Extrinsic> = HashDictionary.new();
   private readonly postStateRootByHeaderHash: HashDictionary<HeaderHash, StateRootHash> = HashDictionary.new();
   private bestHeaderHash: HeaderHash = Bytes.zero(HASH_SIZE).asOpaque();
 
@@ -43,7 +43,7 @@ export class InMemoryBlocks implements BlocksDb {
   }
 
   /** Create new `InMemoryBlocks` and insert all given blocks. */
-  static fromBlocks(previousBlocks: WithHash<HeaderHash, BlockView>[]) {
+  static fromBlocks(previousBlocks: WithHash<HeaderHash, Block>[]) {
     const blocksDb = InMemoryBlocks.new();
     for (const block of previousBlocks) {
       blocksDb.insertBlock(block);
@@ -72,18 +72,18 @@ export class InMemoryBlocks implements BlocksDb {
     return this.postStateRootByHeaderHash.get(hash) ?? null;
   }
 
-  insertBlock(block: WithHash<HeaderHash, BlockView>): Promise<void> {
-    this.headersByHash.set(block.hash, block.data.header.view());
-    this.extrinsicsByHeaderHash.set(block.hash, block.data.extrinsic.view());
+  insertBlock(block: WithHash<HeaderHash, Block>): Promise<void> {
+    this.headersByHash.set(block.hash, block.data.header);
+    this.extrinsicsByHeaderHash.set(block.hash, block.data.extrinsic);
 
     return Promise.resolve();
   }
 
-  getHeader(hash: HeaderHash): HeaderView | null {
+  getHeader(hash: HeaderHash): Header | null {
     return this.headersByHash.get(hash) ?? null;
   }
 
-  getExtrinsic(hash: HeaderHash): ExtrinsicView | null {
+  getExtrinsic(hash: HeaderHash): Extrinsic | null {
     return this.extrinsicsByHeaderHash.get(hash) ?? null;
   }
 

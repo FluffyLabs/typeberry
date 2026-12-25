@@ -25,9 +25,9 @@ describe("Header", () => {
     });
 
     const encoded = Encoder.encodeObject(Header.Codec, header, spec);
-    const view = Decoder.decodeObject(Header.Codec.View, encoded, spec);
+    const view = Decoder.decodeObject(Header.Codec, encoded, spec);
 
-    const encodedNoSeal = encodeUnsealedHeader(view);
+    const encodedNoSeal = encodeUnsealedHeader(view, spec);
 
     assert.deepStrictEqual(
       encoded.toString(),

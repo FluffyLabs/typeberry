@@ -1,4 +1,4 @@
-import type { BlockView, HeaderHash, StateRootHash } from "@typeberry/block";
+import type { Block, HeaderHash, StateRootHash } from "@typeberry/block";
 import { Bytes } from "@typeberry/bytes";
 import { CURRENT_VERSION } from "@typeberry/config";
 import { KnownChainSpec } from "@typeberry/config-node";
@@ -108,7 +108,7 @@ export async function mainImporter(
 
   const api: NodeApi = {
     chainSpec,
-    async importBlock(block: BlockView): Promise<Result<StateRootHash, string>> {
+    async importBlock(block: Block): Promise<Result<StateRootHash, string>> {
       const res = await importer.importBlockWithStateRoot(block);
       if (res.isOk) {
         return res;

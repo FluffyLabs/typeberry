@@ -50,7 +50,6 @@ import type { AvailabilityAssignment } from "./assurances.js";
 import { AUTHORIZATION_QUEUE_SIZE, type AuthorizationPool, type AuthorizationQueue } from "./auth.js";
 import { type PerCore, tryAsPerCore } from "./common.js";
 import { DisputesRecords, hashComparator } from "./disputes.js";
-import { InMemoryStateView } from "./in-memory-state-view.js";
 import { PrivilegedServices } from "./privileged-services.js";
 import { RecentBlocks } from "./recent-blocks.js";
 import type { RecentlyAccumulated } from "./recently-accumulated.js";
@@ -74,7 +73,6 @@ import {
   type UpdateStorage,
   UpdateStorageKind,
 } from "./state-update.js";
-import type { StateView, WithStateView } from "./state-view.js";
 import { CoreStatistics, StatisticsData, ValidatorStatistics } from "./statistics.js";
 import { VALIDATOR_META_BYTES, ValidatorData } from "./validator-data.js";
 
@@ -214,7 +212,7 @@ export class InMemoryService extends WithDebug implements Service {
 /**
  * A special version of state, stored fully in-memory.
  */
-export class InMemoryState extends WithDebug implements State, WithStateView, EnumerableState {
+export class InMemoryState extends WithDebug implements State, EnumerableState {
   /** Create a new `InMemoryState` by providing all required fields. */
   static new(chainSpec: ChainSpec, state: InMemoryStateFields) {
     return new InMemoryState(chainSpec, state);
@@ -477,10 +475,7 @@ export class InMemoryState extends WithDebug implements State, WithStateView, En
     return this.services.get(id) ?? null;
   }
 
-  protected constructor(
-    private readonly chainSpec: ChainSpec,
-    s: InMemoryStateFields,
-  ) {
+  protected constructor(_chainSpec: ChainSpec, s: InMemoryStateFields) {
     super();
     this.availabilityAssignment = s.availabilityAssignment;
     this.designatedValidatorData = s.designatedValidatorData;
@@ -502,10 +497,6 @@ export class InMemoryState extends WithDebug implements State, WithStateView, En
     this.privilegedServices = s.privilegedServices;
     this.accumulationOutputLog = s.accumulationOutputLog;
     this.services = s.services;
-  }
-
-  view(): StateView {
-    return InMemoryStateView.new(this.chainSpec, this);
   }
 
   /**

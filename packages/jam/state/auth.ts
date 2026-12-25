@@ -2,7 +2,7 @@ import { codecFixedSizeArray, codecKnownSizeArray } from "@typeberry/block/codec
 import { O, Q } from "@typeberry/block/gp-constants.js";
 import type { AuthorizerHash } from "@typeberry/block/refine-context.js";
 import type { FixedSizeArray, KnownSizeArray } from "@typeberry/bytes";
-import { codec, type SequenceView } from "@typeberry/codec";
+import { codec } from "@typeberry/codec";
 import { HASH_SIZE } from "@typeberry/crypto";
 import { codecPerCore } from "./common.js";
 
@@ -24,7 +24,7 @@ export type AuthorizationPool = KnownSizeArray<AuthorizerHash, `At most ${typeof
  */
 export type AuthorizationQueue = FixedSizeArray<AuthorizerHash, AUTHORIZATION_QUEUE_SIZE>;
 
-export const authPoolsCodec = codecPerCore<AuthorizationPool, SequenceView<AuthorizerHash>>(
+export const authPoolsCodec = codecPerCore<AuthorizationPool>(
   codecKnownSizeArray(codec.bytes(HASH_SIZE).asOpaque<AuthorizerHash>(), {
     minLength: 0,
     maxLength: MAX_AUTH_POOL_SIZE,
@@ -32,6 +32,6 @@ export const authPoolsCodec = codecPerCore<AuthorizationPool, SequenceView<Autho
   }),
 );
 
-export const authQueuesCodec = codecPerCore<AuthorizationQueue, SequenceView<AuthorizerHash>>(
+export const authQueuesCodec = codecPerCore<AuthorizationQueue>(
   codecFixedSizeArray(codec.bytes(HASH_SIZE).asOpaque<AuthorizerHash>(), AUTHORIZATION_QUEUE_SIZE),
 );

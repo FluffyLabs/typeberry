@@ -1,11 +1,4 @@
-import {
-  type BlockView,
-  Header,
-  type HeaderHash,
-  type HeaderView,
-  type TimeSlot,
-  tryAsTimeSlot,
-} from "@typeberry/block";
+import { type Block, Header, type HeaderHash, type TimeSlot, tryAsTimeSlot } from "@typeberry/block";
 import { Encoder } from "@typeberry/codec";
 import type { ChainSpec } from "@typeberry/config";
 import { type Blake2b, WithHash } from "@typeberry/crypto";
@@ -43,7 +36,7 @@ export class SyncTask {
     connections: Connections,
     blocks: BlocksDb,
     // TODO [ToDr] Use listener instead of a callback maybe?
-    onNewBlocks: (blocks: BlockView[], peerId: PeerId) => void,
+    onNewBlocks: (blocks: Block[], peerId: PeerId) => void,
   ) {
     const syncTask = new SyncTask(spec, blake2b, streamManager, connections, blocks, onNewBlocks);
 
@@ -102,7 +95,7 @@ export class SyncTask {
     private readonly streamManager: StreamManager,
     private readonly connections: Connections,
     private readonly blocks: BlocksDb,
-    private readonly onNewBlocks: (blocks: BlockView[], peer: PeerId) => void,
+    private readonly onNewBlocks: (blocks: Block[], peer: PeerId) => void,
   ) {
     const ourBestHash = blocks.getBestHeaderHash();
     // Get best block view
@@ -112,7 +105,7 @@ export class SyncTask {
     }
     this.othersBest = up0.HashAndSlot.create({
       hash: ourBestHash,
-      slot: ourBestBlock.timeSlotIndex.materialize(),
+      slot: ourBestBlock.timeSlotIndex,
     });
   }
 
@@ -183,7 +176,7 @@ export class SyncTask {
     // we just treat each produced block as instantly-finalized.
     const bestBlockHash = this.blocks.getBestHeaderHash();
     const bestHeader = this.blocks.getHeader(bestBlockHash);
-    const timeSlot = bestHeader?.timeSlotIndex.materialize();
+    const timeSlot = bestHeader?.timeSlotIndex;
     const bestBlock = up0.HashAndSlot.create({
       hash: bestBlockHash,
       slot: timeSlot ?? tryAsTimeSlot(0),
@@ -209,10 +202,10 @@ export class SyncTask {
 
   /** Broadcast header we have seen or produced to our peers. */
   // TODO [ToDr] consider returning promise for backpressure
-  broadcastHeader(header: WithHash<HeaderHash, HeaderView>) {
-    const slot = header.data.timeSlotIndex.materialize();
+  broadcastHeader(header: WithHash<HeaderHash, Header>) {
+    const slot = header.data.timeSlotIndex;
     const annoucement = up0.Announcement.create({
-      header: header.data.materialize(),
+      header: header.data,
       final: up0.HashAndSlot.create({
         hash: header.hash,
         slot,
@@ -236,7 +229,7 @@ export class SyncTask {
     startHash: HeaderHash,
     direction: ce128.Direction,
     maxBlocks: U32,
-  ): BlockView[] {
+  ): Block[] {
     const limit = tryAsU32(Math.min(maxBlocks, MAX_BLOCK_SEQUENCE));
     const res = handleGetBlockSequence(this.spec, this.blocks, startHash, direction, limit);
     if (res.isOk) {
@@ -271,7 +264,7 @@ export class SyncTask {
       };
     }
 
-    const ourBestSlot = ourBestHeader.timeSlotIndex.materialize();
+    const ourBestSlot = ourBestHeader.timeSlotIndex;
     // figure out where others are at
     const othersBest = this.othersBest;
     const blocksToSync = othersBest.slot - ourBestSlot;

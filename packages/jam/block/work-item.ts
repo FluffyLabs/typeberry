@@ -110,7 +110,6 @@ export function workItemExtrinsicsCodec(workItems: WorkItem[]) {
       }
       return asKnownSize(extrinsics);
     },
-    (s) => s.decoder.skip(sum.value),
   );
 }
 

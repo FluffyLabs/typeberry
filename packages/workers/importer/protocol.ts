@@ -1,4 +1,4 @@
-import { Block, type HeaderHash, headerViewWithHashCodec, type StateRootHash } from "@typeberry/block";
+import { Block, type HeaderHash, headerWithHashCodec, type StateRootHash } from "@typeberry/block";
 import { BytesBlob } from "@typeberry/bytes";
 import { type CodecRecord, codec } from "@typeberry/codec";
 import { HASH_SIZE, type OpaqueHash } from "@typeberry/crypto";
@@ -34,16 +34,6 @@ const importBlockResultCodec = <T extends OpaqueHash>(hashName: string) =>
 
       throw new Error(`Invalid Result: ${kind}`);
     },
-    (s) => {
-      const kind = s.decoder.varU32();
-      if (kind === 0) {
-        s.bytes(HASH_SIZE);
-      } else if (kind === 1) {
-        s.bytesBlob();
-      } else {
-        throw new Error(`Invalid Result: ${kind}`);
-      }
-    },
   );
 
 export const protocol = createProtocol("importer", {
@@ -57,7 +47,7 @@ export const protocol = createProtocol("importer", {
       response: codec.bytes(HASH_SIZE).asOpaque<StateRootHash>(),
     },
     importBlock: {
-      request: Block.Codec.View,
+      request: Block.Codec,
       response: importBlockResultCodec<HeaderHash>("HeaderHash"),
     },
     finish: {
@@ -67,7 +57,7 @@ export const protocol = createProtocol("importer", {
   },
   fromWorker: {
     bestHeaderAnnouncement: {
-      request: headerViewWithHashCodec,
+      request: headerWithHashCodec,
       response: codec.nothing,
     },
   },

@@ -1,7 +1,6 @@
 import { describe, it } from "node:test";
 import {
   Block,
-  type BlockView,
   type ExtrinsicHash,
   Header,
   type HeaderHash,
@@ -29,9 +28,9 @@ describe("Block Verifier", async () => {
   const spec = tinyChainSpec;
   const hasher = TransitionHasher.new(await keccak.KeccakHasher.create(), await Blake2b.createHasher());
 
-  const toBlockView = (block: Block): BlockView => {
+  const toBlockView = (block: Block): Block => {
     const encodedBlock = Encoder.encodeObject(Block.Codec, block, spec);
-    const blockView = Decoder.decodeObject(Block.Codec.View, encodedBlock, spec);
+    const blockView = Decoder.decodeObject(Block.Codec, encodedBlock, spec);
     return blockView;
   };
 
@@ -49,7 +48,7 @@ describe("Block Verifier", async () => {
       prepareStateRoot?: boolean;
     } = {},
   ) => {
-    const baseBlock = testBlockView().materialize();
+    const baseBlock = testBlockView();
     const timeSlotIndex = timeSlot ?? DEFAULT_TIME_SLOT;
     const header = Header.create({ ...baseBlock.header, timeSlotIndex });
     const block = Block.create({ ...baseBlock, header });
@@ -74,10 +73,10 @@ describe("Block Verifier", async () => {
     priorStateRootHash?: StateRootHash;
     correctExtrinsic?: boolean;
   } = {}) => {
-    const block = testBlockView().materialize();
+    const block = testBlockView();
 
     const extrinsicHash = correctExtrinsic
-      ? hasher.extrinsic(testBlockView().extrinsic.view()).hash
+      ? hasher.extrinsic(testBlockView().extrinsic, spec).hash
       : DEFAULT_EXTRINSIC_HASH;
 
     const header = Header.create({
@@ -94,7 +93,7 @@ describe("Block Verifier", async () => {
   it("should return ParentNotFound error if parent block is not found", async () => {
     const blocksDb = InMemoryBlocks.new();
     prepareBlocksDb(blocksDb, { headerHash: Bytes.fill(HASH_SIZE, 7).asOpaque() });
-    const blockVerifier = BlockVerifier.new(hasher, blocksDb);
+    const blockVerifier = BlockVerifier.new(hasher, blocksDb, spec);
     const block = prepareBlock({ parentHash: Bytes.fill(HASH_SIZE, 8).asOpaque() });
 
     const result = await blockVerifier.verifyBlock(toBlockView(block));
@@ -112,7 +111,7 @@ describe("Block Verifier", async () => {
     const timeSlot = tryAsTimeSlot(42);
     const blocksDb = InMemoryBlocks.new();
     prepareBlocksDb(blocksDb, { timeSlot });
-    const blockVerifier = BlockVerifier.new(hasher, blocksDb);
+    const blockVerifier = BlockVerifier.new(hasher, blocksDb, spec);
     const block = prepareBlock({ timeSlot: tryAsTimeSlot(timeSlot - 2) });
 
     const result = await blockVerifier.verifyBlock(toBlockView(block));
@@ -126,7 +125,7 @@ describe("Block Verifier", async () => {
   it("should return InvalidExtrinsic error if current block extrinsic hash is incorrect", async () => {
     const blocksDb = InMemoryBlocks.new();
     prepareBlocksDb(blocksDb);
-    const blockVerifier = BlockVerifier.new(hasher, blocksDb);
+    const blockVerifier = BlockVerifier.new(hasher, blocksDb, spec);
     const block = prepareBlock({ correctExtrinsic: false });
 
     const result = await blockVerifier.verifyBlock(toBlockView(block));
@@ -147,7 +146,7 @@ describe("Block Verifier", async () => {
       stateRootHash: Bytes.fill(HASH_SIZE, 6).asOpaque(),
       prepareStateRoot: false,
     });
-    const blockVerifier = BlockVerifier.new(hasher, blocksDb);
+    const blockVerifier = BlockVerifier.new(hasher, blocksDb, spec);
 
     const block = prepareBlock({
       priorStateRootHash: Bytes.fill(HASH_SIZE, 7).asOpaque(),
@@ -171,7 +170,7 @@ describe("Block Verifier", async () => {
       stateRootHash: Bytes.fill(HASH_SIZE, 6).asOpaque(),
       prepareStateRoot: true,
     });
-    const blockVerifier = BlockVerifier.new(hasher, blocksDb);
+    const blockVerifier = BlockVerifier.new(hasher, blocksDb, spec);
 
     const block = prepareBlock({
       priorStateRootHash: Bytes.fill(HASH_SIZE, 7).asOpaque(),
@@ -193,7 +192,7 @@ describe("Block Verifier", async () => {
   it("should return valid header hash if all checks pass", async () => {
     const blocksDb = InMemoryBlocks.new();
     prepareBlocksDb(blocksDb, { prepareStateRoot: true });
-    const blockVerifier = BlockVerifier.new(hasher, blocksDb);
+    const blockVerifier = BlockVerifier.new(hasher, blocksDb, spec);
 
     const block = prepareBlock({
       correctExtrinsic: true,

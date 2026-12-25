@@ -46,7 +46,7 @@ function loadBlocks(testPath: string, spec: ChainSpec) {
         blocks.push(genesisBlock);
       } else {
         const test = Decoder.decodeObject(StateTransition.Codec, data, spec);
-        blocks.push(test.block.materialize());
+        blocks.push(test.block);
       }
     } catch {
       // some blocks might be invalid, but that's fine. We just ignore them.
@@ -60,7 +60,7 @@ function loadBlocks(testPath: string, spec: ChainSpec) {
 
 function blockAsView(spec: ChainSpec, block: Block) {
   const encodedBlock = Encoder.encodeObject(Block.Codec, block, spec);
-  const blockView = Decoder.decodeObject(Block.Codec.View, encodedBlock, spec);
+  const blockView = Decoder.decodeObject(Block.Codec, encodedBlock, spec);
   return blockView;
 }
 
@@ -75,7 +75,7 @@ export async function runStateTransition(testContent: StateTransition, options: 
 
   const blockView = testContent.block;
   const allBlocks = loadBlocks(options.path, spec);
-  const timeStotIndex = testContent.block.header.view().timeSlotIndex.materialize();
+  const timeStotIndex = testContent.block.header.timeSlotIndex;
   const myBlockIndex = allBlocks.findIndex(({ header }) => header.timeSlotIndex === timeStotIndex);
   const previousBlocks = allBlocks.slice(0, myBlockIndex);
 
@@ -84,7 +84,7 @@ export async function runStateTransition(testContent: StateTransition, options: 
   const blocksDb = InMemoryBlocks.fromBlocks(
     previousBlocks.map((block) => {
       const blockView = blockAsView(spec, block);
-      const headerHash = hasher.header(blockView.header.view());
+      const headerHash = hasher.header(blockView.header, spec);
       return WithHash.new(headerHash.hash, blockView);
     }),
   );
@@ -103,7 +103,7 @@ export async function runStateTransition(testContent: StateTransition, options: 
 
   const shouldBlockBeRejected = testContent.pre_state.state_root.isEqualTo(testContent.post_state.state_root);
 
-  const verifier = BlockVerifier.new(stf.hasher, blocksDb);
+  const verifier = BlockVerifier.new(stf.hasher, blocksDb, spec);
   // NOTE [ToDr] we skip full verification here, since we can run tests in isolation
   // (i.e. no block history)
   const verificationResult = await verifier.verifyBlock(blockView, { skipParentAndStateRoot: true });

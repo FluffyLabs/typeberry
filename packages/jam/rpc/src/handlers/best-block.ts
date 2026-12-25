@@ -17,6 +17,6 @@ export const bestBlock: Handler<"bestBlock"> = async (_params, { db }) => {
 
   return {
     header_hash: headerHash.raw,
-    slot: header.timeSlotIndex.materialize(),
+    slot: header.timeSlotIndex,
   };
 };

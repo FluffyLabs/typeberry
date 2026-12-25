@@ -4,7 +4,6 @@ import {
   type EntropyHash,
   EpochMarker,
   type PerValidator,
-  reencodeAsView,
   TicketsMarker,
   tryAsPerEpochBlock,
   tryAsTimeSlot,
@@ -509,7 +508,7 @@ describe("Safrole", () => {
       extrinsic,
       punishSet,
       epochMarker: null,
-      ticketsMarker: reencodeAsView(TicketsMarker.Codec, TicketsMarker.create({ tickets }), tinyChainSpec),
+      ticketsMarker: TicketsMarker.create({ tickets }),
     };
 
     const result = await safrole.transition(input);
@@ -701,7 +700,7 @@ describe("Safrole", () => {
     });
 
     const epochMarkerView = Decoder.decodeObject(
-      EpochMarker.Codec.View,
+      EpochMarker.Codec,
       Encoder.encodeObject(EpochMarker.Codec, epochMarker, tinyChainSpec),
       tinyChainSpec,
     );
@@ -899,7 +898,7 @@ describe("Safrole", () => {
       extrinsic,
       punishSet,
       epochMarker: null,
-      ticketsMarker: reencodeAsView(TicketsMarker.Codec, TicketsMarker.create({ tickets }), tinyChainSpec),
+      ticketsMarker: TicketsMarker.create({ tickets }),
     };
 
     const result = await safrole.transition(input);

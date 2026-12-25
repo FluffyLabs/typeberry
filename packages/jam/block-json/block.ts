@@ -1,6 +1,6 @@
-import { Block, reencodeAsView } from "@typeberry/block";
+import { Block } from "@typeberry/block";
 import type { ChainSpec } from "@typeberry/config";
-import { json, parseFromJson } from "@typeberry/utils";
+import { json } from "@typeberry/utils";
 import { getExtrinsicFromJson } from "./extrinsic.js";
 import { headerFromJson } from "./header.js";
 
@@ -12,11 +12,3 @@ export const blockFromJson = (spec: ChainSpec) =>
     },
     ({ header, extrinsic }) => Block.create({ header, extrinsic }),
   );
-
-export const blockViewFromJson = (spec: ChainSpec) => {
-  const parseBlock = blockFromJson(spec);
-  return json.fromAny((p) => {
-    const block = parseFromJson(p, parseBlock);
-    return reencodeAsView(Block.Codec, block, spec);
-  });
-};

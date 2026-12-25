@@ -2,17 +2,12 @@ import assert from "node:assert";
 import { before, describe, it } from "node:test";
 import {
   type HeaderHash,
-  reencodeAsView,
   tryAsCoreIndex,
   tryAsPerValidator,
   tryAsTimeSlot,
   tryAsValidatorIndex,
 } from "@typeberry/block";
-import {
-  type AssurancesExtrinsicView,
-  AvailabilityAssurance,
-  assurancesExtrinsicCodec,
-} from "@typeberry/block/assurances.js";
+import { type AssurancesExtrinsic, AvailabilityAssurance } from "@typeberry/block/assurances.js";
 import { testWorkReportHex } from "@typeberry/block/test-helpers.js";
 import { WorkReport } from "@typeberry/block/work-report.js";
 import { BitVec, Bytes, BytesBlob } from "@typeberry/bytes";
@@ -46,8 +41,8 @@ before(async () => {
   blake2b = await Blake2b.createHasher();
 });
 
-function assurancesAsView(spec: ChainSpec, assurances: AvailabilityAssurance[]): AssurancesExtrinsicView {
-  return reencodeAsView(assurancesExtrinsicCodec, asOpaqueType(assurances), spec);
+function assurancesAsView(_spec: ChainSpec, assurances: AvailabilityAssurance[]): AssurancesExtrinsic {
+  return asOpaqueType(assurances);
 }
 
 const DEFAULT_HEADER_HASH: HeaderHash = Bytes.parseBytes(

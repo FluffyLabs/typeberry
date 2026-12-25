@@ -1,14 +1,6 @@
-import {
-  type BlockView,
-  Extrinsic,
-  type ExtrinsicView,
-  Header,
-  type HeaderHash,
-  type HeaderView,
-  type StateRootHash,
-} from "@typeberry/block";
+import { type Block, Extrinsic, Header, type HeaderHash, type StateRootHash } from "@typeberry/block";
 import { Bytes } from "@typeberry/bytes";
-import { Decoder } from "@typeberry/codec";
+import { Decoder, Encoder } from "@typeberry/codec";
 import type { ChainSpec } from "@typeberry/config";
 import { HASH_SIZE, type WithHash } from "@typeberry/crypto";
 import type { BlocksDb } from "@typeberry/database/blocks.js";
@@ -51,10 +43,16 @@ export class FjallBlocks implements BlocksDb {
     return Bytes.fromBlob(postStateRoot, HASH_SIZE).asOpaque();
   }
 
-  async insertBlock(block: WithHash<HeaderHash, BlockView>): Promise<void> {
+  async insertBlock(block: WithHash<HeaderHash, Block>): Promise<void> {
     await Promise.all([
-      writable(this.headers, this.root).insert(block.hash.raw, block.data.header.view().encoded().raw),
-      writable(this.extrinsics, this.root).insert(block.hash.raw, block.data.extrinsic.view().encoded().raw),
+      writable(this.headers, this.root).insert(
+        block.hash.raw,
+        Encoder.encodeObject(Header.Codec, block.data.header, this.chainSpec).raw,
+      ),
+      writable(this.extrinsics, this.root).insert(
+        block.hash.raw,
+        Encoder.encodeObject(Extrinsic.Codec, block.data.extrinsic, this.chainSpec).raw,
+      ),
     ]);
   }
 
@@ -71,20 +69,20 @@ export class FjallBlocks implements BlocksDb {
     return Bytes.fromBlob(bestHeaderHash, HASH_SIZE).asOpaque();
   }
 
-  getHeader(hash: HeaderHash): HeaderView | null {
+  getHeader(hash: HeaderHash): Header | null {
     const data = toUint8Array(this.headers.get(hash.raw));
     if (data === null) {
       return null;
     }
-    return Decoder.decodeObject(Header.Codec.View, data, this.chainSpec);
+    return Decoder.decodeObject(Header.Codec, data, this.chainSpec);
   }
 
-  getExtrinsic(hash: HeaderHash): ExtrinsicView | null {
+  getExtrinsic(hash: HeaderHash): Extrinsic | null {
     const data = toUint8Array(this.extrinsics.get(hash.raw));
     if (data === null) {
       return null;
     }
-    return Decoder.decodeObject(Extrinsic.Codec.View, data, this.chainSpec);
+    return Decoder.decodeObject(Extrinsic.Codec, data, this.chainSpec);
   }
 
   markUnused(hash: HeaderHash): void {

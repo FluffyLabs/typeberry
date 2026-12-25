@@ -1,16 +1,7 @@
 import assert, { deepEqual } from "node:assert";
 import { before, describe, it } from "node:test";
 import { setTimeout } from "node:timers/promises";
-import {
-  Block,
-  type BlockView,
-  Header,
-  type HeaderHash,
-  type HeaderView,
-  type StateRootHash,
-  type TimeSlot,
-  tryAsTimeSlot,
-} from "@typeberry/block";
+import { Block, Header, type HeaderHash, type StateRootHash, type TimeSlot, tryAsTimeSlot } from "@typeberry/block";
 import { testBlockView } from "@typeberry/block/test-helpers.js";
 import { Bytes } from "@typeberry/bytes";
 import { Decoder, Encoder } from "@typeberry/codec";
@@ -34,15 +25,15 @@ before(async () => {
   blake2b = await Blake2b.createHasher();
 });
 
-const toBlockView = (block: Block): BlockView => {
+const toBlockView = (block: Block): Block => {
   const encodedBlock = Encoder.encodeObject(Block.Codec, block, spec);
-  const blockView = Decoder.decodeObject(Block.Codec.View, encodedBlock, spec);
+  const blockView = Decoder.decodeObject(Block.Codec, encodedBlock, spec);
   return blockView;
 };
 
-const toHeaderView = (header: Header): HeaderView => {
+const toHeaderView = (header: Header): Header => {
   const encodedHeader = Encoder.encodeObject(Header.Codec, header, spec);
-  const headerView = Decoder.decodeObject(Header.Codec.View, encodedHeader, spec);
+  const headerView = Decoder.decodeObject(Header.Codec, encodedHeader, spec);
   return headerView;
 };
 
@@ -53,8 +44,8 @@ describe("SyncTask", () => {
     const connections = Connections.new(network);
     const blocksDb = await setupTestDatabase(ourBlocks);
     const receivedBlocks: Block[][] = [];
-    const onNewBlocks = (blocks: BlockView[]) => {
-      receivedBlocks.push(blocks.map((view) => view.materialize()));
+    const onNewBlocks = (blocks: Block[]) => {
+      receivedBlocks.push(blocks.map((view) => view));
     };
 
     const syncTask = SyncTask.start(spec, blake2b, streamManager, connections, blocksDb, onNewBlocks);
@@ -251,7 +242,7 @@ function blocksSeq({ start, end = start }: { start: number; end?: number }) {
 function createTestBlock(
   options: { parentHash?: HeaderHash; timeSlot?: TimeSlot; stateRoot?: StateRootHash } = {},
 ): WithHash<HeaderHash, Block> {
-  const baseBlock = testBlockView().materialize();
+  const baseBlock = testBlockView();
   const header = Header.create({
     ...baseBlock.header,
     parentHeaderHash: options.parentHash ?? baseBlock.header.parentHeaderHash,
@@ -260,7 +251,7 @@ function createTestBlock(
   });
   const block = Block.create({ ...baseBlock, header });
   const view = toBlockView(block);
-  const headerHash = blake2b.hashBytes(view.header.encoded());
+  const headerHash = blake2b.hashBytes(Encoder.encodeObject(Header.Codec, view.header, spec));
   return WithHash.new(headerHash.asOpaque<HeaderHash>(), block);
 }
 
