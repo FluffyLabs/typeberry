@@ -1,12 +1,11 @@
 import type { StateRootHash } from "@typeberry/block";
-import type { BytesBlob } from "@typeberry/bytes";
+import { Bytes, type BytesBlob } from "@typeberry/bytes";
 import { codec, Encoder } from "@typeberry/codec";
-import { SortedSet, TruncatedHashDictionary } from "@typeberry/collections";
+import { TruncatedHashDictionary } from "@typeberry/collections";
 import type { ChainSpec } from "@typeberry/config";
 import { type Blake2b, HASH_SIZE, TRUNCATED_HASH_SIZE, type TruncatedHash } from "@typeberry/hash";
 import type { InMemoryState } from "@typeberry/state";
-import { InMemoryTrie, type LeafNode, leafComparator } from "@typeberry/trie";
-import { getBlake2bTrieHasher } from "@typeberry/trie/hasher.js";
+import { getTrieEngineSync, type IncrementalStateTrie, type TrieBatchOp } from "@typeberry/trie";
 import { assertNever, TEST_COMPARE_USING } from "@typeberry/utils";
 import type { StateKey } from "./keys.js";
 import { type StateCodec, serialize } from "./serialize.js";
@@ -62,6 +61,8 @@ export class StateEntries {
     return new StateEntries(TruncatedHashDictionary.fromEntries(entries));
   }
 
+  private wasmTrie: IncrementalStateTrie | null = null;
+
   private constructor(private readonly dictionary: TruncatedHashDictionary<StateKey, BytesBlob>) {}
 
   /** When comparing, we can safely ignore `trieCache` and just use entries. */
@@ -107,26 +108,38 @@ export class StateEntries {
 
   /** Modify underlying entries dictionary with given update. */
   applyUpdate(stateEntriesUpdate: Iterable<StateEntryUpdate>) {
+    const ops: TrieBatchOp[] | null = this.wasmTrie !== null ? [] : null;
     for (const [action, key, value] of stateEntriesUpdate) {
       if (action === StateEntryUpdateAction.Insert) {
         this.dictionary.set(key, value);
+        if (ops !== null) ops.push({ op: 1, key: key.raw, value: value.raw });
       } else if (action === StateEntryUpdateAction.Remove) {
         this.dictionary.delete(key);
+        if (ops !== null) ops.push({ op: 0, key: key.raw });
       } else {
         assertNever(action);
       }
     }
+    if (this.wasmTrie !== null && ops !== null && ops.length > 0) {
+      this.wasmTrie.applyBatch(ops);
+    }
   }
 
   /** https://graypaper.fluffylabs.dev/#/68eaa1f/391600391600?v=0.6.4 */
-  getRootHash(blake2b: Blake2b): StateRootHash {
-    const blake2bTrieHasher = getBlake2bTrieHasher(blake2b);
-    const leaves: SortedSet<LeafNode> = SortedSet.fromArray(leafComparator);
-    for (const [key, value] of this) {
-      leaves.insert(InMemoryTrie.constructLeaf(blake2bTrieHasher, key.asOpaque(), value));
+  getRootHash(_blake2b: Blake2b): StateRootHash {
+    if (this.wasmTrie === null) {
+      const trie = getTrieEngineSync().createTrie();
+      const ops: TrieBatchOp[] = [];
+      for (const [key, value] of this) {
+        ops.push({ op: 1, key: key.raw, value: value.raw });
+      }
+      if (ops.length > 0) {
+        trie.applyBatch(ops);
+      }
+      this.wasmTrie = trie;
     }
 
-    return InMemoryTrie.computeStateRoot(blake2bTrieHasher, leaves).asOpaque();
+    return Bytes.fromBlob(this.wasmTrie.rootHash(), HASH_SIZE).asOpaque();
   }
 }
 

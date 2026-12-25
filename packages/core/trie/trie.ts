@@ -1,4 +1,11 @@
+import {
+  getTrieEngineSync,
+  type IncrementalStateTrie,
+  type TrieBatchOp,
+} from "@bloodberry/state-trie";
 import { Bytes, type BytesBlob } from "@typeberry/bytes";
+
+export { getTrieEngineSync, type IncrementalStateTrie, type TrieBatchOp };
 import type { SortedSet } from "@typeberry/collections";
 import { HASH_SIZE, TRUNCATED_HASH_SIZE } from "@typeberry/hash";
 import { check } from "@typeberry/utils";
@@ -28,6 +35,18 @@ export class InMemoryTrie {
 
   /** Given a collection of leaves, compute the state root. */
   static computeStateRoot(hasher: TrieHasher, leaves: SortedSet<LeafNode>): TrieNodeHash {
+    if ((hasher as { isBlake2b?: boolean }).isBlake2b === true) {
+      const arr = leaves.array;
+      if (arr.length === 0) {
+        return zero;
+      }
+      const rawLeaves = new Array<Uint8Array>(arr.length);
+      for (let i = 0; i < arr.length; i++) {
+        rawLeaves[i] = arr[i].node.raw;
+      }
+      return Bytes.fromBlob(getTrieEngineSync().computeStateRootFromRawLeaves(rawLeaves), HASH_SIZE).asOpaque();
+    }
+
     const sorted = leaves.slice();
     const firstSorted = sorted.shift();
     if (firstSorted === undefined) {

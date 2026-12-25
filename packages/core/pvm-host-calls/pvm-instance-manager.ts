@@ -6,11 +6,13 @@ import { assertNever } from "@typeberry/utils";
 
 type ResolveFn = (pvm: IPvmInterpreter) => void;
 
-// TODO [MaSo] Delete this & also make host calls independent from intepreters.
 export class PvmInstanceManager {
   private waitingQueue: ResolveFn[] = [];
 
-  private constructor(private readonly instances: IPvmInterpreter[]) {}
+  private constructor(
+    private readonly backend: PvmBackend,
+    private readonly instances: IPvmInterpreter[],
+  ) {}
 
   static async new(interpreter: PvmBackend): Promise<PvmInstanceManager> {
     const instances: IPvmInterpreter[] = [];
@@ -23,18 +25,22 @@ export class PvmInstanceManager {
         );
         break;
       case PvmBackend.Ananas:
+        // Warm up the single shared WASM module once; each getInstance() creates a lightweight VM session.
         instances.push(await AnanasInterpreter.new());
         break;
       default:
         assertNever(interpreter);
     }
-    return new PvmInstanceManager(instances);
+    return new PvmInstanceManager(interpreter, instances);
   }
 
   async getInstance(): Promise<IPvmInterpreter> {
     const instance = this.instances.pop();
     if (instance !== undefined) {
-      return Promise.resolve(instance);
+      return instance;
+    }
+    if (this.backend === PvmBackend.Ananas) {
+      return AnanasInterpreter.new();
     }
     return new Promise((resolve) => {
       this.waitingQueue.push(resolve);
@@ -42,6 +48,9 @@ export class PvmInstanceManager {
   }
 
   releaseInstance(pvm: IPvmInterpreter) {
+    if (pvm instanceof AnanasInterpreter) {
+      pvm.dispose();
+    }
     const waiting = this.waitingQueue.shift();
     if (waiting !== undefined) {
       return waiting(pvm);

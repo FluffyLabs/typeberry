@@ -4,8 +4,9 @@ import { hashBlobs, type KeccakHasher } from "@typeberry/hash/keccak.js";
 import type { TrieNodeHash } from "./nodes.js";
 import type { TrieHasher } from "./nodesDb.js";
 
-export function getBlake2bTrieHasher(hasher: Blake2b): TrieHasher {
+export function getBlake2bTrieHasher(hasher: Blake2b): TrieHasher & { readonly isBlake2b: true } {
   return {
+    isBlake2b: true,
     hashConcat(n: Uint8Array, rest: Uint8Array[] = []): TrieNodeHash {
       return hasher.hashBlobs([n, ...rest]);
     },

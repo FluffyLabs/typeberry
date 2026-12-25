@@ -17,26 +17,42 @@ import {
 import { check, OK, Result } from "@typeberry/utils";
 
 type Ananas = Awaited<ReturnType<typeof instantiate>>;
+type VmSession = ReturnType<Ananas["createSession"]>;
 
-// Max u32 value
-const INF_STEPS = 2 ** 32 - 1;
+// Single shared zero-import WASM instance per process/worker.
+// All AnanasInterpreter instances allocate lightweight multi-VM handles inside it,
+// eliminating per-service WebAssembly.instantiate overhead and linear memory churn.
+let sharedInstancePromise: Promise<Ananas> | null = null;
+
+function getSharedInstance(): Promise<Ananas> {
+  if (sharedInstancePromise === null) {
+    sharedInstancePromise = instantiate({
+      env: {
+        abort: () => {
+          throw new Error("Abort called from WASM");
+        },
+      },
+    });
+  }
+  return sharedInstancePromise;
+}
 
 class AnanasRegisters implements IRegisters {
-  static new(instance: Ananas) {
-    return new AnanasRegisters(instance);
+  static new(session: VmSession) {
+    return new AnanasRegisters(session);
   }
 
-  private constructor(private readonly instance: Ananas) {}
+  private constructor(private readonly session: VmSession) {}
 
   getAllEncoded(): Uint8Array {
-    return this.instance.getRegisters();
+    return this.session.state.regs.slice();
   }
 
   setAllEncoded(bytes: Uint8Array): void {
     check`${bytes.length === NO_OF_REGISTERS * REGISTER_BYTE_SIZE}
           Incorrect size of input registers. Got: ${bytes.length},
           need: ${NO_OF_REGISTERS * REGISTER_BYTE_SIZE}`;
-    this.instance.setRegisters(lowerBytes(bytes));
+    this.session.setRegisters(bytes);
   }
 
   getAllU64(): BigUint64Array {
@@ -46,14 +62,14 @@ class AnanasRegisters implements IRegisters {
 }
 
 class AnanasMemory implements IMemory {
-  static new(instance: Ananas) {
-    return new AnanasMemory(instance);
+  static new(session: VmSession) {
+    return new AnanasMemory(session);
   }
 
-  private constructor(private readonly instance: Ananas) {}
+  private constructor(private readonly session: VmSession) {}
 
   store(address: U32, bytes: Uint8Array): Result<OK, PageFault> {
-    if (this.instance.setMemory(address, bytes)) {
+    if (this.session.writeMemory(address, bytes)) {
       return Result.ok(OK);
     }
     return Result.error({ address: getPageStartAddress(address) }, () => "Memory is unwritable!");
@@ -63,11 +79,9 @@ class AnanasMemory implements IMemory {
     if (result.length === 0) {
       return Result.ok(OK);
     }
-    const newResult = this.instance.getMemory(address, result.length);
-    if (newResult === null) {
+    if (!this.session.readMemoryInto(address, result)) {
       return Result.error({ address: getPageStartAddress(address) }, () => "Memory is inaccessible!");
     }
-    result.set(newResult, 0);
     return Result.ok(OK);
   }
 }
@@ -75,27 +89,27 @@ class AnanasMemory implements IMemory {
 class AnanasGasCounter implements IGasCounter {
   initialGas: Gas = tryAsGas(0n);
 
-  static new(instance: Ananas) {
-    return new AnanasGasCounter(instance);
+  static new(session: VmSession) {
+    return new AnanasGasCounter(session);
   }
 
-  private constructor(private readonly instance: Ananas) {}
+  private constructor(private readonly session: VmSession) {}
 
   get(): Gas {
-    return tryAsGas(this.instance.getGasLeft());
+    return tryAsGas(this.session.state.gas);
   }
 
   set(g: Gas): void {
-    this.instance.setGasLeft(BigInt(g));
+    this.session.setGas(BigInt(g));
   }
 
   sub(g: Gas): boolean {
-    const result = this.instance.getGasLeft() - BigInt(g);
+    const result = this.session.state.gas - BigInt(g);
     if (result >= 0n) {
-      this.instance.setGasLeft(result);
+      this.session.setGas(result);
       return false;
     }
-    this.instance.setGasLeft(0n);
+    this.session.setGas(0n);
     return true;
   }
 
@@ -118,60 +132,37 @@ export class AnanasInterpreter implements IPvmInterpreter {
   readonly memory: AnanasMemory;
   readonly gas: AnanasGasCounter;
 
-  private constructor(private readonly instance: Ananas) {
-    this.registers = AnanasRegisters.new(instance);
-    this.memory = AnanasMemory.new(instance);
-    this.gas = AnanasGasCounter.new(instance);
+  private constructor(private readonly session: VmSession) {
+    this.registers = AnanasRegisters.new(session);
+    this.memory = AnanasMemory.new(session);
+    this.gas = AnanasGasCounter.new(session);
   }
 
   static async new() {
-    const instance = await instantiate({
-      env: {
-        abort: () => {
-          throw new Error("Abort called from WASM");
-        },
-      },
-    });
-    return new AnanasInterpreter(instance);
+    const instance = await getSharedInstance();
+    return new AnanasInterpreter(instance.createSession());
   }
 
   resetJam(program: Uint8Array, args: Uint8Array, pc: number, gas: Gas): void {
-    const programArr = lowerBytes(program);
-    const argsArr = lowerBytes(args);
     this.gas.initialGas = gas;
-    this.instance.resetJAM(programArr, pc, BigInt(gas), argsArr, true, USE_BLOCK_GAS, PAGES_TO_PREALLOCATE);
+    this.session.resetJam(program, args, pc, BigInt(gas), true, USE_BLOCK_GAS, PAGES_TO_PREALLOCATE);
   }
 
-  resetGeneric(program: Uint8Array, _pc: number, gas: Gas): void {
-    const programArr = lowerBytes(program);
-    const emptyRegisters = Array(13 * 8).fill(0);
-    const pageMap = new Uint8Array();
-    const chunks = new Uint8Array();
+  resetGeneric(program: Uint8Array, pc: number, gas: Gas): void {
     this.gas.initialGas = gas;
-    this.instance.resetGenericWithMemory(
-      programArr,
-      emptyRegisters,
-      pageMap,
-      chunks,
-      BigInt(gas),
-      false,
-      USE_BLOCK_GAS,
-      PAGES_TO_PREALLOCATE,
-    );
+    this.session.resetGeneric(program, pc, BigInt(gas), false, USE_BLOCK_GAS, PAGES_TO_PREALLOCATE);
   }
 
   nextStep(): boolean {
-    return this.instance.nextStep();
+    return this.session.nextStep();
   }
 
   runProgram(): void {
-    // NOTE Setting max value u32 in nNextSteps making ananas running until finished
-    // without comming back and forth between JS <-> WASM
-    while (this.instance.nSteps(INF_STEPS)) {}
+    this.session.run();
   }
 
   getStatus(): Status {
-    const status = this.instance.getStatus();
+    const status = this.session.state.status;
     if (status < 0) {
       return Status.OK;
     }
@@ -180,19 +171,14 @@ export class AnanasInterpreter implements IPvmInterpreter {
   }
 
   getPC(): number {
-    return this.instance.getProgramCounter();
+    return this.session.state.pc;
   }
 
   getExitParam(): U32 | null {
-    return tryAsU32(this.instance.getExitArg());
+    return tryAsU32(this.session.state.exitCode);
   }
-}
 
-/**  Convert `Uint8Array` to `number[]` */
-function lowerBytes(data: Uint8Array): number[] {
-  const r = new Array<number>(data.length);
-  for (let i = 0; i < data.length; i++) {
-    r[i] = data[i];
+  dispose(): void {
+    this.session.dispose();
   }
-  return r;
 }

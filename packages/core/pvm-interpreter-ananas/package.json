@@ -4,7 +4,7 @@
   "description": "Anan-as PVM implementation.",
   "main": "index.ts",
   "dependencies": {
-    "@fluffylabs/anan-as": "^1.4.0",
+    "@fluffylabs/anan-as": "file:../../../../bloodberry/packages/pvm",
     "@typeberry/codec": "*",
     "@typeberry/numbers": "*",
     "@typeberry/pvm-interface": "*",
