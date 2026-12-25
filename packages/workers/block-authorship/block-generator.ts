@@ -22,8 +22,7 @@ import bandersnatchVrf, { type VrfOutputHash } from "@typeberry/safrole/bandersn
 import type { BandernsatchWasm } from "@typeberry/safrole/bandersnatch-wasm.js";
 import { JAM_ENTROPY } from "@typeberry/safrole/constants.js";
 import { TransitionHasher } from "@typeberry/transition";
-import { asOpaqueType, now, type Opaque, Result } from "@typeberry/utils";
-import * as metrics from "./metrics.js";
+import { asOpaqueType, type Opaque, Result } from "@typeberry/utils";
 
 const EMPTY_AUX_DATA = BytesBlob.empty();
 const logger = Logger.new(import.meta.filename, "author");
@@ -50,8 +49,6 @@ export type GeneratorArgs = {
 };
 
 export class BlockGenerator {
-  private readonly metrics: ReturnType<typeof metrics.createMetrics>;
-
   public readonly chainSpec: ChainSpec;
   public readonly bandersnatch: BandernsatchWasm;
   public readonly keccakHasher: keccak.KeccakHasher;
@@ -71,7 +68,6 @@ export class BlockGenerator {
     this.blake2b = args.blake2b;
     this.blocks = args.blocks;
     this.states = args.states;
-    this.metrics = metrics.createMetrics();
   }
 
   private getLastHeaderAndState() {
@@ -170,8 +166,6 @@ export class BlockGenerator {
     timeSlot: TimeSlot,
     pendingTickets: { ticket: SignedTicket; id: EntropyHash }[] = [],
   ) {
-    this.metrics.recordBlockAuthoringStarted(timeSlot);
-    const startTime = now();
     // fetch latest data from the db.
     const { lastHeaderHash, lastState } = this.getLastHeaderAndState();
 
@@ -263,9 +257,6 @@ export class BlockGenerator {
       ...headerData,
       seal: sealResult.ok,
     });
-
-    const duration = now() - startTime;
-    this.metrics.recordBlockAuthored(timeSlot, duration);
 
     return Block.create({ header, extrinsic });
   }

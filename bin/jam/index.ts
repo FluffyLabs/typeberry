@@ -10,7 +10,6 @@ import { altNameRaw } from "@typeberry/networking";
 import { exportBlocks, getChainSpec, getDatabasePath, importBlocks, JamConfig, main, mainFuzz } from "@typeberry/node";
 import { RpcServer, rpcHandlers } from "@typeberry/rpc";
 import { validation } from "@typeberry/rpc-validation";
-import { Telemetry } from "@typeberry/telemetry";
 import { asOpaqueType, type Closer, workspacePathFix } from "@typeberry/utils";
 import { installShutdownHandlers } from "@typeberry/utils/shutdown.node.js";
 import { FjallWorkerConfig } from "@typeberry/workers-api-node";
@@ -132,13 +131,6 @@ async function startNode(
   const blake2b = await Blake2b.createHasher();
   const jamNodeConfig = await prepareConfigFile(args, blake2b, withRelPath);
 
-  // Initialize OpenTelemetry before anything else
-  const telemetry = Telemetry.initialize({
-    isMain: true,
-    nodeName: jamNodeConfig.nodeName,
-    worker: "main",
-  });
-
   // Start fuzz-target
   if (args.command === Command.FuzzTarget) {
     const version = args.args.version;
@@ -158,7 +150,6 @@ async function startNode(
         network: null,
       },
       withRelPath,
-      telemetry,
     );
     let closePromise: Promise<void> | null = null;
     const closeNode = () => {
@@ -183,7 +174,7 @@ async function startNode(
   }
 
   // Run regular node.
-  const node = await main(jamNodeConfig, withRelPath, telemetry);
+  const node = await main(jamNodeConfig, withRelPath);
   setCloser(() => node.close());
 
   // Start in-process RPC server if configured.

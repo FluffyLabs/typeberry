@@ -1,11 +1,10 @@
 import fs from "node:fs";
 import os from "node:os";
 import { PvmBackend } from "@typeberry/config";
-import { configs } from "@typeberry/configs";
+import { getDefaultConfig, getDevTinyConfig } from "@typeberry/configs";
 import { type FromJson, json, parseFromJson } from "@typeberry/json-parser";
 import { Logger } from "@typeberry/logger";
 import { isBrowser } from "@typeberry/utils";
-import { AuthorshipOptions } from "./authorship.js";
 import { JipChainSpec } from "./jip-chain-spec.js";
 import { RpcOptions } from "./rpc.js";
 
@@ -13,7 +12,6 @@ const logger = Logger.new(import.meta.filename, "config");
 
 /** Development config. Will accept unsealed blocks for now. */
 export const DEV_TINY_CONFIG = "dev";
-export const DEV_FULL_CONFIG = "dev-full";
 
 /** Default config file. */
 export const DEFAULT_CONFIG = "default";
@@ -49,7 +47,7 @@ type NodeConfigurationJson = {
   flavor: KnownChainSpec;
   chain_spec: JipChainSpec;
   database_base_path?: string;
-  authorship: AuthorshipOptions;
+  authorship?: Record<string, never>;
   rpc?: RpcOptions;
 };
 
@@ -61,13 +59,13 @@ export class NodeConfiguration {
       flavor: knownChainSpecFromJson,
       chain_spec: JipChainSpec.fromJson,
       database_base_path: json.optional("string"),
-      authorship: AuthorshipOptions.fromJson,
+      authorship: json.optional(json.object<Record<string, never>, Record<string, never>>({}, () => ({}))),
       rpc: json.optional(RpcOptions.fromJson),
     },
     NodeConfiguration.new,
   );
 
-  static new({ $schema, version, flavor, chain_spec, database_base_path, authorship, rpc }: NodeConfigurationJson) {
+  static new({ $schema, version, flavor, chain_spec, database_base_path, rpc }: NodeConfigurationJson) {
     if (version !== 1) {
       throw new Error("Only version=1 config is supported.");
     }
@@ -77,7 +75,6 @@ export class NodeConfiguration {
       flavor,
       chain_spec,
       database_base_path ?? undefined,
-      authorship,
       rpc ?? undefined,
     );
   }
@@ -89,7 +86,6 @@ export class NodeConfiguration {
     public readonly chainSpec: JipChainSpec,
     /** If database path is not provided, we load an in-memory db. */
     public readonly databaseBasePath: string | undefined,
-    public readonly authorship: AuthorshipOptions,
     /** Optional RPC server configuration. When present, an in-process RPC server is started. */
     public readonly rpc: RpcOptions | undefined,
   ) {}
@@ -103,17 +99,12 @@ export function loadConfig(config: string[], withRelPath: (p: string) => string)
     logger.log`🔧 Applying '${entry}'`;
 
     if (entry === DEV_TINY_CONFIG) {
-      mergedJson = structuredClone(configs.devTiny); // clone to avoid mutating the original config. not doing a merge since dev and default should theoretically replace all properties.
-      continue;
-    }
-
-    if (entry === DEV_FULL_CONFIG) {
-      mergedJson = structuredClone(configs.devFull); // clone to avoid mutating the original config. not doing a merge since dev and default should theoretically replace all properties.
+      mergedJson = getDevTinyConfig() as AnyJsonObject;
       continue;
     }
 
     if (entry === DEFAULT_CONFIG) {
-      mergedJson = structuredClone(configs.default);
+      mergedJson = getDefaultConfig() as AnyJsonObject;
       continue;
     }
 

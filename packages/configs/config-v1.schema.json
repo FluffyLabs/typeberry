@@ -3,7 +3,7 @@
   "title": "Typeberry Configuration - v1",
   "description": "Configuration schema for Typeberry blockchain node",
   "type": "object",
-  "required": ["$schema", "version", "flavor", "chain_spec", "authorship"],
+  "required": ["$schema", "version", "flavor", "chain_spec"],
   "properties": {
     "version": {
       "type": "number",
@@ -25,7 +25,9 @@
       "examples": ["./database"]
     },
     "authorship": {
-      "$ref": "./specs/authorship.schema.json"
+      "type": "object",
+      "description": "Block authorship configuration (deprecated placeholder).",
+      "additionalProperties": false
     },
     "rpc": {
       "type": "object",

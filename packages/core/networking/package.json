@@ -14,7 +14,6 @@
   "dependencies": {
     "@matrixai/logger": "4.0.3",
     "@matrixai/quic": "2.0.9",
-    "@opentelemetry/api": "1.10.0",
     "@peculiar/webcrypto": "2.0.0",
     "@peculiar/x509": "3.1.0",
     "reflect-metadata": "0.2.2",

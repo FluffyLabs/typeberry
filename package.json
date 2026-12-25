@@ -4,12 +4,9 @@
   "description": "JAM implementation in TypeScript",
   "private": true,
   "workspaces": [
-    "benchmarks",
     "bin/convert",
-    "bin/ipc2rpc",
     "bin/jam",
     "bin/lib",
-    "bin/pvm",
     "bin/test-runner",
     "packages/configs",
     "packages/core/bytes",
@@ -17,7 +14,6 @@
     "packages/core/collections",
     "packages/core/concurrent",
     "packages/core/crypto",
-    "packages/core/erasure-coding",
     "packages/core/hash",
     "packages/core/json-parser",
     "packages/core/listener",
@@ -31,10 +27,8 @@
     "packages/core/pvm-interpreter",
     "packages/core/pvm-interpreter-ananas",
     "packages/core/shuffling",
-    "packages/core/telemetry",
     "packages/core/trie",
     "packages/core/utils",
-    "packages/extensions/ipc",
     "packages/jam/block",
     "packages/jam/block-json",
     "packages/jam/config",
@@ -60,7 +54,6 @@
     "packages/jam/ticket-pool",
     "packages/jam/transition",
     "packages/jam/transition/disputes",
-    "packages/misc/benchmark",
     "packages/workers/api",
     "packages/workers/api-node",
     "packages/workers/block-authorship",
@@ -99,8 +92,5 @@
     "typedoc-github-theme": "^0.4.0",
     "typescript": "^6.0.3",
     "typescript-eslint": "^8.75.0"
-  },
-  "dependencies": {
-    "rollup": "^4.71.0"
   }
 }

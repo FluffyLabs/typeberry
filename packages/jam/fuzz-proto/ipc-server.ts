@@ -4,14 +4,14 @@ import * as os from "node:os";
 import * as path from "node:path";
 
 import type { BytesBlob } from "@typeberry/bytes";
-import type { IpcHandler } from "@typeberry/fuzz-proto";
 import { Logger } from "@typeberry/logger";
 import { encodeMessageLength, handleMessageFragmentation } from "@typeberry/networking";
+import type { IpcHandler, IpcSender as IpcSenderInterface } from "./server.js";
 
 /** Sending data abstraction on a socket. */
-export class IpcSender {
+export class SocketIpcSender implements IpcSenderInterface {
   static new(socket: Socket) {
-    return new IpcSender(socket);
+    return new SocketIpcSender(socket);
   }
 
   private constructor(private readonly socket: Socket) {}
@@ -27,18 +27,18 @@ export class IpcSender {
   }
 }
 
-export function startIpcServer(name: string, newMessageHandler: (socket: IpcSender) => IpcHandler) {
+export function startIpcServer(name: string, newMessageHandler: (socket: SocketIpcSender) => IpcHandler) {
   // Define the path for the socket or named pipe
   const isWindows = os.platform() === "win32";
   const linuxPath = name.startsWith("/") ? name : path.join(os.tmpdir(), `${name}`);
   const socketPath = isWindows ? `\\\\.\\pipe\\${name}` : linuxPath;
 
-  const logger = Logger.new(import.meta.filename, "ext-ipc");
+  const logger = Logger.new(import.meta.filename, "ipc");
 
   // Create the IPC server
   const server = createServer((socket: Socket) => {
     logger.log`Client connected`;
-    const messageHandler = newMessageHandler(IpcSender.new(socket));
+    const messageHandler = newMessageHandler(SocketIpcSender.new(socket));
 
     // Handle incoming data from the client
     socket.on(
