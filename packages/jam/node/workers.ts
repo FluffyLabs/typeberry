@@ -1,7 +1,7 @@
 import type { Worker } from "node:worker_threads";
 import * as blockAuthorship from "@typeberry/block-authorship";
 import { protocol } from "@typeberry/comms-authorship-network";
-import type { BlocksDb, LeafDb, StatesDb } from "@typeberry/database";
+import type { BlocksDb, SerializedStateDbBackend, StatesDb } from "@typeberry/database";
 import * as importer from "@typeberry/importer";
 import * as jamNetwork from "@typeberry/jam-network";
 import type { SerializedState } from "@typeberry/state-merkleization";
@@ -27,7 +27,7 @@ export async function spawnImporterWorker(config: PersistentWorkerConfig<importe
 }
 
 export async function startImporterDirect(
-  config: DirectWorkerConfig<importer.ImporterConfig, BlocksDb, StatesDb<SerializedState<LeafDb>>>,
+  config: DirectWorkerConfig<importer.ImporterConfig, BlocksDb, StatesDb<SerializedState<SerializedStateDbBackend>>>,
 ): ReturnType<typeof spawnImporterWorker> {
   const { api, internal } = startSameThread(importer.protocol);
 

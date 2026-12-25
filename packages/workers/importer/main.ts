@@ -1,5 +1,5 @@
 import { initWasm } from "@typeberry/crypto";
-import type { BlocksDb, LeafDb, StatesDb } from "@typeberry/database";
+import type { BlocksDb, SerializedStateDbBackend, StatesDb } from "@typeberry/database";
 import { Blake2b, keccak, ZERO_HASH } from "@typeberry/hash";
 import { Logger } from "@typeberry/logger";
 import type { SerializedState } from "@typeberry/state-merkleization";
@@ -14,7 +14,7 @@ const logger = Logger.new(import.meta.filename, "importer");
 const keccakHasher = keccak.KeccakHasher.create();
 const blake2b = Blake2b.createHasher();
 
-export type Config = WorkerConfig<ImporterConfig, BlocksDb, StatesDb<SerializedState<LeafDb>>>;
+export type Config = WorkerConfig<ImporterConfig, BlocksDb, StatesDb<SerializedState<SerializedStateDbBackend>>>;
 
 export type CreateImporterOptions = {
   initGenesisFromAncestry?: boolean;

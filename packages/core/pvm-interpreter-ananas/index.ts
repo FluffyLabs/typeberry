@@ -1,4 +1,4 @@
-import { instantiate } from "@fluffylabs/anan-as/release-stub-inline";
+import { instantiate as instantiateWasm } from "@fluffylabs/anan-as/release-stub-inline";
 import { tryAsU32, type U32 } from "@typeberry/numbers";
 import {
   type Gas,
@@ -16,23 +16,44 @@ import {
 } from "@typeberry/pvm-interface";
 import { check, OK, Result } from "@typeberry/utils";
 
-type Ananas = Awaited<ReturnType<typeof instantiate>>;
-type VmSession = ReturnType<Ananas["createSession"]>;
+type WasmAnanas = Awaited<ReturnType<typeof instantiateWasm>>;
+type VmSession = ReturnType<WasmAnanas["createSession"]>;
+type PvmEngine = { createSession(): VmSession };
 
-// Single shared zero-import WASM instance per process/worker.
-// All AnanasInterpreter instances allocate lightweight multi-VM handles inside it,
-// eliminating per-service WebAssembly.instantiate overhead and linear memory churn.
-let sharedInstancePromise: Promise<Ananas> | null = null;
+// Single shared PVM engine per process/worker.
+// Automatically uses `@bloodberry/pvm-native` (Blood native x86-64 JIT + 4 GB SIGSEGV sandbox)
+// on Linux x64 unless `BLOODBERRY_PVM=wasm`, falling back seamlessly to zero-import WASM
+// in browsers, macOS, Windows, and ARM64.
+let sharedInstancePromise: Promise<PvmEngine> | null = null;
 
-function getSharedInstance(): Promise<Ananas> {
-  if (sharedInstancePromise === null) {
-    sharedInstancePromise = instantiate({
-      env: {
-        abort: () => {
-          throw new Error("Abort called from WASM");
-        },
+async function loadBestEngine(): Promise<PvmEngine> {
+  if (
+    typeof process !== "undefined" &&
+    process.platform === "linux" &&
+    process.arch === "x64" &&
+    process.env.BLOODBERRY_PVM !== "wasm"
+  ) {
+    try {
+      const nativeMod = await import("@bloodberry/pvm-native");
+      if (nativeMod.isNativeJitAvailable()) {
+        return (await nativeMod.instantiate()) as unknown as PvmEngine;
+      }
+    } catch {
+      // Fall back to zero-import WASM when native addon is unavailable.
+    }
+  }
+  return instantiateWasm({
+    env: {
+      abort: () => {
+        throw new Error("Abort called from WASM");
       },
-    });
+    },
+  });
+}
+
+function getSharedInstance(): Promise<PvmEngine> {
+  if (sharedInstancePromise === null) {
+    sharedInstancePromise = loadBestEngine();
   }
   return sharedInstancePromise;
 }

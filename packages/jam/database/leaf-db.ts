@@ -31,13 +31,19 @@ export interface ValuesDb {
   get(key: ValueHash): Uint8Array;
 }
 
+/** Extended `SerializedStateBackend` implemented by state-DB backends (`LeafDb`, `BloodberryLeafBackend`). */
+export interface SerializedStateDbBackend extends SerializedStateBackend {
+  getStateRoot(blake2b: Blake2b): StateRootHash;
+  intoStateEntries(): StateEntries;
+}
+
 /**
  * Reads the collection of leaf nodes and convert them into a Map-like structure
  * that together with some `ValuesDb` may act as `SerializedStateBackend`.
  *
  * Note that reading the actual values may require accessing the original database.
  */
-export class LeafDb implements SerializedStateBackend {
+export class LeafDb implements SerializedStateDbBackend {
   /**
    * Parse given blob containing concatenated leaf nodes into leaf db.
    */

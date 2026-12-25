@@ -1,5 +1,5 @@
 import type { HeaderHash, TimeSlot } from "@typeberry/block";
-import type { LeafDb } from "@typeberry/database";
+import type { SerializedStateDbBackend } from "@typeberry/database";
 import { Level, Logger } from "@typeberry/logger";
 import type { SerializedState } from "@typeberry/state-merkleization";
 import { memoryTracker, now } from "@typeberry/utils";
@@ -29,7 +29,7 @@ export interface ImporterEventsListener {
   onBlockImportingStarted(timeSlot: TimeSlot): (isOk: boolean) => number;
 
   /** Initial state of the importer. */
-  onStart(currentBestHeaderHash: HeaderHash, currentBestState: SerializedState<LeafDb>): void;
+  onStart(currentBestHeaderHash: HeaderHash, currentBestState: SerializedState<SerializedStateDbBackend>): void;
 }
 
 export class ImporterStats implements ImporterEventsListener {
@@ -53,7 +53,7 @@ export class ImporterStats implements ImporterEventsListener {
     private readonly maxTimeMs: number = 5000,
   ) {}
 
-  onStart(currentBestHeaderHash: HeaderHash, currentBestState: SerializedState<LeafDb>) {
+  onStart(currentBestHeaderHash: HeaderHash, currentBestState: SerializedState<SerializedStateDbBackend>) {
     logger.info`😎 Best time slot: ${currentBestState.timeslot} (header hash: ${currentBestHeaderHash})`;
   }
 

@@ -1,6 +1,6 @@
 import { type BlockView, type HeaderHash, type HeaderView, type StateRootHash, tryAsTimeSlot } from "@typeberry/block";
 import type { ChainSpec, PvmBackend } from "@typeberry/config";
-import type { BlocksDb, LeafDb, StatesDb, StateUpdateError } from "@typeberry/database";
+import type { BlocksDb, SerializedStateDbBackend, StatesDb, StateUpdateError } from "@typeberry/database";
 import { WithHash } from "@typeberry/hash";
 import type { Logger } from "@typeberry/logger";
 import type { SerializedState } from "@typeberry/state-merkleization";
@@ -41,7 +41,7 @@ export type ImporterArgs = {
   hasher: TransitionHasher;
   logger: Logger;
   blocks: BlocksDb;
-  states: StatesDb<SerializedState<LeafDb>>;
+  states: StatesDb<SerializedState<SerializedStateDbBackend>>;
   options?: ImporterOptions;
   events?: ImporterEventsListener;
 };
@@ -57,7 +57,7 @@ export class Importer {
   private readonly stf: OnChain;
 
   // TODO [ToDr] we cannot assume state reference does not change.
-  private readonly state: SerializedState<LeafDb>;
+  private readonly state: SerializedState<SerializedStateDbBackend>;
   // Hash of the block that we have the posterior state for in `state`.
   private currentHash: HeaderHash;
   private readonly metrics: ReturnType<typeof metrics.createMetrics>;
@@ -65,7 +65,7 @@ export class Importer {
   private readonly hasher: TransitionHasher;
   private readonly logger: Logger;
   private readonly blocks: BlocksDb;
-  private readonly states: StatesDb<SerializedState<LeafDb>>;
+  private readonly states: StatesDb<SerializedState<SerializedStateDbBackend>>;
   private readonly options: ImporterOptions;
   private readonly events: ImporterEventsListener;
 
@@ -84,7 +84,7 @@ export class Importer {
     return new Importer(args, state, currentBestHeaderHash);
   }
 
-  private constructor(args: ImporterArgs, state: SerializedState<LeafDb>, currentBestHeaderHash: HeaderHash) {
+  private constructor(args: ImporterArgs, state: SerializedState<SerializedStateDbBackend>, currentBestHeaderHash: HeaderHash) {
     this.hasher = args.hasher;
     this.logger = args.logger;
     this.blocks = args.blocks;

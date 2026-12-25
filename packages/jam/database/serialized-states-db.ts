@@ -13,13 +13,13 @@ import {
 } from "@typeberry/state-merkleization";
 import { type LeafNode, leafComparator, type ValueHash } from "@typeberry/trie";
 import { OK, Result } from "@typeberry/utils";
-import { LeafDb } from "./leaf-db.js";
+import { LeafDb, type SerializedStateDbBackend } from "./leaf-db.js";
 import { updateLeafs } from "./leaf-db-update.js";
 import type { InitStatesDb, StatesDb, StateUpdateError } from "./states.js";
 import { InMemoryValueRefsStore, ValueRefs, type ValueRefsUpdate } from "./value-refs.js";
 
 /** Abstract serialized-states db. */
-export type SerializedStatesDb = StatesDb<SerializedState<LeafDb>> & InitStatesDb<StateEntries>;
+export type SerializedStatesDb = StatesDb<SerializedState<SerializedStateDbBackend>> & InitStatesDb<StateEntries>;
 
 /** In-memory serialized-states db. */
 export class InMemorySerializedStates implements StatesDb<SerializedState<LeafDb>>, InitStatesDb<StateEntries> {

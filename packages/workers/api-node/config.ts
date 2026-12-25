@@ -3,12 +3,14 @@ import { type Decode, Decoder, type Encode, Encoder } from "@typeberry/codec";
 import { ChainSpec } from "@typeberry/config";
 import {
   type BlocksDb,
+  BloodberrySerializedStates,
   InMemoryBlocks,
   InMemorySerializedStates,
   type RootDb,
   type SerializedStatesDb,
 } from "@typeberry/database";
 import {
+  BloodberryHybridStates,
   FjallBlocks,
   HybridSerializedStates as FjallHybridSerializedStates,
   FjallRoot,
@@ -226,7 +228,7 @@ export class InMemWorkerConfig<T = undefined> implements WorkerConfig<T, BlocksD
   }
 
   private readonly blocks: InMemoryBlocks;
-  private readonly states: InMemorySerializedStates;
+  private readonly states: SerializedStatesDb;
 
   private constructor(
     public readonly nodeName: string,
@@ -235,7 +237,10 @@ export class InMemWorkerConfig<T = undefined> implements WorkerConfig<T, BlocksD
     public readonly blake2b: Blake2b,
   ) {
     this.blocks = InMemoryBlocks.new();
-    this.states = InMemorySerializedStates.withHasher({ chainSpec, blake2b });
+    this.states =
+      process.env.BLOODBERRY_STATE_STORE === "0"
+        ? InMemorySerializedStates.withHasher({ chainSpec, blake2b })
+        : BloodberrySerializedStates.withHasher({ chainSpec, blake2b });
   }
 
   async openDatabase(
@@ -295,8 +300,12 @@ export class HybridWorkerConfig<T = undefined> implements WorkerConfig<T, Blocks
   }): Promise<HybridWorkerConfig<T>> {
     // The values store is created once here and shared across reopen. When a
     // keyspace is given (fuzz reset reuse) we wrap it instead of opening a new one.
-    const states =
-      sharedFjallKeyspace !== undefined
+    const useBloodberry = process.env.BLOODBERRY_STATE_STORE !== "0";
+    const states: SerializedStatesDb = useBloodberry
+      ? sharedFjallKeyspace !== undefined
+        ? await BloodberryHybridStates.fromRoot(chainSpec, blake2b, sharedFjallKeyspace)
+        : await BloodberryHybridStates.new({ spec: chainSpec, blake2b, dbPath, ephemeral })
+      : sharedFjallKeyspace !== undefined
         ? await FjallHybridSerializedStates.fromRoot(chainSpec, blake2b, sharedFjallKeyspace)
         : await FjallHybridSerializedStates.new({ spec: chainSpec, blake2b, dbPath, ephemeral });
     return new HybridWorkerConfig(nodeName, chainSpec, workerParams, blake2b, dbPath, ephemeral, compression, states);

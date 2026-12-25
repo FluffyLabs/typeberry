@@ -15,7 +15,7 @@ import {
 } from "@typeberry/state-merkleization";
 import type { ValueHash } from "@typeberry/trie";
 import { OK, Result } from "@typeberry/utils";
-import type { ValuesDb } from "./leaf-db.js";
+import type { SerializedStateDbBackend, ValuesDb } from "./leaf-db.js";
 import type { InitStatesDb, StatesDb, StateUpdateError } from "./states.js";
 
 /**
@@ -25,7 +25,7 @@ import type { InitStatesDb, StatesDb, StateUpdateError } from "./states.js";
  * point lookups walk the flat binary trie in WASM linear memory in O(log N) (~14 hops),
  * and `getStateRoot()` hashes only newly copied path nodes in O(K log N).
  */
-export class BloodberryLeafBackend implements SerializedStateBackend {
+export class BloodberryLeafBackend implements SerializedStateDbBackend {
   constructor(
     public readonly store: BloodberryStateStore,
     public readonly snapId: number,
@@ -44,7 +44,7 @@ export class BloodberryLeafBackend implements SerializedStateBackend {
     return BytesBlob.blobFrom(this.valuesDb.get(vh));
   }
 
-  getStateRoot(): StateRootHash {
+  getStateRoot(_blake2b?: Blake2b): StateRootHash {
     return Bytes.fromBlob(this.store.rootHash(this.snapId), HASH_SIZE).asOpaque();
   }
 
