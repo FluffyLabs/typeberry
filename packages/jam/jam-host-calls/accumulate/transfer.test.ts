@@ -10,7 +10,7 @@ import { gasCounter } from "@typeberry/pvm-interpreter/gas.js";
 import { tryAsMemoryIndex } from "@typeberry/pvm-interpreter/memory/index.js";
 import { tryAsSbrkIndex } from "@typeberry/pvm-interpreter/memory/memory-index.js";
 import { PAGE_SIZE } from "@typeberry/pvm-interpreter/spi-decoder/memory-conts.js";
-import { Compatibility, GpVersion, Result } from "@typeberry/utils";
+import { Result } from "@typeberry/utils";
 import { TRANSFER_MEMO_BYTES, TransferError } from "../externalities/partial-state.js";
 import { PartialStateMock } from "../externalities/partial-state-mock.js";
 import { HostCallResult } from "../general/results.js";
@@ -49,8 +49,6 @@ function prepareRegsAndMemory(
 }
 
 describe("HostCalls: Transfer", () => {
-  const itPost072 = Compatibility.isGreaterOrEqual(GpVersion.V0_7_2) ? it : it.skip;
-
   it("should perform a transfer to self?", async () => {
     const accumulate = new PartialStateMock();
     const currentServiceId = tryAsServiceId(10_000);
@@ -64,12 +62,10 @@ describe("HostCalls: Transfer", () => {
     );
 
     const gas = gasCounter(tryAsGas(10_000));
-    const basicGasCost =
-      typeof transfer.basicGasCost === "number" ? transfer.basicGasCost : transfer.basicGasCost(registers);
     const expectedGas = 8_990n;
 
     // when
-    gas.sub(basicGasCost);
+    gas.sub(transfer.basicGasCost);
     await transfer.execute(gas, registers, memory);
 
     // then
@@ -93,12 +89,10 @@ describe("HostCalls: Transfer", () => {
     );
 
     const gas = gasCounter(tryAsGas(10_000));
-    const basicGasCost =
-      typeof transfer.basicGasCost === "number" ? transfer.basicGasCost : transfer.basicGasCost(registers);
     const expectedGas = 8_990n;
 
     // when
-    gas.sub(basicGasCost);
+    gas.sub(transfer.basicGasCost);
     await transfer.execute(gas, registers, memory);
 
     // then
@@ -107,7 +101,7 @@ describe("HostCalls: Transfer", () => {
     assert.deepStrictEqual(gas.get(), expectedGas);
   });
 
-  itPost072("should OOG if gas is too low", async () => {
+  it("should OOG if gas is too low", async () => {
     const accumulate = new PartialStateMock();
     const currentServiceId = tryAsServiceId(10_000);
     const transfer = Transfer.new(currentServiceId, accumulate);
@@ -120,12 +114,10 @@ describe("HostCalls: Transfer", () => {
     );
 
     const gas = gasCounter(tryAsGas(1_000));
-    const basicGasCost =
-      typeof transfer.basicGasCost === "number" ? transfer.basicGasCost : transfer.basicGasCost(registers);
     const expectedGas = 0n;
 
     // when
-    gas.sub(basicGasCost);
+    gas.sub(transfer.basicGasCost);
     const result = await transfer.execute(gas, registers, memory);
 
     // then
@@ -148,12 +140,10 @@ describe("HostCalls: Transfer", () => {
     );
 
     const gas = gasCounter(tryAsGas(10_000));
-    const basicGasCost =
-      typeof transfer.basicGasCost === "number" ? transfer.basicGasCost : transfer.basicGasCost(registers);
-    const expectedGas = Compatibility.isGreaterOrEqual(GpVersion.V0_7_2) ? 9_990n : 8_990n;
+    const expectedGas = 9_990n;
 
     // when
-    gas.sub(basicGasCost);
+    gas.sub(transfer.basicGasCost);
     const result = await transfer.execute(gas, registers, memory);
 
     // then
@@ -175,23 +165,16 @@ describe("HostCalls: Transfer", () => {
     );
 
     const gas = gasCounter(tryAsGas(10_000));
-    const basicGasCost =
-      typeof transfer.basicGasCost === "number" ? transfer.basicGasCost : transfer.basicGasCost(registers);
-    const expectedGas = Compatibility.isGreaterOrEqual(GpVersion.V0_7_2) ? 9_990n : 8_990n;
+    const expectedGas = 9_990n;
 
     // when
-    gas.sub(basicGasCost);
+    gas.sub(transfer.basicGasCost);
     accumulate.transferReturnValue = Result.error(TransferError.GasTooLow, () => "Test: gas too low for transfer");
     await transfer.execute(gas, registers, memory);
 
     // then
     assert.deepStrictEqual(registers.get(RESULT_REG), HostCallResult.LOW);
-    assert.deepStrictEqual(
-      accumulate.transferData,
-      Compatibility.isGreaterOrEqual(GpVersion.V0_7_2)
-        ? [[15_000, 2n ** 45n, 0n, Bytes.fill(TRANSFER_MEMO_BYTES, 33)]]
-        : [[15_000, 2n ** 45n, 1_000n, Bytes.fill(TRANSFER_MEMO_BYTES, 33)]],
-    );
+    assert.deepStrictEqual(accumulate.transferData, [[15_000, 2n ** 45n, 0n, Bytes.fill(TRANSFER_MEMO_BYTES, 33)]]);
     assert.deepStrictEqual(gas.get(), expectedGas);
   });
 
@@ -208,12 +191,10 @@ describe("HostCalls: Transfer", () => {
     );
 
     const gas = gasCounter(tryAsGas(10_000));
-    const basicGasCost =
-      typeof transfer.basicGasCost === "number" ? transfer.basicGasCost : transfer.basicGasCost(registers);
-    const expectedGas = Compatibility.isGreaterOrEqual(GpVersion.V0_7_2) ? 9_990n : 8_990n;
+    const expectedGas = 9_990n;
 
     // when
-    gas.sub(basicGasCost);
+    gas.sub(transfer.basicGasCost);
     accumulate.transferReturnValue = Result.error(
       TransferError.BalanceBelowThreshold,
       () => "Test: balance below threshold for transfer",
@@ -222,12 +203,7 @@ describe("HostCalls: Transfer", () => {
 
     // then
     assert.deepStrictEqual(registers.get(RESULT_REG), HostCallResult.CASH);
-    assert.deepStrictEqual(
-      accumulate.transferData,
-      Compatibility.isGreaterOrEqual(GpVersion.V0_7_2)
-        ? [[15_000, 2n ** 45n, 0n, Bytes.fill(TRANSFER_MEMO_BYTES, 33)]]
-        : [[15_000, 2n ** 45n, 1_000n, Bytes.fill(TRANSFER_MEMO_BYTES, 33)]],
-    );
+    assert.deepStrictEqual(accumulate.transferData, [[15_000, 2n ** 45n, 0n, Bytes.fill(TRANSFER_MEMO_BYTES, 33)]]);
     assert.deepStrictEqual(gas.get(), expectedGas);
   });
 
@@ -244,12 +220,10 @@ describe("HostCalls: Transfer", () => {
     );
 
     const gas = gasCounter(tryAsGas(10_000));
-    const basicGasCost =
-      typeof transfer.basicGasCost === "number" ? transfer.basicGasCost : transfer.basicGasCost(registers);
-    const expectedGas = Compatibility.isGreaterOrEqual(GpVersion.V0_7_2) ? 9_990n : 8_990n;
+    const expectedGas = 9_990n;
 
     // when
-    gas.sub(basicGasCost);
+    gas.sub(transfer.basicGasCost);
     accumulate.transferReturnValue = Result.error(
       TransferError.DestinationNotFound,
       () => "Test: destination not found for transfer",
@@ -258,12 +232,7 @@ describe("HostCalls: Transfer", () => {
 
     // then
     assert.deepStrictEqual(registers.get(RESULT_REG), HostCallResult.WHO);
-    assert.deepStrictEqual(
-      accumulate.transferData,
-      Compatibility.isGreaterOrEqual(GpVersion.V0_7_2)
-        ? [[15_000, 2n ** 45n, 0n, Bytes.fill(TRANSFER_MEMO_BYTES, 33)]]
-        : [[15_000, 2n ** 45n, 1_000n, Bytes.fill(TRANSFER_MEMO_BYTES, 33)]],
-    );
+    assert.deepStrictEqual(accumulate.transferData, [[15_000, 2n ** 45n, 0n, Bytes.fill(TRANSFER_MEMO_BYTES, 33)]]);
 
     assert.deepStrictEqual(gas.get(), expectedGas);
   });

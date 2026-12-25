@@ -1,60 +1,34 @@
 import { env } from "./env.js";
 
 export enum GpVersion {
-  V0_7_1 = "0.7.1",
   V0_7_2 = "0.7.2",
   V0_8_0 = "0.8.0",
-  V0_8_1 = "0.8.1",
 }
 
-export enum TestSuite {
-  W3F_DAVXY = "w3f-davxy",
-}
+// NOTE: Also acts as supported versions in order.
+const ALL_VERSIONS_IN_ORDER = [GpVersion.V0_7_2, GpVersion.V0_8_0];
 
-// NOTE: Also acts as a supported versions
-const ALL_VERSIONS_IN_ORDER = [GpVersion.V0_7_1, GpVersion.V0_7_2, GpVersion.V0_8_0, GpVersion.V0_8_1];
-
-export const DEFAULT_SUITE = TestSuite.W3F_DAVXY;
 export const DEFAULT_VERSION = GpVersion.V0_7_2;
 
 export let CURRENT_VERSION = parseCurrentVersion(env.GP_VERSION) ?? DEFAULT_VERSION;
-export let CURRENT_SUITE = parseCurrentSuite(env.TEST_SUITE) ?? DEFAULT_SUITE;
 
-function parseCurrentVersion(env?: string): GpVersion | undefined {
-  if (env === undefined) {
+function parseCurrentVersion(raw?: string): GpVersion | undefined {
+  if (raw === undefined) {
     return undefined;
   }
   for (const v of Object.values(GpVersion)) {
-    if (env === v) {
+    if (raw === v) {
       return v;
     }
   }
   throw new Error(
-    `Configured environment variable GP_VERSION is unknown: '${env}'. Use one of: ${ALL_VERSIONS_IN_ORDER}`,
-  );
-}
-
-function parseCurrentSuite(env?: string): TestSuite | undefined {
-  if (env === undefined) {
-    return undefined;
-  }
-  for (const s of Object.values(TestSuite)) {
-    if (env === s) {
-      return s;
-    }
-  }
-  throw new Error(
-    `Configured environment variable TEST_SUITE is unknown: '${env}'. Use one of: ${Object.values(TestSuite)}`,
+    `Configured environment variable GP_VERSION is unknown: '${raw}'. Use one of: ${ALL_VERSIONS_IN_ORDER}`,
   );
 }
 
 export class Compatibility {
   static override(version?: GpVersion) {
     CURRENT_VERSION = version ?? DEFAULT_VERSION;
-  }
-
-  static overrideSuite(suite: TestSuite) {
-    CURRENT_SUITE = suite;
   }
 
   static is(...version: GpVersion[]) {
@@ -64,43 +38,11 @@ export class Compatibility {
     return version.includes(CURRENT_VERSION);
   }
 
-  static isSuite(suite: TestSuite, version?: GpVersion) {
-    if (CURRENT_SUITE === undefined) {
-      return false;
-    }
-
-    const isCorrectGPVersion = version === undefined || Compatibility.is(version);
-    return suite === CURRENT_SUITE && isCorrectGPVersion;
-  }
-
   static isGreaterOrEqual(version: GpVersion) {
     const index = ALL_VERSIONS_IN_ORDER.indexOf(version);
     if (index === -1) {
       throw new Error(`Invalid version: ${version}. Not found amongst supported versions: ${ALL_VERSIONS_IN_ORDER}`);
     }
     return Compatibility.is(...ALL_VERSIONS_IN_ORDER.slice(index));
-  }
-
-  /**
-   * Allows selecting different values for different Gray Paper versions from one record.
-   *
-   * fallback The default value to return if no value is found for the current.
-   * versions A record mapping versions to values, checking if the version is greater or equal to the current version.
-   * @returns The value for the current version, or the default value.
-   */
-  static selectIfGreaterOrEqual<T>({
-    fallback,
-    versions,
-  }: {
-    fallback: T;
-    versions: Partial<Record<GpVersion, T>>;
-  }): T {
-    for (const version of ALL_VERSIONS_IN_ORDER.toReversed()) {
-      const value = versions[version];
-      if (value !== undefined && Compatibility.isGreaterOrEqual(version)) {
-        return value;
-      }
-    }
-    return fallback;
   }
 }

@@ -17,7 +17,7 @@ import { NetworkingConfig } from "@typeberry/jam-network";
 import { Listener } from "@typeberry/listener";
 import { tryAsU16, tryAsU32 } from "@typeberry/numbers";
 import type { StateEntries } from "@typeberry/state-merkleization";
-import { CURRENT_SUITE, CURRENT_VERSION, Result, version } from "@typeberry/utils";
+import { CURRENT_VERSION, Result, version } from "@typeberry/utils";
 import { DirectPort, DirectWorkerConfig } from "@typeberry/workers-api";
 import {
   FjallWorkerConfig,
@@ -52,7 +52,7 @@ export async function main(config: JamConfig, withRelPath: (v: string) => string
 
   await initWasm();
 
-  logger.info`🫐 Typeberry ${version}. GP: ${CURRENT_VERSION} (${CURRENT_SUITE})`;
+  logger.info`🫐 Typeberry ${version}. GP: ${CURRENT_VERSION}`;
   logger.info`🎸 Starting node: ${config.nodeName}.`;
   logger.info`🖥️ PVM Backend: ${PvmBackend[config.pvmBackend]}.`;
   logHostEnvironment(logger);

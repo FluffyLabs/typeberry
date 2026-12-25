@@ -21,8 +21,8 @@ import {
   ValidatorData,
 } from "@typeberry/state";
 import { SafroleSealingKeysData } from "@typeberry/state/safrole-data.js";
+import { serialize } from "@typeberry/state-merkleization/serialize.js";
 import { seeThrough } from "@typeberry/utils";
-import { serialize } from "./serialize.js";
 
 type LookupHistoryEntry = {
   key: PreimageHash;

@@ -6,14 +6,21 @@ import { Decoder, Encoder } from "@typeberry/codec";
 import type { ChainSpec } from "@typeberry/config";
 import { InMemoryBlocks } from "@typeberry/database";
 import { Blake2b, keccak, WithHash } from "@typeberry/hash";
-import { serializeStateUpdate } from "@typeberry/state-merkleization";
-import { StateTransition, StateTransitionGenesis } from "@typeberry/state-vectors";
+import { loadState as loadSerializedState, serializeStateUpdate } from "@typeberry/state-merkleization";
+import { type StateKeyVal, StateTransition, StateTransitionGenesis } from "@typeberry/state-vectors";
 import { TransitionHasher } from "@typeberry/transition";
 import { BlockVerifier } from "@typeberry/transition/block-verifier.js";
 import { DbHeaderChain, OnChain } from "@typeberry/transition/chain-stf.js";
 import { deepEqual, resultToString } from "@typeberry/utils";
 import { type RunOptions, type SelectedPvm, selectedPvmToBackend } from "../common.js";
-import { loadState } from "./state-loader.js";
+
+function loadState(spec: ChainSpec, blake2b: Blake2b, keyvals: StateKeyVal[]) {
+  return loadSerializedState(
+    spec,
+    blake2b,
+    keyvals.map((x) => [x.key, x.value]),
+  );
+}
 
 const keccakHasher = keccak.KeccakHasher.create();
 

@@ -6,7 +6,7 @@ import { bandersnatch, initWasm } from "@typeberry/crypto";
 import { Blake2b, HASH_SIZE } from "@typeberry/hash";
 import { createImporter, ImporterConfig } from "@typeberry/importer";
 import { tryAsU16 } from "@typeberry/numbers";
-import { CURRENT_SUITE, CURRENT_VERSION, Result, resultToString, version } from "@typeberry/utils";
+import { CURRENT_VERSION, Result, resultToString, version } from "@typeberry/utils";
 import { type FjallRoot, FjallWorkerConfig, HybridWorkerConfig, InMemWorkerConfig } from "@typeberry/workers-api-node";
 import { getChainSpec, getDatabasePath, initializeDatabase, logger } from "./common.js";
 import type { JamConfig } from "./jam-config.js";
@@ -39,7 +39,7 @@ export async function mainImporter(
   await initWasm();
   const bandesnatchNative = bandersnatch.checkNativeBindings();
 
-  logger.info`🫐 Typeberry ${version}. GP: ${CURRENT_VERSION} (${CURRENT_SUITE})`;
+  logger.info`🫐 Typeberry ${version}. GP: ${CURRENT_VERSION}`;
   logger.info`🎸 Starting importer: ${config.nodeName}.`;
   logger.info`🖥️ PVM Backend: ${PvmBackend[config.pvmBackend]}.`;
   logger.info`🐇 Bandersnatch ${bandesnatchNative.isOk ? "native 🚀" : `using wasm: ${bandesnatchNative.error}`}`;
