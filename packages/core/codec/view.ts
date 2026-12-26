@@ -68,8 +68,9 @@ export abstract class ObjectView<T> {
     private readonly decoder: Decoder,
     protected readonly materializedConstructor: ClassConstructor<T>,
     protected readonly descriptors: DescriptorRecord<T>,
+    descriptorsKeys?: (keyof T)[],
   ) {
-    this.descriptorsKeys = Object.keys(descriptors) as (keyof T)[];
+    this.descriptorsKeys = descriptorsKeys ?? (Object.keys(descriptors) as (keyof T)[]);
     this.initialDecoderOffset = decoder.bytesRead();
   }
 
@@ -79,7 +80,11 @@ export abstract class ObjectView<T> {
    */
   materialize(): T {
     const fields = this.descriptorsKeys;
-    const constructorParams = Object.fromEntries(fields.map((key) => [key, this.get(key).materialize()]));
+    const constructorParams: Record<string, unknown> = {};
+    for (let i = 0; i < fields.length; i += 1) {
+      const key = fields[i];
+      constructorParams[key as string] = this.get(key).materialize();
+    }
     return this.materializedConstructor.create(constructorParams as CodecRecord<T>);
   }
 

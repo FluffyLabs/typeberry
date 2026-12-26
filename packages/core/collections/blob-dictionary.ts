@@ -104,22 +104,20 @@ export class BlobDictionary<K extends BytesBlob, V> extends WithDebug {
    */
   private internalSet(key: K, value: V | undefined): Leaf<K, V> | null {
     let node: Node<K, V> = this.root;
-    const keyChunkGenerator = key.chunks(CHUNK_SIZE);
-    let depth = 0;
+    const raw = key.raw;
+    const rawLen = raw.length;
+    let offset = 0;
 
     for (;;) {
-      const maybeKeyChunk = keyChunkGenerator.next().value;
-      if (maybeKeyChunk === undefined) {
+      if (offset >= rawLen) {
         if (value === undefined) {
           return node.remove(key);
         }
         return node.set(key, value);
       }
 
-      const keyChunk: KeyChunk = asOpaqueType(maybeKeyChunk);
-
       if (node.children instanceof ListChildren) {
-        const subkey = BytesBlob.blobFrom(key.raw.subarray(CHUNK_SIZE * depth));
+        const subkey = offset === 0 ? key : BytesBlob.blobFrom(raw.subarray(offset));
         const leaf = value !== undefined ? node.children.insert(subkey, { key, value }) : node.children.remove(subkey);
 
         if (subkey.length > CHUNK_SIZE && node.children.children.length > this.mapNodeThreshold) {
@@ -128,28 +126,23 @@ export class BlobDictionary<K extends BytesBlob, V> extends WithDebug {
         return leaf;
       }
 
-      depth += 1;
+      const chunkLen = rawLen - offset < CHUNK_SIZE ? rawLen - offset : CHUNK_SIZE;
+      const chunkU48 = bytesAsU48At(raw, offset, chunkLen);
+      offset += chunkLen;
 
       const children = node.children;
-      if (children instanceof ListChildren) {
-        throw new Error("We handle list node earlier. If we fall through, we know it's for the `Map` case.");
-      }
-
       if (children instanceof MapChildren) {
-        const maybeNode = children.getChild(keyChunk);
+        const maybeNode = children.children.get(chunkU48);
 
         if (maybeNode !== undefined) {
-          // simply go one level deeper
           node = maybeNode;
         } else {
-          // we are trying to remove an item, but it does not exist
           if (value === undefined) {
             return null;
           }
 
-          // no more child nodes, we insert a new one.
           const newNode = Node.withList<K, V>();
-          children.setChild(keyChunk, newNode);
+          children.children.set(chunkU48, newNode);
           node = newNode;
         }
         continue;
@@ -186,29 +179,27 @@ export class BlobDictionary<K extends BytesBlob, V> extends WithDebug {
    */
   get(key: K): V | undefined {
     let node: MaybeNode<K, V> = this.root;
-    const pathChunksGenerator = key.chunks(CHUNK_SIZE);
-    let depth = 0;
+    const raw = key.raw;
+    const rawLen = raw.length;
+    let offset = 0;
 
     while (node !== undefined) {
       if (node.children instanceof ListChildren) {
-        const subkey = depth === 0 ? key : BytesBlob.blobFrom(key.raw.subarray(depth * CHUNK_SIZE));
-        const child = node.children.find(subkey);
+        const child = node.children.findAt(raw, offset);
         if (child !== null) {
           return child.value;
         }
+        return offset >= rawLen ? node.getLeaf()?.value : undefined;
       }
 
-      const maybePathChunk = pathChunksGenerator.next().value;
-
-      if (maybePathChunk === undefined) {
+      if (offset >= rawLen) {
         return node.getLeaf()?.value;
       }
 
-      if (node.children instanceof MapChildren) {
-        const pathChunk: KeyChunk = asOpaqueType(maybePathChunk);
-        node = node.children.getChild(pathChunk);
-        depth += 1;
-      }
+      const chunkLen = rawLen - offset < CHUNK_SIZE ? rawLen - offset : CHUNK_SIZE;
+      const chunkU48 = bytesAsU48At(raw, offset, chunkLen);
+      offset += chunkLen;
+      node = node.children.children.get(chunkU48);
     }
 
     return undefined;
@@ -343,18 +334,30 @@ type CHUNK_SIZE = typeof CHUNK_SIZE;
  * Note that it uses 3 additional bits to store length(`value * 8 + len;`),
  * It is needed to distinguish shorter chunks that have 0s at the end, for example: [1, 2] and [1, 2, 0]
  * */
+function bytesAsU48At(raw: Uint8Array, offset: number, len: number): number {
+  if (len === 6) {
+    const value = raw[offset + 3] | (raw[offset + 2] << 8) | (raw[offset + 1] << 16) | (raw[offset] << 24);
+    return ((value * 256 + raw[offset + 4]) * 256 + raw[offset + 5]) * 8 + 6;
+  }
+  let value =
+    (len > 3 ? raw[offset + 3] : 0) |
+    ((len > 2 ? raw[offset + 2] : 0) << 8) |
+    ((len > 1 ? raw[offset + 1] : 0) << 16) |
+    ((len > 0 ? raw[offset] : 0) << 24);
+  for (let i = 4; i < len; i += 1) {
+    value = value * 256 + raw[offset + i];
+  }
+  return value * 8 + len;
+}
+
 export function bytesAsU48(bytes: Uint8Array): number {
   const len = bytes.length;
 
-  check`${len <= CHUNK_SIZE} Length has to be <= ${CHUNK_SIZE}, got: ${len}`;
-
-  let value = bytes[3] | (bytes[2] << 8) | (bytes[1] << 16) | (bytes[0] << 24);
-
-  for (let i = 4; i < bytes.length; i++) {
-    value = value * 256 + bytes[i];
+  if (len > CHUNK_SIZE) {
+    check`${len <= CHUNK_SIZE} Length has to be <= ${CHUNK_SIZE}, got: ${len}`;
   }
 
-  return value * 8 + len;
+  return bytesAsU48At(bytes, 0, len);
 }
 
 type KeyChunk = Opaque<BytesBlob, `up to ${CHUNK_SIZE} bytes`>;
@@ -417,6 +420,28 @@ export class ListChildren<K extends BytesBlob, V> {
   children: [SubKey<K>, Leaf<K, V>][] = [];
 
   private constructor() {}
+
+  findAt(raw: Uint8Array, offset: number): Leaf<K, V> | null {
+    const remLen = raw.length - offset;
+    const list = this.children;
+    for (let i = 0; i < list.length; i += 1) {
+      const candidate = list[i][0].raw;
+      if (candidate.length !== remLen) {
+        continue;
+      }
+      let match = true;
+      for (let j = 0; j < remLen; j += 1) {
+        if (candidate[j] !== raw[offset + j]) {
+          match = false;
+          break;
+        }
+      }
+      if (match) {
+        return list[i][1];
+      }
+    }
+    return null;
+  }
 
   find(key: SubKey<K>): Leaf<K, V> | null {
     const result = this.children.find((item) => item[0] === key || item[0].isEqualTo(key));

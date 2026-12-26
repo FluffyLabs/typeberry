@@ -1,5 +1,6 @@
+import { getCodecEngineSync } from "@bloodberry/codec";
 import type { StateRootHash } from "@typeberry/block";
-import { Bytes, type BytesBlob } from "@typeberry/bytes";
+import { Bytes, BytesBlob } from "@typeberry/bytes";
 import { codec, Encoder } from "@typeberry/codec";
 import { TruncatedHashDictionary } from "@typeberry/collections";
 import type { ChainSpec } from "@typeberry/config";
@@ -29,8 +30,37 @@ export class StateEntries {
         bytes: TYPICAL_STATE_ITEMS * (HASH_SIZE + TYPICAL_STATE_ITEM_LEN),
       },
     },
-    (e, v) => stateEntriesSequenceCodec.encode(e, Array.from(v.dictionary)),
-    (d) => StateEntries.fromEntriesUnsafe(stateEntriesSequenceCodec.decode(d)),
+    (e, v) => {
+      const pairs: [Uint8Array, Uint8Array][] = [];
+      for (const [k, val] of v.dictionary) {
+        pairs.push([k.raw, val.raw]);
+      }
+      const encoded = getCodecEngineSync().encodeStateEntries(pairs);
+      e.bytes(Bytes.fromBlob(encoded, encoded.length));
+    },
+    (d) => {
+      const start = d.bytesRead();
+      const rem = d.source.subarray(start);
+      try {
+        const idx = getCodecEngineSync().indexStateEntries(rem);
+        const entries = new Array<[TruncatedHash, BytesBlob]>(idx.count);
+        for (let i = 0; i < idx.count; i += 1) {
+          const base = i * 3;
+          const kOff = idx.triples[base];
+          const vOff = idx.triples[base + 1];
+          const vLen = idx.triples[base + 2];
+          entries[i] = [
+            Bytes.fromBlob(rem.subarray(kOff, kOff + TRUNCATED_HASH_SIZE), TRUNCATED_HASH_SIZE),
+            BytesBlob.blobFrom(rem.subarray(vOff, vOff + vLen)),
+          ];
+        }
+        d.skip(idx.consumed);
+        return StateEntries.fromEntriesUnsafe(entries);
+      } catch {
+        d.resetTo(start);
+        return StateEntries.fromEntriesUnsafe(stateEntriesSequenceCodec.decode(d));
+      }
+    },
     (s) => stateEntriesSequenceCodec.skip(s),
   );
 

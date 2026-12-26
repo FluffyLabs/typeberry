@@ -89,19 +89,7 @@ export namespace stateKeys {
 
   /** https://graypaper.fluffylabs.dev/#/1c979cb/3b88003b8800?v=0.7.1 */
   export function serviceNested(blake2b: Blake2b, serviceId: ServiceId, numberPrefix: U32, hash: BytesBlob): StateKey {
-    const inputToHash = BytesBlob.blobFromParts(u32AsLeBytes(numberPrefix), hash.raw);
-    const newHash = blake2b.hashBytes(inputToHash).raw.subarray(0, 28);
-    const key = Bytes.zero(HASH_SIZE);
-    let i = 0;
-    for (const byte of u32AsLeBytes(serviceId)) {
-      key.raw[i] = byte;
-      key.raw[i + 1] = newHash[i / 2];
-      i += 2;
-    }
-    // no need to floor, since we know it's divisible (adding +2 every iteration).
-    const middle = i / 2;
-    key.raw.set(newHash.subarray(middle), i);
-    return key.asOpaque();
+    return Bytes.fromBlob(blake2b.jamServiceNestedKey(serviceId, numberPrefix, hash.raw), HASH_SIZE).asOpaque();
   }
 }
 

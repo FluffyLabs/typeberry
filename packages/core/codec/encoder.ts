@@ -67,6 +67,10 @@ export type Options =
 
 const DEFAULT_START_LENGTH = 512; // 512B
 const MAX_LENGTH = 20 * 1024 * 1024; // 20MB
+const SCRATCH_INITIAL_CAPACITY = 262144; // 256KB initial, grows in-place up to 20MB ONCE per process
+const scratchArrayBuffer = new ArrayBuffer(SCRATCH_INITIAL_CAPACITY, { maxByteLength: MAX_LENGTH });
+const scratchView = new Uint8Array(scratchArrayBuffer);
+let scratchInUse = false;
 
 /**
  * JAM encoder.
@@ -78,13 +82,11 @@ export class Encoder {
    */
   static create(options?: Options) {
     if (options !== undefined && "destination" in options) {
-      return new Encoder(options.destination);
+      return new Encoder(options.destination, false);
     }
 
-    const startLength = options?.expectedLength ?? DEFAULT_START_LENGTH;
-    const buffer = new ArrayBuffer(Math.min(MAX_LENGTH, startLength), { maxByteLength: MAX_LENGTH });
-    const destination = new Uint8Array(buffer);
-    return new Encoder(destination, buffer);
+    const startLength = Math.max(16, Math.min(MAX_LENGTH, options?.expectedLength ?? DEFAULT_START_LENGTH));
+    return new Encoder(new Uint8Array(startLength), true);
   }
 
   /**
@@ -96,6 +98,17 @@ export class Encoder {
    * This is only for one-shot encodings.
    */
   static encodeObject<T>(encode: Encode<T>, object: T, context?: unknown): BytesBlob {
+    if (!scratchInUse) {
+      scratchInUse = true;
+      try {
+        const encoder = new Encoder(scratchView, true, scratchArrayBuffer);
+        encoder.attachContext(context);
+        encoder.object(encode, object);
+        return BytesBlob.blobFrom(encoder.destination.slice(0, encoder.offset));
+      } finally {
+        scratchInUse = false;
+      }
+    }
     const encoder = Encoder.create({
       expectedLength: encode.sizeHint.bytes || DEFAULT_START_LENGTH,
     });
@@ -106,18 +119,23 @@ export class Encoder {
 
   private offset = 0;
   private context?: unknown;
-
-  private readonly dataView: DataView;
+  private _dataView?: DataView;
 
   private constructor(
-    private readonly destination: Uint8Array,
-    private readonly buffer?: ArrayBuffer,
-  ) {
-    if (buffer !== undefined) {
-      this.dataView = new DataView(buffer);
-    } else {
-      this.dataView = new DataView(destination.buffer, destination.byteOffset, destination.byteLength);
+    private destination: Uint8Array,
+    private readonly resizable: boolean,
+    private readonly resizableBuffer?: ArrayBuffer,
+  ) {}
+
+  private getDataView(): DataView {
+    if (this._dataView === undefined || this._dataView.buffer !== this.destination.buffer) {
+      this._dataView = new DataView(
+        this.destination.buffer,
+        this.destination.byteOffset,
+        this.destination.byteLength,
+      );
     }
+    return this._dataView;
   }
 
   /**
@@ -154,9 +172,18 @@ export class Encoder {
    * Negative numbers are represented as a two-complement.
    */
   i32(num: number) {
-    this.prepareIntegerN(num, 4);
-    this.dataView.setInt32(this.offset, num, true);
-    this.offset += 4;
+    if (!(num >= -2147483648 && num < 4294967296)) {
+      this.prepareIntegerN(num, 4);
+    } else {
+      this.ensureBigEnough(4);
+    }
+    const off = this.offset;
+    const d = this.destination;
+    d[off] = num & 0xff;
+    d[off + 1] = (num >>> 8) & 0xff;
+    d[off + 2] = (num >>> 16) & 0xff;
+    d[off + 3] = (num >>> 24) & 0xff;
+    this.offset = off + 4;
   }
 
   /**
@@ -166,17 +193,14 @@ export class Encoder {
    * Negative numbers are represented as a two-complement.
    */
   i64(num: bigint) {
-    const maxNum = 2n ** 64n;
-    // note that despite the actual range of values being within:
-    // `[ - maxNum / 2, maxNum / 2)`
-    // we still allow positive numbers from `[maxNum / 2, maxNum)`.
-    // So it does not matter if the argument is a negative value,
-    // OR if someone just gave us two-complement already.
-    check`${num < maxNum} Only for numbers up to 2**64 - 1`;
-    check`${-num <= maxNum / 2n} Only for numbers down to -2**63`;
+    if (num >= 0x1_0000_0000_0000_0000n || num < -0x8000_0000_0000_0000n) {
+      const maxNum = 2n ** 64n;
+      check`${num < maxNum} Only for numbers up to 2**64 - 1`;
+      check`${-num <= maxNum / 2n} Only for numbers down to -2**63`;
+    }
     this.ensureBigEnough(8);
 
-    this.dataView.setBigInt64(this.offset, num, true);
+    this.getDataView().setBigInt64(this.offset, num, true);
     this.offset += 8;
   }
 
@@ -187,10 +211,17 @@ export class Encoder {
    * Negative numbers are represented as a two-complement.
    */
   i24(num: number) {
-    this.prepareIntegerN(num, 3);
-    this.dataView.setInt8(this.offset, num & 0xff);
-    this.dataView.setInt16(this.offset + 1, num >> 8, true);
-    this.offset += 3;
+    if (!(num >= -8388608 && num < 16777216)) {
+      this.prepareIntegerN(num, 3);
+    } else {
+      this.ensureBigEnough(3);
+    }
+    const off = this.offset;
+    const d = this.destination;
+    d[off] = num & 0xff;
+    d[off + 1] = (num >>> 8) & 0xff;
+    d[off + 2] = (num >>> 16) & 0xff;
+    this.offset = off + 3;
   }
 
   /**
@@ -200,9 +231,16 @@ export class Encoder {
    * Negative numbers are represented as a two-complement.
    */
   i16(num: number) {
-    this.prepareIntegerN(num, 2);
-    this.dataView.setInt16(this.offset, num, true);
-    this.offset += 2;
+    if (!(num >= -32768 && num < 65536)) {
+      this.prepareIntegerN(num, 2);
+    } else {
+      this.ensureBigEnough(2);
+    }
+    const off = this.offset;
+    const d = this.destination;
+    d[off] = num & 0xff;
+    d[off + 1] = (num >>> 8) & 0xff;
+    this.offset = off + 2;
   }
 
   /**
@@ -212,8 +250,12 @@ export class Encoder {
    * Negative numbers are represented as a two-complement.
    */
   i8(num: number) {
-    this.prepareIntegerN(num, 1);
-    this.dataView.setInt8(this.offset, num);
+    if (!(num >= -128 && num < 256)) {
+      this.prepareIntegerN(num, 1);
+    } else {
+      this.ensureBigEnough(1);
+    }
+    this.destination[this.offset] = num & 0xff;
     this.offset += 1;
   }
 
@@ -223,7 +265,9 @@ export class Encoder {
    * https://graypaper.fluffylabs.dev/#/579bd12/375300375300
    */
   bool(bool: boolean) {
-    this.i8(tryAsU8(bool ? 1 : 0));
+    this.ensureBigEnough(1);
+    this.destination[this.offset] = bool ? 1 : 0;
+    this.offset += 1;
   }
 
   /**
@@ -238,11 +282,6 @@ export class Encoder {
   private prepareIntegerN(num: number, bytesToEncode: 1 | 2 | 3 | 4) {
     const BITS = 8;
     const maxNum = 2 ** (BITS * bytesToEncode);
-    // note that despite the actual range of values being within:
-    // `[ - maxNum / 2, maxNum / 2)`
-    // we still allow positive numbers from `[maxNum / 2, maxNum)`.
-    // So it does not matter if the argument is a negative value,
-    // OR if someone just gave us two-complement already.
     check`${num < maxNum} Only for numbers up to 2**${BITS * bytesToEncode} - 1`;
     check`${-num <= maxNum / 2} Only for numbers down to -2**${BITS * bytesToEncode - 1}`;
 
@@ -257,9 +296,55 @@ export class Encoder {
    * https://graypaper.fluffylabs.dev/#/579bd12/365202365202
    */
   varU32(num: U32) {
-    check`${num >= 0} Only for natural numbers.`;
-    check`${num < 2 ** 32} Only for numbers up to 2**32`;
-    this.varU64(BigInt(num));
+    if (!(num >= 0 && num < 4294967296)) {
+      check`${num >= 0} Only for natural numbers.`;
+      check`${num < 2 ** 32} Only for numbers up to 2**32`;
+    }
+    const v = num >>> 0;
+    if (v < 128) {
+      this.ensureBigEnough(1);
+      this.destination[this.offset++] = v;
+      return;
+    }
+    if (v < 16384) {
+      this.ensureBigEnough(2);
+      const off = this.offset;
+      const d = this.destination;
+      d[off] = 0x80 | (v >>> 8);
+      d[off + 1] = v & 0xff;
+      this.offset = off + 2;
+      return;
+    }
+    if (v < 2097152) {
+      this.ensureBigEnough(3);
+      const off = this.offset;
+      const d = this.destination;
+      d[off] = 0xc0 | (v >>> 16);
+      d[off + 1] = v & 0xff;
+      d[off + 2] = (v >>> 8) & 0xff;
+      this.offset = off + 3;
+      return;
+    }
+    if (v < 268435456) {
+      this.ensureBigEnough(4);
+      const off = this.offset;
+      const d = this.destination;
+      d[off] = 0xe0 | (v >>> 24);
+      d[off + 1] = v & 0xff;
+      d[off + 2] = (v >>> 8) & 0xff;
+      d[off + 3] = (v >>> 16) & 0xff;
+      this.offset = off + 4;
+      return;
+    }
+    this.ensureBigEnough(5);
+    const off = this.offset;
+    const d = this.destination;
+    d[off] = 0xf0;
+    d[off + 1] = v & 0xff;
+    d[off + 2] = (v >>> 8) & 0xff;
+    d[off + 3] = (v >>> 16) & 0xff;
+    d[off + 4] = (v >>> 24) & 0xff;
+    this.offset = off + 5;
   }
 
   /**
@@ -272,45 +357,37 @@ export class Encoder {
   varU64(value: bigint) {
     const num = BigInt(value); // this should be a no-op, but fixes incorrect usage in JS
 
-    if (num === 0n) {
-      this.ensureBigEnough(1);
-      this.destination[this.offset] = 0;
-      this.offset += 1;
+    if (num >= 0n && num < 0x1_0000_0000n) {
+      this.varU32(Number(num) as U32);
       return;
     }
 
     // handle the biggest case
-    let maxEncoded = 2n ** (7n * 8n);
-    if (num >= maxEncoded) {
+    if (num >= 0x0100_0000_0000_0000n) {
       this.ensureBigEnough(9);
       this.destination[this.offset] = 0xff;
-      this.dataView.setBigUint64(this.offset + 1, num, true);
+      this.getDataView().setBigUint64(this.offset + 1, num, true);
       this.offset += 9;
       return;
     }
 
-    // let's look for the correct range
-    let minEncoded = maxEncoded >> 7n;
+    // let's look for the correct range (l = 4..7 since num >= 2^32 and < 2^56)
+    let minEncoded = 0x0002_0000_0000_0000n; // 2^49
     for (let l = 7; l >= 0; l -= 1) {
       if (num >= minEncoded) {
         this.ensureBigEnough(l + 1);
-
-        // encode the first byte
-        const maxVal = 2n ** BigInt(8 * l);
-        const byte = BigInt(2 ** 8 - 2 ** (8 - l)) + num / maxVal;
-        this.destination[this.offset] = Number(byte) & 0xff;
-        this.offset += 1;
-        // now encode the rest of bytes of len `l`
-        let rest = num % maxVal;
-        for (let i = this.offset; i < this.offset + l; i += 1) {
-          this.destination[i] = Number(rest & 0xffn);
+        const shift = BigInt(8 * l);
+        const byte = (256 - (1 << (8 - l))) + Number(num >> shift);
+        this.destination[this.offset] = byte & 0xff;
+        let rest = num;
+        const base = this.offset + 1;
+        for (let i = 0; i < l; i += 1) {
+          this.destination[base + i] = Number(rest & 0xffn);
           rest >>= 8n;
         }
-        this.offset += l;
+        this.offset += l + 1;
         return;
       }
-      // move one power down
-      maxEncoded = minEncoded;
       minEncoded >>= 7n;
     }
 
@@ -434,7 +511,7 @@ export class Encoder {
   private applySizeHint<T>(encode: Encode<T>, multiply = 1) {
     const sizeHint = encode.sizeHint.bytes;
     if (sizeHint > 0 && multiply > 0) {
-      this.ensureBigEnough(sizeHint * multiply, { silent: true });
+      this.ensureBigEnough(sizeHint * multiply, true);
     }
   }
 
@@ -448,34 +525,46 @@ export class Encoder {
    * When subsequent fields of a composite object will be encode they call this function
    * anyway, so if we really should throw we will.
    */
-  private ensureBigEnough(length: number, options: { silent: boolean } = { silent: false }) {
-    check`${length >= 0} Negative length given`;
+  private ensureBigEnough(length: number, silent = false) {
+    if (length < 0) {
+      check`${length >= 0} Negative length given`;
+    }
 
     const newLength = this.offset + length;
+    if (newLength <= this.destination.length) {
+      return;
+    }
+
     if (newLength > MAX_LENGTH) {
-      if (options.silent) {
+      if (silent) {
         return;
       }
       throw new Error(`The encoded size (${newLength}) would reach the maximum of ${MAX_LENGTH}.`);
     }
 
-    if (newLength > this.destination.length) {
-      // we can try to resize the underlying buffer
-      if (this.buffer !== undefined) {
-        // make sure we at least double the size of the buffer every time.
-        const minExtend = Math.max(newLength, this.buffer.byteLength << 1);
-        // but we must never exceed the max length.
-        this.buffer.resize(Math.min(MAX_LENGTH, minExtend));
+    if (this.resizable) {
+      if (this.resizableBuffer !== undefined) {
+        const nextCap = Math.min(MAX_LENGTH, Math.max(newLength, this.resizableBuffer.byteLength * 2));
+        this.resizableBuffer.resize(nextCap);
+        return;
       }
-      // and then check again
-      if (newLength > this.destination.length) {
-        if (options.silent) {
-          return;
-        }
-        throw new Error(
-          `Not enough space in the destination array. Needs ${newLength}, has ${this.destination.length}.`,
-        );
+      // Don't eagerly allocate huge speculative hints on non-scratch encoders
+      if (silent && newLength > 65536) {
+        return;
       }
+      const nextCap = Math.min(MAX_LENGTH, Math.max(newLength, this.destination.length * 2));
+      const grown = new Uint8Array(nextCap);
+      grown.set(this.destination.subarray(0, this.offset), 0);
+      this.destination = grown;
+      this._dataView = undefined;
+      return;
     }
+
+    if (silent) {
+      return;
+    }
+    throw new Error(
+      `Not enough space in the destination array. Needs ${newLength}, has ${this.destination.length}.`,
+    );
   }
 }

@@ -54,14 +54,19 @@ export class Decoder {
     return seq;
   }
 
-  private readonly dataView: DataView;
+  private _dataView?: DataView;
 
   private constructor(
     public readonly source: Uint8Array,
     private offset = 0,
     private context?: unknown,
-  ) {
-    this.dataView = new DataView(source.buffer, source.byteOffset, source.byteLength);
+  ) {}
+
+  private getDataView(): DataView {
+    if (this._dataView === undefined) {
+      this._dataView = new DataView(this.source.buffer, this.source.byteOffset, this.source.byteLength);
+    }
+    return this._dataView;
   }
 
   /**
@@ -110,57 +115,83 @@ export class Decoder {
 
   /** Decode single byte as a signed number. */
   i8(): number {
-    return this.getNum(1, () => this.dataView.getInt8(this.offset));
+    this.ensureHasBytes(1);
+    const v = this.source[this.offset++];
+    return v >= 128 ? v - 256 : v;
   }
 
   /** Decode single byte as an unsigned number. */
   u8(): U8 {
-    return this.getNum(1, () => this.dataView.getUint8(this.offset)) as U8;
+    this.ensureHasBytes(1);
+    return this.source[this.offset++] as U8;
   }
 
   /** Decode two bytes as a signed number. */
   i16(): number {
-    return this.getNum(2, () => this.dataView.getInt16(this.offset, true));
+    this.ensureHasBytes(2);
+    const o = this.offset;
+    const s = this.source;
+    this.offset = o + 2;
+    const v = s[o] | (s[o + 1] << 8);
+    return v >= 32768 ? v - 65536 : v;
   }
 
   /** Decode two bytes as an unsigned number. */
   u16(): U16 {
-    return this.getNum(2, () => this.dataView.getUint16(this.offset, true)) as U16;
+    this.ensureHasBytes(2);
+    const o = this.offset;
+    const s = this.source;
+    this.offset = o + 2;
+    return (s[o] | (s[o + 1] << 8)) as U16;
   }
 
   /** Decode three bytes as a signed number. */
   i24(): number {
     const num = this.u24();
-    return num >= 2 ** 23 ? num - 2 ** 24 : num;
+    return num >= 8388608 ? num - 16777216 : num;
   }
 
   /** Decode three bytes as an unsigned number. */
   u24(): number {
-    return this.getNum(3, () => {
-      let num = this.dataView.getUint8(this.offset);
-      num |= this.dataView.getUint16(this.offset + 1, true) << 8;
-      return num;
-    });
+    this.ensureHasBytes(3);
+    const o = this.offset;
+    const s = this.source;
+    this.offset = o + 3;
+    return s[o] | (s[o + 1] << 8) | (s[o + 2] << 16);
   }
 
   /** Decode 4 bytes as a signed number. */
   i32(): number {
-    return this.getNum(4, () => this.dataView.getInt32(this.offset, true));
+    this.ensureHasBytes(4);
+    const o = this.offset;
+    const s = this.source;
+    this.offset = o + 4;
+    return s[o] | (s[o + 1] << 8) | (s[o + 2] << 16) | (s[o + 3] << 24);
   }
 
   /** Decode 4 bytes as an unsigned number. */
   u32(): U32 {
-    return this.getNum(4, () => this.dataView.getUint32(this.offset, true)) as U32;
+    this.ensureHasBytes(4);
+    const o = this.offset;
+    const s = this.source;
+    this.offset = o + 4;
+    return ((s[o] | (s[o + 1] << 8) | (s[o + 2] << 16) | (s[o + 3] << 24)) >>> 0) as U32;
   }
 
   /** Decode 8 bytes as a signed number. */
   i64(): bigint {
-    return this.getNum(8, () => this.dataView.getBigInt64(this.offset, true));
+    this.ensureHasBytes(8);
+    const num = this.getDataView().getBigInt64(this.offset, true);
+    this.offset += 8;
+    return num;
   }
 
   /** Decode 8 bytes as a unsigned number. */
   u64(): U64 {
-    return this.getNum(8, () => this.dataView.getBigUint64(this.offset, true)) as U64;
+    this.ensureHasBytes(8);
+    const num = this.getDataView().getBigUint64(this.offset, true);
+    this.offset += 8;
+    return num as U64;
   }
 
   /**
@@ -239,7 +270,7 @@ export class Decoder {
     this.ensureHasBytes(l);
     this.offset += l;
     if (l === 8) {
-      return tryAsU64(this.dataView.getBigUint64(this.offset - l, true));
+      return tryAsU64(this.getDataView().getBigUint64(this.offset - l, true));
     }
 
     let num = BigInt(firstByte + 2 ** (8 - l) - 2 ** 8) << BigInt(8 * l);
@@ -361,15 +392,10 @@ export class Decoder {
     }
   }
 
-  private getNum<T>(bytes: number, f: () => T) {
-    this.ensureHasBytes(bytes);
-    const num = f();
-    this.offset += bytes;
-    return num;
-  }
-
   private ensureHasBytes(bytes: number) {
-    check`${bytes >= 0} Negative number of bytes given.`;
+    if (bytes < 0) {
+      check`${bytes >= 0} Negative number of bytes given.`;
+    }
     if (this.offset + bytes > this.source.length) {
       throw new EndOfDataError(
         `Attempting to decode more data than there is left. Need ${bytes}, left: ${this.source.length - this.offset}.`,
@@ -378,16 +404,11 @@ export class Decoder {
   }
 }
 
-const MASKS = [0xff, 0xfe, 0xfc, 0xf8, 0xf0, 0xe0, 0xc0, 0x80];
 export function decodeVariableLengthExtraBytes(firstByte: number) {
-  check`${firstByte >= 0 && firstByte < 256} Incorrect byte value: ${firstByte}`;
-  for (let i = 0; i < MASKS.length; i++) {
-    if (firstByte >= MASKS[i]) {
-      return 8 - i;
-    }
+  if (!(firstByte >= 0 && firstByte < 256)) {
+    check`${firstByte >= 0 && firstByte < 256} Incorrect byte value: ${firstByte}`;
   }
-
-  return 0;
+  return Math.clz32(~firstByte & 0xff) - 24;
 }
 
 export class EndOfDataError extends Error {}

@@ -14,19 +14,33 @@ export class Skipper {
 
   private constructor(public readonly decoder: Decoder) {}
   /** Skip U64/I64. */
-  u64 = () => this.decoder.skip(8);
+  u64() {
+    this.decoder.skip(8);
+  }
   /** Skip U32/I32. */
-  u32 = () => this.decoder.skip(4);
+  u32() {
+    this.decoder.skip(4);
+  }
   /** Skip U24/I24. */
-  u24 = () => this.decoder.skip(3);
+  u24() {
+    this.decoder.skip(3);
+  }
   /** Skip U16/I16. */
-  u16 = () => this.decoder.skip(2);
+  u16() {
+    this.decoder.skip(2);
+  }
   /** Skip U8/I8. */
-  u8 = () => this.decoder.skip(1);
+  u8() {
+    this.decoder.skip(1);
+  }
   /** Skip boolean. */
-  bool = () => this.decoder.skip(1);
+  bool() {
+    this.decoder.skip(1);
+  }
   /** Skip variable-length U32. */
-  varU32 = () => this.varU64();
+  varU32() {
+    this.varU64();
+  }
   /** Skip variable-length U64. */
   varU64() {
     const firstByte = this.decoder.u8();

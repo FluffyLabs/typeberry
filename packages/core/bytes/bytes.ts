@@ -180,7 +180,9 @@ export class Bytes<T extends number> extends BytesBlob {
 
   private constructor(raw: Uint8Array, len: T) {
     super(raw);
-    check`${raw.byteLength === len} Given buffer has incorrect size ${raw.byteLength} vs expected ${len}`;
+    if (raw.byteLength !== len) {
+      check`${raw.byteLength === len} Given buffer has incorrect size ${raw.byteLength} vs expected ${len}`;
+    }
     this.length = len;
   }
 
@@ -282,18 +284,12 @@ function numberFromCharCode(x: number) {
   throw new Error(`Invalid characters in hex byte string: ${String.fromCharCode(x)}`);
 }
 
-function bytesToHexString(buffer: Uint8Array): string {
-  const nibbleToString = (n: number) => {
-    if (n >= VALUE_OF_A) {
-      return String.fromCharCode(n + CODE_OF_a - VALUE_OF_A);
-    }
-    return String.fromCharCode(n + CODE_OF_0);
-  };
+const HEX_BYTES = Array.from({ length: 256 }, (_, i) => i.toString(16).padStart(2, "0"));
 
+function bytesToHexString(buffer: Uint8Array): string {
   let s = "0x";
-  for (const v of buffer) {
-    s += nibbleToString(v >>> 4);
-    s += nibbleToString(v & 0xf);
+  for (let i = 0; i < buffer.length; i += 1) {
+    s += HEX_BYTES[buffer[i]];
   }
   return s;
 }

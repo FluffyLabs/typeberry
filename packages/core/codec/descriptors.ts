@@ -547,20 +547,32 @@ export const Class = <T, D extends DescriptorRecord<T> = DescriptorRecord<T>>(
   Class: ClassConstructor<T>,
   descriptors: D,
 ): Descriptor<T, ViewOf<T, D>> => {
+  // Precompute descriptor entries once at definition time (zero for..in & zero closure churn on hot paths).
+  const entries = Object.entries(descriptors) as [keyof DescriptorRecord<T>, Descriptor<T[keyof DescriptorRecord<T>]>][];
+  const entriesLen = entries.length;
+
   // Calculate a size hint for this class.
   let sizeHint = exactHint(0);
-  forEachDescriptor(descriptors, (_k, val) => {
-    sizeHint = addSizeHints(sizeHint, val.sizeHint);
-  });
+  for (let i = 0; i < entriesLen; i += 1) {
+    sizeHint = addSizeHints(sizeHint, entries[i][1].sizeHint);
+  }
 
   const skipper = (s: Skipper) => {
     // optimized case for fixed size complex values.
     if (sizeHint.isExact) {
       return s.decoder.skip(sizeHint.bytes);
     }
-    forEachDescriptor(descriptors, (_key, descriptor) => {
-      descriptor.skip(s);
-    });
+    for (let i = 0; i < entriesLen; i += 1) {
+      const entry = entries[i];
+      try {
+        entry[1].skip(s);
+      } catch (e) {
+        if (e instanceof EndOfDataError) {
+          throw new EndOfDataError(`${String(entry[0])}: ${e}`);
+        }
+        throw new Error(`${String(entry[0])}: ${e}`);
+      }
+    }
   };
 
   const view = objectView(Class, descriptors, sizeHint, skipper);
@@ -570,17 +582,31 @@ export const Class = <T, D extends DescriptorRecord<T> = DescriptorRecord<T>>(
     Class.name,
     sizeHint,
     (e, t) => {
-      forEachDescriptor(descriptors, (key, descriptor) => {
-        const value = t[key];
-        descriptor.encode(e, value);
-      });
+      for (let i = 0; i < entriesLen; i += 1) {
+        const entry = entries[i];
+        try {
+          entry[1].encode(e, t[entry[0]]);
+        } catch (err) {
+          if (err instanceof EndOfDataError) {
+            throw new EndOfDataError(`${String(entry[0])}: ${err}`);
+          }
+          throw new Error(`${String(entry[0])}: ${err}`);
+        }
+      }
     },
     (d) => {
       const constructorParams: OptionalRecord<T> = {};
-      forEachDescriptor(descriptors, (key, descriptor) => {
-        const value = descriptor.decode(d);
-        constructorParams[key] = value;
-      });
+      for (let i = 0; i < entriesLen; i += 1) {
+        const entry = entries[i];
+        try {
+          constructorParams[entry[0]] = entry[1].decode(d);
+        } catch (err) {
+          if (err instanceof EndOfDataError) {
+            throw new EndOfDataError(`${String(entry[0])}: ${err}`);
+          }
+          throw new Error(`${String(entry[0])}: ${err}`);
+        }
+      }
       return Class.create(constructorParams as CodecRecord<T>);
     },
     skipper,
@@ -619,6 +645,7 @@ function objectView<T, D extends DescriptorRecord<T>>(
   sizeHint: SizeHint,
   skipper: Skip["skip"],
 ): Descriptor<ViewOf<T, D>> {
+  const cachedKeys = Object.keys(descriptors) as (keyof T)[];
   // Create a View, based on the `AbstractView`.
   class ClassView extends ObjectView<T> {
     static new(d: Decoder) {
@@ -626,7 +653,7 @@ function objectView<T, D extends DescriptorRecord<T>>(
     }
 
     private constructor(d: Decoder) {
-      super(d, Class, descriptors);
+      super(d, Class, descriptors, cachedKeys);
     }
   }
 

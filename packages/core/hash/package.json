@@ -4,9 +4,9 @@
   "description": "Hashing utilities for typeberry.",
   "main": "index.ts",
   "dependencies": {
+    "@bloodberry/hash": "file:../../../../bloodberry/packages/hash",
     "@typeberry/bytes": "*",
-    "@typeberry/utils": "*",
-    "hash-wasm": "4.12.0"
+    "@typeberry/utils": "*"
   },
   "scripts": {
     "test": "tsx --test $(find . -type f -name '*.test.ts' | tr '\\n' ' ')"
