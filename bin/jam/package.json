@@ -10,7 +10,6 @@
   "bin": "./index.ts",
   "dependencies": {
     "@typeberry/config": "*",
-    "@typeberry/config-node": "*",
     "@typeberry/crypto": "*",
     "@typeberry/jamnp-s": "*",
     "@typeberry/node": "*",

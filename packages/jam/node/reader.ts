@@ -1,6 +1,6 @@
 import fs from "node:fs";
 import { Block } from "@typeberry/block";
-import { blockFromJson } from "@typeberry/block-json";
+import { blockFromJson } from "@typeberry/block/json/index.js";
 import { Decoder, Encoder, EndOfDataError } from "@typeberry/codec";
 import type { ChainSpec } from "@typeberry/config";
 import { Logger, parseFromJson, resultToString } from "@typeberry/utils";

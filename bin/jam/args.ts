@@ -1,4 +1,4 @@
-import { DEFAULT_CONFIG, DEV_TINY_CONFIG, NODE_DEFAULTS } from "@typeberry/config-node";
+import { DEFAULT_CONFIG, DEV_TINY_CONFIG, NODE_DEFAULTS } from "@typeberry/config/node/index.js";
 import { logger } from "@typeberry/node";
 import { isU16, type U16, version } from "@typeberry/utils";
 import minimist from "minimist";
@@ -6,6 +6,7 @@ import minimist from "minimist";
 export const ARGS = {
   NAME: "name",
   CONFIG: "config",
+  DB_PATH: "db-path",
   FAST_FORWARD: "fast-forward",
   INIT_GENESIS_FROM_ANCESTRY: "init-genesis-from-ancestry",
   VERSION: "version",
@@ -55,6 +56,7 @@ export enum Command {
 export type SharedOptions = {
   nodeName: string;
   config: string[];
+  dbPath?: string;
 };
 
 export type Arguments =
@@ -99,9 +101,11 @@ export function parseSharedOptions(
     (v: string) => (v === "" ? null : v),
     defaultConfig,
   );
+  const dbPathOpt = parseValueOption(args, ARGS.DB_PATH, "string", (v: string) => (v === "" ? null : v), undefined);
   return {
     nodeName: name,
     config,
+    ...(dbPathOpt[ARGS.DB_PATH] !== undefined ? { dbPath: dbPathOpt[ARGS.DB_PATH] } : {}),
   };
 }
 
@@ -130,14 +134,7 @@ export function parseArgs(input: string[], withRelPath: (v: string) => string): 
       return { command: Command.Run, args: data };
     }
     case Command.Dev: {
-      const shared = parseSharedOptions(args, [DEV_TINY_CONFIG]);
-      // Dev mode always needs a base dev config. If the user only provided jq-query
-      // modifiers (e.g. `--config=.database_base_path=...`), keep the tiny dev config
-      // as the base and layer the modifiers on top — otherwise the query would be
-      // applied to an empty config and fail. A provided base config / file replaces
-      // it as usual.
-      const hasBaseConfig = shared.config.some((c) => !c.startsWith("."));
-      const data = hasBaseConfig ? shared : { ...shared, config: [DEV_TINY_CONFIG, ...shared.config] };
+      const data = parseSharedOptions(args, [DEV_TINY_CONFIG]);
       const indexOrAll = args._.shift();
       if (indexOrAll === undefined) {
         throw new Error("Missing dev-validator index.");

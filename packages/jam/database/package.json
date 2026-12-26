@@ -11,7 +11,6 @@
     "@typeberry/config": "*",
     "@typeberry/crypto": "*",
     "@typeberry/state": "*",
-    "@typeberry/state-merkleization": "*",
     "@typeberry/utils": "*"
   },
   "scripts": {

@@ -7,7 +7,7 @@ import { HASH_SIZE } from "@typeberry/crypto";
 import { FjallRoot } from "@typeberry/database/fjall/index.js";
 import { v1 as fuzzV1 } from "@typeberry/fuzz-proto";
 import { startIpcServer } from "@typeberry/fuzz-proto/ipc-server.js";
-import { StateEntries } from "@typeberry/state-merkleization";
+import { StateEntries } from "@typeberry/state/merkleization/index.js";
 import { Logger, Result, tryAsU32, version } from "@typeberry/utils";
 import { getChainSpec } from "./common.js";
 import { logHostEnvironment } from "./host-environment.js";

@@ -3,14 +3,14 @@ import type { BytesBlob } from "@typeberry/bytes";
 import { HashDictionary, SortedSet } from "@typeberry/bytes";
 import type { ChainSpec } from "@typeberry/config";
 import { Blake2b, type LeafNode, leafComparator, type ValueHash } from "@typeberry/crypto";
-import type { State } from "@typeberry/state/state.js";
-import type { ServicesUpdate } from "@typeberry/state/state-update.js";
 import {
   SerializedState,
   type StateEntries,
   StateEntryUpdateAction,
   serializeStateUpdate,
-} from "@typeberry/state-merkleization";
+} from "@typeberry/state/merkleization/index.js";
+import type { State } from "@typeberry/state/state.js";
+import type { ServicesUpdate } from "@typeberry/state/state-update.js";
 import { OK, Result } from "@typeberry/utils";
 import { LeafDb, type ValuesDb } from "./leaf-db.js";
 import { updateLeafs } from "./leaf-db-update.js";

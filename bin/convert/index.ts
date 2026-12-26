@@ -1,6 +1,6 @@
 // biome-ignore-all lint/suspicious/noConsole: bin file
 
-import { workspacePathFix } from "@typeberry/config-node";
+import { workspacePathFix } from "@typeberry/config/node/index.js";
 import { Level, Logger } from "@typeberry/utils";
 import { type Arguments, HELP, parseArgs } from "./args.js";
 import { main } from "./main.js";

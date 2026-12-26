@@ -13,8 +13,8 @@ import {
   type StorageKey,
   UpdateStorage,
 } from "@typeberry/state";
+import { type SerializedState, StateEntries, type StateKey } from "@typeberry/state/merkleization/index.js";
 import { testState } from "@typeberry/state/test.utils.js";
-import { type SerializedState, StateEntries, type StateKey } from "@typeberry/state-merkleization";
 import { asOpaqueType, OK, Result } from "@typeberry/utils";
 import { deepEqual } from "@typeberry/utils/test.js";
 import type { LeafDb } from "../leaf-db.js";

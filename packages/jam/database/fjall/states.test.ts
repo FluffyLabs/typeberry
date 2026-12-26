@@ -14,8 +14,8 @@ import {
   tryAsPerCore,
   UpdateService,
 } from "@typeberry/state";
+import { StateEntries, type StateKey } from "@typeberry/state/merkleization/index.js";
 import { testState } from "@typeberry/state/test.utils.js";
-import { StateEntries, type StateKey } from "@typeberry/state-merkleization";
 import { OK, Result, tryAsU32, tryAsU64 } from "@typeberry/utils";
 import { deepEqual } from "@typeberry/utils/test.js";
 import { FjallRoot } from "./root.js";

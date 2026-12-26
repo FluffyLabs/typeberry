@@ -1,13 +1,13 @@
 import type { Block, HeaderHash, StateRootHash } from "@typeberry/block";
 import { Bytes } from "@typeberry/bytes";
 import { type ChainSpec, CURRENT_VERSION } from "@typeberry/config";
-import { parseBootnode } from "@typeberry/config-node";
+import { parseBootnode } from "@typeberry/config/node/index.js";
 import { Blake2b, ed25519, HASH_SIZE, initWasm, keccak } from "@typeberry/crypto";
 import { deriveBandersnatchSecretKey, deriveEd25519SecretKey, trivialSeed } from "@typeberry/crypto/key-derivation.js";
 import { type BlocksDb, InMemoryRootDb, type RootDb, type SerializedStatesDb } from "@typeberry/database";
 import { type FjallRoot, FjallRootDb } from "@typeberry/database/fjall/index.js";
 import { setup as setupNetwork } from "@typeberry/jamnp-s";
-import type { StateEntries } from "@typeberry/state-merkleization";
+import type { StateEntries } from "@typeberry/state/merkleization/index.js";
 import { TransitionHasher } from "@typeberry/transition";
 import { Result, resultToString, tryAsU32, version } from "@typeberry/utils";
 import { startAuthorship } from "./authorship/loop.js";

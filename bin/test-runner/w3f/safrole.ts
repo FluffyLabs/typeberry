@@ -7,8 +7,8 @@ import {
   tryAsPerValidator,
   type ValidatorKeys,
 } from "@typeberry/block";
+import { fromJson } from "@typeberry/block/json/index.js";
 import type { SignedTicket, Ticket, TicketsExtrinsic } from "@typeberry/block/tickets.js";
-import { fromJson } from "@typeberry/block-json";
 import { asKnownSize, Bytes, FixedSizeArray, SortedSet } from "@typeberry/bytes";
 import { Decoder, Encoder } from "@typeberry/codec";
 import type { ChainSpec } from "@typeberry/config";
@@ -18,11 +18,10 @@ import {
   BANDERSNATCH_RING_ROOT_BYTES,
   type BandersnatchRingRoot,
 } from "@typeberry/crypto/bandersnatch.js";
-import { Safrole } from "@typeberry/safrole";
-import { BandernsatchWasm } from "@typeberry/safrole/bandersnatch-wasm.js";
-import { type OkResult, SafroleErrorCode, type SafroleState } from "@typeberry/safrole/safrole.js";
 import { ENTROPY_ENTRIES, hashComparator, type ValidatorData } from "@typeberry/state";
-import { TicketsOrKeys, ticketFromJson, validatorDataFromJson } from "@typeberry/state-json";
+import { TicketsOrKeys, ticketFromJson, validatorDataFromJson } from "@typeberry/state/json/index.js";
+import { Safrole } from "@typeberry/transition/safrole/index.js";
+import { type OkResult, SafroleErrorCode, type SafroleState } from "@typeberry/transition/safrole/safrole.js";
 import { copyAndUpdateState } from "@typeberry/transition/test.utils.js";
 import { type FromJson, json, Result } from "@typeberry/utils";
 import { deepEqual } from "@typeberry/utils/test.js";
@@ -205,12 +204,10 @@ export class SafroleTest {
   post_state!: JsonState;
 }
 
-export const bwasm = BandernsatchWasm.new();
-
 export async function runSafroleTest(testContent: SafroleTest, { chainSpec }: RunOptions) {
   const preState = JsonState.toSafroleState(testContent.pre_state, chainSpec);
   const punishSet = SortedSet.fromArrayUnique(hashComparator, testContent.pre_state.post_offenders);
-  const safrole = new Safrole(chainSpec, await Blake2b.createHasher(), preState, bwasm);
+  const safrole = new Safrole(chainSpec, await Blake2b.createHasher(), preState);
   const expectedResult = Output.toSafroleOutput(testContent.output, chainSpec);
   const { epochMarker, ticketsMarker } = extractMarkers(expectedResult, chainSpec);
 

@@ -7,8 +7,8 @@ import {
   tryAsPerValidator,
 } from "@typeberry/block";
 import type { GuaranteesExtrinsic } from "@typeberry/block/guarantees.js";
+import { fromJson, guaranteesExtrinsicFromJson, segmentRootLookupItemFromJson } from "@typeberry/block/json/index.js";
 import type { AuthorizerHash, WorkPackageHash, WorkPackageInfo } from "@typeberry/block/refine-context.js";
-import { fromJson, guaranteesExtrinsicFromJson, segmentRootLookupItemFromJson } from "@typeberry/block-json";
 import { asKnownSize, FixedSizeArray, HashDictionary, HashSet } from "@typeberry/bytes";
 import type { ChainSpec } from "@typeberry/config";
 import type { Ed25519Key } from "@typeberry/crypto";
@@ -31,7 +31,7 @@ import {
   type ServiceStatisticsEntry,
   serviceStatisticsEntryFromJson,
   validatorDataFromJson,
-} from "@typeberry/state-json";
+} from "@typeberry/state/json/index.js";
 import {
   type HeaderChain,
   Reports,

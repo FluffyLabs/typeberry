@@ -5,27 +5,21 @@ import { asKnownSize, HashSet } from "@typeberry/bytes";
 import type { ChainSpec } from "@typeberry/config";
 import type { Ed25519Key } from "@typeberry/crypto";
 import type { BlocksDb } from "@typeberry/database";
-import { Disputes, type DisputesStateUpdate } from "@typeberry/disputes";
-import type { DisputesErrorCode } from "@typeberry/disputes/disputes-error-code.js";
-import { Safrole } from "@typeberry/safrole";
-import { BandernsatchWasm } from "@typeberry/safrole/bandersnatch-wasm.js";
-import type { SafroleErrorCode, SafroleStateUpdate } from "@typeberry/safrole/safrole.js";
-import { SafroleSeal, type SafroleSealError } from "@typeberry/safrole/safrole-seal.js";
 import type { ServicesUpdate, State } from "@typeberry/state";
 import { assertEmpty, type ErrorResult, Logger, measure, OK, Result, type TaggedError } from "@typeberry/utils";
 import { AccumulateOutput } from "./accumulate/accumulate-output.js";
-import {
-  type ACCUMULATION_ERROR,
-  Accumulate,
-  type AccumulateOptions,
-  type AccumulateStateUpdate,
-} from "./accumulate/index.js";
+import { type ACCUMULATION_ERROR, Accumulate, type AccumulateStateUpdate } from "./accumulate/index.js";
 import { Assurances, type AssurancesError, type AssurancesStateUpdate } from "./assurances.js";
 import { Authorization, type AuthorizationStateUpdate } from "./authorization.js";
+import type { DisputesErrorCode } from "./disputes/disputes-error-code.js";
+import { Disputes, type DisputesStateUpdate } from "./disputes/index.js";
 import type { TransitionHasher } from "./hasher.js";
 import { Preimages, type PreimagesErrorCode, type PreimagesStateUpdate } from "./preimages.js";
 import { RecentHistory, type RecentHistoryStateUpdate } from "./recent-history.js";
 import { type HeaderChain, Reports, type ReportsError, type ReportsStateUpdate } from "./reports/index.js";
+import { Safrole } from "./safrole/index.js";
+import type { SafroleErrorCode, SafroleStateUpdate } from "./safrole/safrole.js";
+import { SafroleSeal, type SafroleSealError } from "./safrole/safrole-seal.js";
 import { Statistics, type StatisticsStateUpdate } from "./statistics.js";
 
 export class DbHeaderChain implements HeaderChain {
@@ -133,32 +127,19 @@ export class OnChain {
   public readonly measureAccumulate: ReturnType<typeof measure>;
 
   /** Wire up a full on-chain STF from its dependencies. */
-  static assemble(args: {
-    chainSpec: ChainSpec;
-    state: State;
-    hasher: TransitionHasher;
-    options: AccumulateOptions;
-    headerChain: HeaderChain;
-  }) {
-    return new OnChain(args.chainSpec, args.state, args.hasher, args.options, args.headerChain);
+  static assemble(args: { chainSpec: ChainSpec; state: State; hasher: TransitionHasher; headerChain: HeaderChain }) {
+    return new OnChain(args.chainSpec, args.state, args.hasher, args.headerChain);
   }
 
-  private constructor(
-    chainSpec: ChainSpec,
-    state: State,
-    hasher: TransitionHasher,
-    options: AccumulateOptions,
-    headerChain: HeaderChain,
-  ) {
+  private constructor(chainSpec: ChainSpec, state: State, hasher: TransitionHasher, headerChain: HeaderChain) {
     this.chainSpec = chainSpec;
     this.state = state;
     this.hasher = hasher;
 
-    const bandersnatch = BandernsatchWasm.new();
     this.statistics = new Statistics(chainSpec, state);
 
-    this.safrole = new Safrole(chainSpec, hasher.blake2b, state, bandersnatch);
-    this.safroleSeal = new SafroleSeal(chainSpec, bandersnatch);
+    this.safrole = new Safrole(chainSpec, hasher.blake2b, state);
+    this.safroleSeal = new SafroleSeal(chainSpec);
 
     this.recentHistory = new RecentHistory(hasher, state);
 
@@ -166,8 +147,8 @@ export class OnChain {
 
     this.reports = new Reports(chainSpec, hasher.blake2b, state, headerChain);
     this.assurances = new Assurances(chainSpec, state, hasher.blake2b);
-    this.accumulate = new Accumulate(chainSpec, hasher.blake2b, state, options);
-    this.accumulateOutput = new AccumulateOutput();
+    this.accumulate = new Accumulate(chainSpec, hasher.blake2b, state);
+    this.accumulateOutput = new AccumulateOutput(hasher.keccakHasher);
     this.preimages = new Preimages(state, hasher.blake2b);
 
     this.authorization = new Authorization(chainSpec, state);

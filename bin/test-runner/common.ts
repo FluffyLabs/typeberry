@@ -18,10 +18,6 @@ import minimist from "minimist";
 Logger.configureAll(process.env.JAM_LOG ?? "", Level.LOG);
 export const logger = Logger.new(import.meta.filename, "test-runner");
 
-export type GlobalsOptions = {
-  accumulateSequentially: boolean;
-};
-
 export class RunnerBuilder<T> implements Runner<T> {
   public readonly parsers: testFile.Kind<T>[] = [];
   public readonly chainSpecs: ChainSpec[] = [];
@@ -78,7 +74,6 @@ export type RunOptions = {
   test: TestContext;
   chainSpec: ChainSpec;
   path: string;
-  accumulateSequentially: boolean;
 };
 
 export type RunFunction<T> = (test: T, options: RunOptions) => Promise<void>;
@@ -117,47 +112,32 @@ export namespace testFile {
       };
 }
 
-const ACCUMULATE_SEQUENTIALLY_OPTION = "accumulate-sequentially";
 const HELP_OPTION = "help";
 export const HELP_MESSAGE = `
 Usage: test-runner [options] [files...]
 
 Options:
-  --accumulate-sequentially    Run accumulation sequentially instead of in parallel.
-                               Default: false
-
   -h, --help                   Show this help message.
 
 Examples:
   test-runner                           Run all tests
-  test-runner --accumulate-sequentially Run tests with sequential accumulation
   test-runner test.json                 Run specific test file
 `;
 
 export function parseArgs(argv: string[]) {
   const parsed = minimist(argv, {
-    boolean: [ACCUMULATE_SEQUENTIALLY_OPTION, HELP_OPTION],
+    boolean: [HELP_OPTION],
     alias: { h: HELP_OPTION },
-    default: { [ACCUMULATE_SEQUENTIALLY_OPTION]: false },
   });
 
-  const shouldShowHelp = getBooleanOption(parsed[HELP_OPTION]);
-
-  if (shouldShowHelp) {
+  if (parsed[HELP_OPTION] === true) {
     console.log(HELP_MESSAGE);
     process.exit(0);
   }
 
-  const accumulateSequentially = getBooleanOption(parsed[ACCUMULATE_SEQUENTIALLY_OPTION]);
-
   return {
     initialFiles: parsed._,
-    accumulateSequentially,
   };
-
-  function getBooleanOption(value: unknown): boolean {
-    return value === true;
-  }
 }
 
 export async function main(
@@ -165,13 +145,11 @@ export async function main(
   directoryToScan: string,
   {
     initialFiles,
-    accumulateSequentially,
     patterns = [testFile.bin, testFile.json],
     accepted,
     ignored,
   }: {
     initialFiles: string[];
-    accumulateSequentially: boolean;
     patterns?: (testFile.bin | testFile.json)[];
     accepted?: {
       [testFile.bin]?: string[];
@@ -228,9 +206,7 @@ export async function main(
       // 3. If the list is defined, we make sure that the path is on that list.
       (accepted[testFileContent.kind] ?? []).some((x) => absolutePath.includes(x));
 
-    const testVariants = prepareTest(runners, testFileContent, testFilePath, absolutePath, {
-      accumulateSequentially,
-    });
+    const testVariants = prepareTest(runners, testFileContent, testFilePath, absolutePath);
     for (const test of testVariants) {
       test.shouldSkip = !isAccepted;
       tests.push(test);
@@ -305,7 +281,6 @@ function prepareTest<T>(
   testContent: testFile.Content,
   fileName: string,
   fullPath: string,
-  globalOptions: GlobalsOptions,
 ): TestAndRunner[] {
   const errors: [string, unknown][] = [];
   const handleError = (name: string, e: unknown) => errors.push([name, e]);
@@ -331,7 +306,7 @@ function prepareTest<T>(
         if (parser.kind === testFile.bin && testContent.kind === testFile.bin) {
           try {
             const parsedTest = Decoder.decodeObject(parser.codec, testContent.content, chainSpec);
-            matchingRunners.push(createTestDefinition(path, run, parsedTest, chainSpec, globalOptions));
+            matchingRunners.push(createTestDefinition(path, run, parsedTest, chainSpec));
           } catch (e) {
             handleError(path, e);
           }
@@ -341,7 +316,7 @@ function prepareTest<T>(
           try {
             const fromJson = typeof parser.fromJson === "function" ? parser.fromJson(chainSpec) : parser.fromJson;
             const parsedTest = parseFromJson(testContent.content, fromJson);
-            matchingRunners.push(createTestDefinition(path, run, parsedTest, chainSpec, globalOptions));
+            matchingRunners.push(createTestDefinition(path, run, parsedTest, chainSpec));
           } catch (e) {
             handleError(path, e);
           }
@@ -369,13 +344,7 @@ function prepareTest<T>(
     },
   ];
 
-  function createTestDefinition(
-    path: string,
-    run: RunFunction<T>,
-    parsedTest: T,
-    chainSpec: ChainSpec,
-    globalOptions: GlobalsOptions,
-  ): TestAndRunner {
+  function createTestDefinition(path: string, run: RunFunction<T>, parsedTest: T, chainSpec: ChainSpec): TestAndRunner {
     return {
       shouldSkip: false,
       runner: path,
@@ -387,7 +356,6 @@ function prepareTest<T>(
           test: ctx,
           path: fullPath,
           chainSpec,
-          accumulateSequentially: globalOptions.accumulateSequentially,
         });
       },
     };

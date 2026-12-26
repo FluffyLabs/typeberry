@@ -3,7 +3,7 @@ import type { EntropyHash } from "@typeberry/block";
 import type { SignedTicket } from "@typeberry/block/tickets.js";
 import { BytesBlob } from "@typeberry/bytes";
 import { type BandersnatchKey, type BandersnatchSecretSeed, SEED_SIZE } from "@typeberry/crypto";
-import { buildTicketVrfInputs, parseTicketsBatchOutput } from "@typeberry/safrole/bandersnatch-vrf.js";
+import { buildTicketVrfInputs, parseTicketsBatchOutput } from "@typeberry/transition/safrole/bandersnatch-vrf.js";
 import { Logger } from "@typeberry/utils";
 import type { TicketGenRequest, TicketGenResponse } from "./protocol.js";
 

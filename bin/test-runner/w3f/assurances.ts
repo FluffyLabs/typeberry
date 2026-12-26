@@ -1,13 +1,13 @@
 import assert from "node:assert";
 import { type HeaderHash, type TimeSlot, tryAsPerValidator } from "@typeberry/block";
 import { type AssurancesExtrinsic, assurancesExtrinsicCodec } from "@typeberry/block/assurances.js";
+import { fromJson, getAssurancesExtrinsicFromJson, workReportFromJson } from "@typeberry/block/json/index.js";
 import type { WorkReport } from "@typeberry/block/work-report.js";
-import { fromJson, getAssurancesExtrinsicFromJson, workReportFromJson } from "@typeberry/block-json";
 import { Decoder, Encoder } from "@typeberry/codec";
 import type { ChainSpec } from "@typeberry/config";
 import { Blake2b } from "@typeberry/crypto";
 import { type AvailabilityAssignment, type State, tryAsPerCore, type ValidatorData } from "@typeberry/state";
-import { availabilityAssignmentFromJson, validatorDataFromJson } from "@typeberry/state-json";
+import { availabilityAssignmentFromJson, validatorDataFromJson } from "@typeberry/state/json/index.js";
 import {
   Assurances,
   AssurancesError,

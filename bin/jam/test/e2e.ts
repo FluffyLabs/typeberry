@@ -32,7 +32,7 @@ test("JAM Node dev blocks with Fjall", { timeout: TEST_TIMEOUT }, async () => {
   let jamProcess: ChildProcess | null = null;
   try {
     // enable persistent storage (fjall by default)
-    jamProcess = await start({ devIndex: "all", args: [`--config=.database_base_path="${dbPath}"`] });
+    jamProcess = await start({ devIndex: "all", args: [`--db-path=${dbPath}`] });
 
     // wait for specific output on the console
     await listenForBestBlocks("dev-fjall", jamProcess, (blockNum) => blockNum > TARGET_BLOCK);
@@ -79,7 +79,7 @@ test("JAM Node ticket distribution with Fjall and worker threads", { timeout: 12
       const dbPath = `${testDbParentPath}/validator-${i}`;
       const proc = await start({
         devIndex: i,
-        args: [`--config=.database_base_path="${dbPath}"`],
+        args: [`--db-path=${dbPath}`],
         timeout: TICKET_TEST_TIMEOUT,
       });
       processes.push(proc);

@@ -1,4 +1,4 @@
-import { loadConfig, NODE_DEFAULTS, workspacePathFix } from "@typeberry/config-node";
+import { loadConfig, NODE_DEFAULTS, workspacePathFix } from "@typeberry/config/node/index.js";
 import { Blake2b } from "@typeberry/crypto";
 import { FjallRootDb } from "@typeberry/database/fjall/index.js";
 import { getChainSpec, getDatabasePath } from "@typeberry/node";

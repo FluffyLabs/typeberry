@@ -3,10 +3,9 @@ import { BytesBlob, HashDictionary } from "@typeberry/bytes";
 import type { ChainSpec } from "@typeberry/config";
 import type { BandersnatchKey, BandersnatchSecretSeed, Ed25519Key, Ed25519SecretSeed } from "@typeberry/crypto";
 import { deriveBandersnatchPublicKey, deriveEd25519PublicKey } from "@typeberry/crypto/key-derivation.js";
-import bandersnatchVrf from "@typeberry/safrole/bandersnatch-vrf.js";
-import type { BandernsatchWasm } from "@typeberry/safrole/bandersnatch-wasm.js";
-import { JAM_FALLBACK_SEAL, JAM_TICKET_SEAL } from "@typeberry/safrole/constants.js";
 import { type SafroleSealingKeys, SafroleSealingKeysKind } from "@typeberry/state";
+import bandersnatchVrf from "@typeberry/transition/safrole/bandersnatch-vrf.js";
+import { JAM_FALLBACK_SEAL, JAM_TICKET_SEAL } from "@typeberry/transition/safrole/constants.js";
 import { asOpaqueType } from "@typeberry/utils";
 import type { BlockSealInput } from "./block-generator.js";
 
@@ -35,19 +34,18 @@ export type SlotSealData = {
 
 /** A helper class to figure out in which slots in the next epoch we are authoring blocks. */
 export class EpochAuthoringSlots {
-  static async new(chainSpec: ChainSpec, bandersnatch: BandernsatchWasm, ownedSecrets: readonly ValidatorSecrets[]) {
+  static async new(chainSpec: ChainSpec, ownedSecrets: readonly ValidatorSecrets[]) {
     const keys = await derivePublicKeys(ownedSecrets);
     const keysDictionary = new HashDictionary<BandersnatchKey, ValidatorKeys>();
     for (const key of keys) {
       keysDictionary.set(key.bandersnatchPublic, key);
     }
 
-    return new EpochAuthoringSlots(chainSpec.ticketsPerValidator, bandersnatch, keysDictionary);
+    return new EpochAuthoringSlots(chainSpec.ticketsPerValidator, keysDictionary);
   }
 
   private constructor(
     private readonly ticketsPerValidator: number,
-    private readonly bandersnatch: BandernsatchWasm,
     private readonly keys: HashDictionary<BandersnatchKey, ValidatorKeys>,
   ) {}
 
@@ -91,7 +89,7 @@ export class EpochAuthoringSlots {
     for (let attempt = 0; attempt < this.ticketsPerValidator; attempt++) {
       const sealPayload = getTicketSealPayload(entropy, attempt);
       for (const key of this.keys.values()) {
-        const result = await bandersnatchVrf.getVrfOutputHash(this.bandersnatch, key.bandersnatchSecret, sealPayload);
+        const result = await bandersnatchVrf.getVrfOutputHash(key.bandersnatchSecret, sealPayload);
         if (result.isOk) {
           const ticketId = result.ok.asOpaque<EntropyHash>();
           ownTickets.set(ticketId, {

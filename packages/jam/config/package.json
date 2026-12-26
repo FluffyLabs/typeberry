@@ -1,12 +1,13 @@
 {
   "name": "@typeberry/config",
   "version": "0.11.0",
-  "description": "Config for typeberry workers.",
+  "description": "Config for typeberry.",
   "main": "index.ts",
   "scripts": {
     "test": "tsx --test $(find . -type f -name '*.test.ts' | tr '\\n' ' ')"
   },
   "dependencies": {
+    "@typeberry/bytes": "*",
     "@typeberry/utils": "*"
   },
   "author": "Fluffy Labs",

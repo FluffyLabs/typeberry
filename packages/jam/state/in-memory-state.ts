@@ -23,7 +23,6 @@ import {
   SortedArray,
   SortedSet,
 } from "@typeberry/bytes";
-import { codec } from "@typeberry/codec";
 import type { ChainSpec } from "@typeberry/config";
 import {
   BANDERSNATCH_KEY_BYTES,
@@ -33,17 +32,7 @@ import {
   HASH_SIZE,
 } from "@typeberry/crypto";
 import { BANDERSNATCH_RING_ROOT_BYTES, type BandersnatchRingRoot } from "@typeberry/crypto/bandersnatch.js";
-import {
-  asOpaqueType,
-  assertNever,
-  check,
-  MAX_VALUE_U32,
-  OK,
-  Result,
-  tryAsU32,
-  type U32,
-  WithDebug,
-} from "@typeberry/utils";
+import { assertNever, check, MAX_VALUE_U32, OK, Result, tryAsU32, type U32, WithDebug } from "@typeberry/utils";
 import { type AccumulationOutput, accumulationOutputComparator } from "./accumulation-output.js";
 import type { AccumulationQueue } from "./accumulation-queue.js";
 import type { AvailabilityAssignment } from "./assurances.js";
@@ -625,28 +614,8 @@ export type ServiceEntries = {
   lookupHistory: { hash: PreimageHash; length: U32 }[];
 };
 
-export const serviceEntriesCodec = codec.object<ServiceEntries>({
-  storageKeys: codec.sequenceVarLen(
-    codec.blob.convert(
-      (i) => i,
-      (o) => asOpaqueType(o),
-    ),
-  ),
-  preimages: codec.sequenceVarLen(codec.bytes(HASH_SIZE).asOpaque<PreimageHash>()),
-  lookupHistory: codec.sequenceVarLen(
-    codec.object({
-      hash: codec.bytes(HASH_SIZE).asOpaque<PreimageHash>(),
-      length: codec.u32,
-    }),
-  ),
-});
-
 /** Enumeration of all services and it's internall data. */
 export type ServiceData = Map<ServiceId, ServiceEntries>;
-
-export const serviceDataCodec = codec.dictionary(codec.u32.asOpaque<ServiceId>(), serviceEntriesCodec, {
-  sortKeys: (a, b) => a - b,
-});
 
 /** All non-function properties of the `InMemoryState`. */
 export type InMemoryStateFields = Pick<InMemoryState, FieldNames<InMemoryState>>;

@@ -1,14 +1,18 @@
 import assert from "node:assert";
 import { type TimeSlot, tryAsPerValidator } from "@typeberry/block";
 import type { DisputesExtrinsic } from "@typeberry/block/disputes.js";
-import { disputesExtrinsicFromJson, fromJson } from "@typeberry/block-json";
+import { disputesExtrinsicFromJson, fromJson } from "@typeberry/block/json/index.js";
 import type { ChainSpec } from "@typeberry/config";
 import type { Ed25519Key } from "@typeberry/crypto";
 import { Blake2b } from "@typeberry/crypto";
-import { Disputes, type DisputesState } from "@typeberry/disputes";
-import type { DisputesErrorCode } from "@typeberry/disputes/disputes-error-code.js";
 import { type AvailabilityAssignment, type DisputesRecords, tryAsPerCore, type ValidatorData } from "@typeberry/state";
-import { availabilityAssignmentFromJson, disputesRecordsFromJson, validatorDataFromJson } from "@typeberry/state-json";
+import {
+  availabilityAssignmentFromJson,
+  disputesRecordsFromJson,
+  validatorDataFromJson,
+} from "@typeberry/state/json/index.js";
+import type { DisputesErrorCode } from "@typeberry/transition/disputes/disputes-error-code.js";
+import { Disputes, type DisputesState } from "@typeberry/transition/disputes/index.js";
 import { copyAndUpdateState } from "@typeberry/transition/test.utils.js";
 import { type FromJson, json } from "@typeberry/utils";
 import type { RunOptions } from "../common.js";

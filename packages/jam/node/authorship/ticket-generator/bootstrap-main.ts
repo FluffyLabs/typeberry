@@ -1,7 +1,6 @@
 // biome-ignore-all lint/suspicious/noConsole: worker bootstrap
 import { parentPort } from "node:worker_threads";
-import { initWasm } from "@typeberry/crypto";
-import { BandernsatchWasm } from "@typeberry/safrole/bandersnatch-wasm.js";
+import { bandersnatchWasm, initWasm } from "@typeberry/crypto";
 import type { TicketGenRequest, TicketGenResponse } from "./protocol.js";
 
 async function main() {
@@ -10,11 +9,10 @@ async function main() {
   }
   const port = parentPort;
   await initWasm();
-  const bandersnatch = await BandernsatchWasm.new();
 
-  port.on("message", async (req: TicketGenRequest) => {
+  port.on("message", (req: TicketGenRequest) => {
     try {
-      const signatures = await bandersnatch.batchGenerateRingVrfForValidators(
+      const signatures = bandersnatchWasm.batchGenerateRingVrfForValidators(
         req.ringKeysData,
         req.proverKeyIndices,
         req.secretSeedsData,

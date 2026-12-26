@@ -6,7 +6,7 @@ import {
   tryAsServiceId,
   type ValidatorIndex,
 } from "@typeberry/block";
-import { getExtrinsicFromJson } from "@typeberry/block-json";
+import { getExtrinsicFromJson } from "@typeberry/block/json/index.js";
 import { asKnownSize, bytesBlobComparator, SortedSet } from "@typeberry/bytes";
 import type { ChainSpec } from "@typeberry/config";
 import {
@@ -18,7 +18,7 @@ import {
   type ValidatorData,
   type ValidatorStatistics,
 } from "@typeberry/state";
-import { JsonValidatorStatistics, validatorDataFromJson } from "@typeberry/state-json";
+import { JsonValidatorStatistics, validatorDataFromJson } from "@typeberry/state/json/index.js";
 import { type Input, Statistics, type StatisticsState } from "@typeberry/transition/statistics.js";
 import { type FromJson, json, OK, Result } from "@typeberry/utils";
 import type { RunOptions } from "../common.js";

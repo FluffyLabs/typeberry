@@ -1,11 +1,11 @@
 import type { HeaderHash, StateRootHash } from "@typeberry/block";
+import { fromJson } from "@typeberry/block/json/index.js";
 import type { WorkPackageInfo } from "@typeberry/block/refine-context.js";
-import { fromJson } from "@typeberry/block-json";
 import { HashDictionary } from "@typeberry/bytes";
 import { type KeccakHash, keccak, type OpaqueHash } from "@typeberry/crypto";
-import type { MmrHasher } from "@typeberry/mmr";
 import type { RecentBlocks } from "@typeberry/state";
-import { recentBlocksHistoryFromJson, reportedWorkPackageFromJson } from "@typeberry/state-json";
+import { recentBlocksHistoryFromJson, reportedWorkPackageFromJson } from "@typeberry/state/json/index.js";
+import type { MmrHasher } from "@typeberry/transition/mmr/index.js";
 import {
   RecentHistory,
   type RecentHistoryInput,

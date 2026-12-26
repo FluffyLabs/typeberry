@@ -4,7 +4,7 @@ import { before, describe, it } from "node:test";
 import { tryAsValidatorIndex } from "@typeberry/block";
 import { Bytes } from "@typeberry/bytes";
 import { ED25519_KEY_BYTES, ED25519_SIGNATURE_BYTES, HASH_SIZE, initWasm } from "@typeberry/crypto";
-import { prepareCulpritSignature, prepareJudgementSignature, vefifyAllSignatures } from "./verification-utils.js";
+import { prepareCulpritSignature, prepareJudgementSignature, verifyAllSignatures } from "./verification-utils.js";
 
 before(async () => {
   await initWasm();
@@ -32,7 +32,7 @@ describe("verification-utils", () => {
         key,
       );
 
-      const { judgements } = await vefifyAllSignatures({ culprits: [], faults: [], judgements: [item] });
+      const { judgements } = await verifyAllSignatures({ culprits: [], faults: [], judgements: [item] });
 
       assert.strictEqual(judgements[0].isValid, true);
     });
@@ -57,7 +57,7 @@ describe("verification-utils", () => {
         key,
       );
 
-      const { judgements } = await vefifyAllSignatures({ culprits: [], faults: [], judgements: [item] });
+      const { judgements } = await verifyAllSignatures({ culprits: [], faults: [], judgements: [item] });
 
       assert.strictEqual(judgements[0].isValid, false);
     });
@@ -82,7 +82,7 @@ describe("verification-utils", () => {
         key,
       );
 
-      const { judgements } = await vefifyAllSignatures({ culprits: [], faults: [], judgements: [item] });
+      const { judgements } = await verifyAllSignatures({ culprits: [], faults: [], judgements: [item] });
 
       assert.strictEqual(judgements[0].isValid, true);
     });
@@ -107,7 +107,7 @@ describe("verification-utils", () => {
         key,
       );
 
-      const { judgements } = await vefifyAllSignatures({ culprits: [], faults: [], judgements: [item] });
+      const { judgements } = await verifyAllSignatures({ culprits: [], faults: [], judgements: [item] });
 
       assert.strictEqual(judgements[0].isValid, false);
     });
@@ -129,7 +129,7 @@ describe("verification-utils", () => {
       ).asOpaque();
       const item = prepareCulpritSignature({ key, signature, workReportHash });
 
-      const { culprits } = await vefifyAllSignatures({ culprits: [item], faults: [], judgements: [] });
+      const { culprits } = await verifyAllSignatures({ culprits: [item], faults: [], judgements: [] });
 
       assert.strictEqual(culprits[0].isValid, true);
     });
@@ -149,7 +149,7 @@ describe("verification-utils", () => {
       ).asOpaque();
       const item = prepareCulpritSignature({ key, signature, workReportHash });
 
-      const { culprits } = await vefifyAllSignatures({ culprits: [item], faults: [], judgements: [] });
+      const { culprits } = await verifyAllSignatures({ culprits: [item], faults: [], judgements: [] });
 
       assert.strictEqual(culprits[0].isValid, false);
     });

@@ -29,11 +29,10 @@ import {
 } from "@typeberry/crypto";
 import { BANDERSNATCH_RING_ROOT_BYTES } from "@typeberry/crypto/bandersnatch.js";
 import type { BlocksDb, StatesDb } from "@typeberry/database";
-import bandersnatchVrf from "@typeberry/safrole/bandersnatch-vrf.js";
-import { BandernsatchWasm } from "@typeberry/safrole/bandersnatch-wasm.js";
-import { JAM_FALLBACK_SEAL } from "@typeberry/safrole/constants.js";
 import { VALIDATOR_META_BYTES, ValidatorData } from "@typeberry/state";
 import { SafroleSealingKeysKind } from "@typeberry/state/safrole-data.js";
+import bandersnatchVrf from "@typeberry/transition/safrole/bandersnatch-vrf.js";
+import { JAM_FALLBACK_SEAL } from "@typeberry/transition/safrole/constants.js";
 import { asOpaqueType, Result } from "@typeberry/utils";
 import { deepEqual } from "@typeberry/utils/test.js";
 import { BlockGenerator, type BlockSealInput } from "./block-generator.js";
@@ -182,13 +181,11 @@ function createExpectedBlock(params: {
 describe("Generator", () => {
   let blake2b: Blake2b;
   let keccakHasher: keccak.KeccakHasher;
-  let bandersnatch: BandernsatchWasm;
 
   beforeEach(async () => {
     await initWasm();
     blake2b = await Blake2b.createHasher();
     keccakHasher = await keccak.KeccakHasher.create();
-    bandersnatch = await BandernsatchWasm.new();
 
     // Mock VRF functions to return predictable results
     mock.method(bandersnatchVrf, "getVrfOutputHash", () =>
@@ -212,7 +209,6 @@ describe("Generator", () => {
 
       const generator = BlockGenerator.new({
         chainSpec: tinyChainSpec,
-        bandersnatch,
         keccakHasher,
         blake2b,
         blocks: blocksDb,
@@ -241,7 +237,6 @@ describe("Generator", () => {
 
       const generator = BlockGenerator.new({
         chainSpec: tinyChainSpec,
-        bandersnatch,
         keccakHasher,
         blake2b,
         blocks: blocksDb,
@@ -294,7 +289,6 @@ describe("Generator", () => {
 
       const generator = BlockGenerator.new({
         chainSpec: tinyChainSpec,
-        bandersnatch,
         keccakHasher,
         blake2b,
         blocks: blocksDb,
@@ -338,7 +332,6 @@ describe("Generator", () => {
 
       const generator = BlockGenerator.new({
         chainSpec: tinyChainSpec,
-        bandersnatch,
         keccakHasher,
         blake2b,
         blocks: blocksDb,
@@ -384,7 +377,6 @@ describe("Generator", () => {
 
       const generator = BlockGenerator.new({
         chainSpec: tinyChainSpec,
-        bandersnatch,
         keccakHasher,
         blake2b,
         blocks: blocksDb,
@@ -429,7 +421,6 @@ describe("Generator", () => {
 
       const generator = BlockGenerator.new({
         chainSpec: tinyChainSpec,
-        bandersnatch,
         keccakHasher,
         blake2b,
         blocks: blocksDb,
@@ -483,7 +474,6 @@ describe("Generator", () => {
 
       const generator = BlockGenerator.new({
         chainSpec: tinyChainSpec,
-        bandersnatch,
         keccakHasher,
         blake2b,
         blocks: blocksDb,

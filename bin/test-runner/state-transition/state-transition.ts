@@ -6,8 +6,8 @@ import { Decoder, Encoder } from "@typeberry/codec";
 import type { ChainSpec } from "@typeberry/config";
 import { Blake2b, keccak, WithHash } from "@typeberry/crypto";
 import { InMemoryBlocks } from "@typeberry/database";
-import { loadState as loadSerializedState, serializeStateUpdate } from "@typeberry/state-merkleization";
-import { type StateKeyVal, StateTransition, StateTransitionGenesis } from "@typeberry/state-vectors";
+import { SerializedState, StateEntries, serializeStateUpdate } from "@typeberry/state/merkleization/index.js";
+import { type StateKeyVal, StateTransition, StateTransitionGenesis } from "@typeberry/state/vectors/index.js";
 import { TransitionHasher } from "@typeberry/transition";
 import { BlockVerifier } from "@typeberry/transition/block-verifier.js";
 import { DbHeaderChain, OnChain } from "@typeberry/transition/chain-stf.js";
@@ -16,10 +16,10 @@ import { deepEqual } from "@typeberry/utils/test.js";
 import type { RunOptions } from "../common.js";
 
 function loadState(spec: ChainSpec, blake2b: Blake2b, keyvals: StateKeyVal[]) {
-  return loadSerializedState(
+  return SerializedState.fromStateEntries(
     spec,
     blake2b,
-    keyvals.map((x) => [x.key, x.value]),
+    StateEntries.fromEntriesUnsafe(keyvals.map((x) => [x.key, x.value])),
   );
 }
 
@@ -93,7 +93,6 @@ export async function runStateTransition(testContent: StateTransition, options: 
     chainSpec: spec,
     state: preState,
     hasher,
-    options: { accumulateSequentially: options.accumulateSequentially },
     headerChain: DbHeaderChain.new(blocksDb),
   });
 

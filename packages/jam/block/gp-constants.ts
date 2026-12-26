@@ -13,6 +13,9 @@ import { MAX_NUMBER_OF_WORK_ITEMS } from "./work-package.js";
  * https://graypaper.fluffylabs.dev/#/ab2cdbd/442300442300?v=0.7.2
  */
 
+export const G_A = 10_000_000;
+export const GAS_TO_INVOKE_WORK_REPORT = 10_000_000n;
+
 /** `G_I`: The gas allocated to invoke a work-package’s Is-Authorized logic. */
 export const G_I = 50_000_000;
 

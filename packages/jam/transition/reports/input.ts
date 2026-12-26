@@ -2,9 +2,9 @@ import type { HeaderHash, TimeSlot } from "@typeberry/block";
 import type { GuaranteesExtrinsic } from "@typeberry/block/guarantees.js";
 import type { HashSet } from "@typeberry/bytes";
 import type { Ed25519Key } from "@typeberry/crypto";
-import type { SafroleStateUpdate } from "@typeberry/safrole";
 import type { AssurancesStateUpdate } from "../assurances.js";
 import type { RecentHistoryStateUpdate } from "../recent-history.js";
+import type { SafroleStateUpdate } from "../safrole/index.js";
 
 /** Recently imported blocks. */
 export interface HeaderChain {

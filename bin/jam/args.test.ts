@@ -1,6 +1,6 @@
 import assert from "node:assert";
 import { describe, it } from "node:test";
-import { NODE_DEFAULTS } from "@typeberry/config-node";
+import { NODE_DEFAULTS } from "@typeberry/config/node/index.js";
 import { tryAsU16 } from "@typeberry/utils";
 import { deepEqual } from "@typeberry/utils/test.js";
 import { Command, parseArgs, type SharedOptions } from "./args.js";

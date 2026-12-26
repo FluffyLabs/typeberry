@@ -5,9 +5,9 @@ import { asKnownSize, BytesBlob, FixedSizeArray } from "@typeberry/bytes";
 import type { ChainSpec } from "@typeberry/config";
 import type { Blake2b } from "@typeberry/crypto";
 import { ed25519 } from "@typeberry/crypto";
-import type { DisputesStateUpdate } from "@typeberry/disputes";
 import type { State } from "@typeberry/state";
 import { check, OK, Result } from "@typeberry/utils";
+import type { DisputesStateUpdate } from "./disputes/index.js";
 
 /** Assurances transition input. */
 export type AssurancesInput = {

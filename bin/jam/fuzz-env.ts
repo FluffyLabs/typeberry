@@ -1,4 +1,4 @@
-import { KnownChainSpec, NODE_DEFAULTS } from "@typeberry/config-node";
+import { KnownChainSpec, NODE_DEFAULTS } from "@typeberry/config/node/index.js";
 import { Level } from "@typeberry/utils";
 import { type Arguments, Command } from "./args.js";
 
@@ -90,17 +90,14 @@ export function fuzzDatabaseBasePath(dataPath: string): string | undefined {
 }
 
 export function synthesizeFuzzArgs(env: FuzzEnv): Arguments {
-  const config = [...NODE_DEFAULTS.config, `.flavor="${env.spec}"`];
+  const config = [...NODE_DEFAULTS.config, JSON.stringify({ flavor: env.spec })];
   const dbPath = fuzzDatabaseBasePath(env.dataPath);
-  if (dbPath !== undefined) {
-    // dbPath is a trusted fuzz-only filesystem path; no quote-escaping is done.
-    config.push(`.database_base_path="${dbPath}"`);
-  }
   return {
     command: Command.FuzzTarget,
     args: {
       nodeName: NODE_DEFAULTS.name,
       config,
+      ...(dbPath !== undefined ? { dbPath } : {}),
       socket: env.socketPath,
       version: 1,
       initGenesisFromAncestry: false,
