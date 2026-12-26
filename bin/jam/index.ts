@@ -4,12 +4,11 @@ import { Bootnode } from "@typeberry/config";
 import { KnownChainSpec, loadConfig, workspacePathFix } from "@typeberry/config-node";
 import { Blake2b, ed25519 } from "@typeberry/crypto";
 import { deriveEd25519SecretKey } from "@typeberry/crypto/key-derivation.js";
-import { altNameRaw } from "@typeberry/networking";
-import { exportBlocks, getChainSpec, getDatabasePath, importBlocks, JamConfig, main, mainFuzz } from "@typeberry/node";
+import { altNameRaw } from "@typeberry/jamnp-s";
+import { exportBlocks, importBlocks, JamConfig, main, mainFuzz, type NodeApi } from "@typeberry/node";
 import { RpcServer, rpcHandlers } from "@typeberry/rpc";
 import { validation } from "@typeberry/rpc-validation";
 import { asOpaqueType, Level, Logger } from "@typeberry/utils";
-import { FjallWorkerConfig } from "@typeberry/workers-api-node";
 import { type Arguments, Command, HELP, parseArgs } from "./args.js";
 import { readFuzzEnv, synthesizeFuzzArgs } from "./fuzz-env.js";
 import { type Closer, installShutdownHandlers } from "./shutdown.js";
@@ -174,8 +173,8 @@ async function startNode(
   const node = await main(jamNodeConfig, withRelPath);
   setCloser(() => node.close());
 
-  // Start in-process RPC server if configured.
-  const closeRpc = await startRpcServer(jamNodeConfig, blake2b, withRelPath);
+  // Start in-process RPC server sharing the node's open RootDb.
+  const closeRpc = startRpcServer(jamNodeConfig, node, blake2b);
 
   if (closeRpc !== null) {
     setCloser(async () => {
@@ -202,42 +201,13 @@ function devNetworkingSeed(blake2b: Blake2b, name: string) {
   return key;
 }
 
-const logger = Logger.new(import.meta.filename, "rpc");
-
-async function startRpcServer(
-  config: JamConfig,
-  blake2b: Blake2b,
-  withRelPath: (p: string) => string,
-): Promise<Closer | null> {
+function startRpcServer(config: JamConfig, node: NodeApi, blake2b: Blake2b): Closer | null {
   const rpcPort = config.rpcPort;
   if (rpcPort === null) {
     return null;
   }
 
-  if (config.node.databaseBasePath === undefined) {
-    logger.warn`RPC server requires a persistent database; skipping (in-memory mode).`;
-    return null;
-  }
-
-  const chainSpec = getChainSpec(config.node.flavor);
-  const { dbPath } = getDatabasePath(
-    blake2b,
-    config.nodeName,
-    config.node.chainSpec.genesisHeader,
-    withRelPath(config.node.databaseBasePath),
-  );
-
-  const dbConfigParams = {
-    nodeName: config.nodeName,
-    chainSpec,
-    workerParams: undefined,
-    dbPath,
-    blake2b,
-  };
-
-  const rootDb = await FjallWorkerConfig.new(dbConfigParams).openDatabase({ readonly: true });
-
-  const server = RpcServer.new(rpcPort, rootDb, chainSpec, blake2b, rpcHandlers, validation.schemas);
+  const server = RpcServer.new(rpcPort, node.rootDb, node.chainSpec, blake2b, rpcHandlers, validation.schemas, false);
 
   return async () => {
     await server.close();

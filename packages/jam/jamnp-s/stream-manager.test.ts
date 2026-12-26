@@ -1,8 +1,8 @@
 import assert from "node:assert";
 import { describe, it } from "node:test";
 import type { BytesBlob } from "@typeberry/bytes";
-import { createDisconnectedPeer, TestManualStream } from "@typeberry/networking/testing.js";
 import { OK } from "@typeberry/utils";
+import { createDisconnectedPeer, TestManualStream } from "./net/testing.js";
 import {
   type StreamHandler,
   type StreamId,

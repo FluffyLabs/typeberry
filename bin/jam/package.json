@@ -12,12 +12,11 @@
     "@typeberry/config": "*",
     "@typeberry/config-node": "*",
     "@typeberry/crypto": "*",
-    "@typeberry/networking": "*",
+    "@typeberry/jamnp-s": "*",
     "@typeberry/node": "*",
     "@typeberry/rpc": "*",
     "@typeberry/rpc-validation": "*",
     "@typeberry/utils": "*",
-    "@typeberry/workers-api-node": "*",
     "minimist": "1.2.8"
   },
   "scripts": {

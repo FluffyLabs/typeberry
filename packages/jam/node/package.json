@@ -5,23 +5,22 @@
   "main": "index.ts",
   "dependencies": {
     "@typeberry/block": "*",
-    "@typeberry/block-authorship": "*",
     "@typeberry/block-json": "*",
     "@typeberry/bytes": "*",
     "@typeberry/codec": "*",
-    "@typeberry/comms-authorship-network": "*",
     "@typeberry/config": "*",
     "@typeberry/config-node": "*",
     "@typeberry/configs": "*",
     "@typeberry/crypto": "*",
+    "@typeberry/database": "*",
     "@typeberry/fuzz-proto": "*",
-    "@typeberry/importer": "*",
-    "@typeberry/jam-network": "*",
+    "@typeberry/jamnp-s": "*",
+    "@typeberry/safrole": "*",
+    "@typeberry/state": "*",
     "@typeberry/state-json": "*",
     "@typeberry/state-merkleization": "*",
-    "@typeberry/utils": "*",
-    "@typeberry/workers-api": "*",
-    "@typeberry/workers-api-node": "*"
+    "@typeberry/transition": "*",
+    "@typeberry/utils": "*"
   },
   "scripts": {
     "test": "tsx --test $(find . -type f -name '*.test.ts' | tr '\\n' ' ')"

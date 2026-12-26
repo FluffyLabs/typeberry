@@ -218,11 +218,15 @@ export function handleGetBlockSequence(
     }
   }
 
+  if (limit === 0) {
+    return Result.ok([]);
+  }
+
   const response = [startBlock];
   let currentBlock = startBlock;
 
-  // now iterate a bit over ancestor blocks
-  for (let i = 0; i < limit; i++) {
+  // now iterate over ancestor blocks (at most `limit` total including startBlock)
+  for (let i = 1; i < limit; i++) {
     const parent = getBlock(currentBlock.header.parentHeaderHash);
     if (parent === null) {
       break;

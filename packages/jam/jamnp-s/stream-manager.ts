@@ -1,16 +1,9 @@
 import type { ReadableStreamDefaultReader } from "node:stream/web";
 import { BytesBlob } from "@typeberry/bytes";
-import {
-  encodeMessageLength,
-  handleMessageFragmentation,
-  type Peer,
-  type PeerId,
-  type Stream,
-  type StreamErrorCallback,
-  StreamErrorKind,
-} from "@typeberry/networking";
+import { encodeMessageLength, handleMessageFragmentation } from "@typeberry/codec";
 import type { OK } from "@typeberry/utils";
 import { Logger, tryAsU32 } from "@typeberry/utils";
+import { type Peer, type PeerId, type Stream, type StreamErrorCallback, StreamErrorKind } from "./net/index.js";
 import {
   type StreamHandler,
   type StreamId,
@@ -20,7 +13,6 @@ import {
   tryAsStreamId,
   tryAsStreamKind,
 } from "./protocol/stream.js";
-import { handleAsyncErrors } from "./utils.js";
 
 const logger = Logger.new(import.meta.filename, "stream");
 
@@ -168,10 +160,13 @@ export class StreamManager {
 
     // when we start reading the stream, there might be some data there already,
     // so we need to make sure that the stream is fully initialized.
-    const readStreamPromise = handleAsyncErrors(
-      () => readStreamForever(peer, handler, quicStream, initialData, stream.readable.getReader()),
-      (e) => onError(e, StreamErrorKind.Exception),
-    );
+    const readStreamPromise = readStreamForever(
+      peer,
+      handler,
+      quicStream,
+      initialData,
+      stream.readable.getReader(),
+    ).catch((e) => onError(e, StreamErrorKind.Exception));
 
     // there could be an error already during the first read, so
     // only insert the background task when it's still active.
@@ -252,44 +247,38 @@ class QuicStreamSender implements StreamMessageSender {
       return true;
     }
     // let's start an async task to write the buffer
-    this.currentWriterPromise = handleAsyncErrors(
-      async () => {
-        const writer = this.internal.writable.getWriter();
-        try {
-          for (;;) {
-            const chunk = this.bufferedData.shift();
-            if (chunk === undefined) {
-              return;
-            }
-            const { data, addPrefix } = chunk;
-            logger.trace`🚰 <-- [${this.streamId}] write: ${data}`;
-            if (addPrefix) {
-              await writer.write(encodeMessageLength(data.raw));
-            }
-            await writer.write(data.raw);
-            this.bufferedLength -= data.length;
+    this.currentWriterPromise = (async () => {
+      const writer = this.internal.writable.getWriter();
+      try {
+        for (;;) {
+          const chunk = this.bufferedData.shift();
+          if (chunk === undefined) {
+            return;
           }
-        } finally {
-          writer.releaseLock();
-          this.currentWriterPromise = null;
+          const { data, addPrefix } = chunk;
+          logger.trace`🚰 <-- [${this.streamId}] write: ${data}`;
+          if (addPrefix) {
+            await writer.write(encodeMessageLength(data.raw));
+          }
+          await writer.write(data.raw);
+          this.bufferedLength -= data.length;
         }
-      },
-      (e) => this.onError(e, StreamErrorKind.Exception),
-    );
+      } finally {
+        writer.releaseLock();
+        this.currentWriterPromise = null;
+      }
+    })().catch((e) => this.onError(e, StreamErrorKind.Exception));
     return true;
   }
 
   close(): void {
-    handleAsyncErrors(
-      async () => {
-        logger.trace`🚰 <-- [${this.streamId}] closing`;
-        if (this.currentWriterPromise !== null) {
-          await this.currentWriterPromise;
-        }
-        await this.internal.writable.close();
-      },
-      (e) => this.onError(e, StreamErrorKind.Exception),
-    );
+    (async () => {
+      logger.trace`🚰 <-- [${this.streamId}] closing`;
+      if (this.currentWriterPromise !== null) {
+        await this.currentWriterPromise;
+      }
+      await this.internal.writable.close();
+    })().catch((e) => this.onError(e, StreamErrorKind.Exception));
   }
 
   /**

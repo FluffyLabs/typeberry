@@ -1,8 +1,8 @@
 import { loadConfig, NODE_DEFAULTS, workspacePathFix } from "@typeberry/config-node";
 import { Blake2b } from "@typeberry/crypto";
+import { FjallRootDb } from "@typeberry/database/fjall/index.js";
 import { getChainSpec, getDatabasePath } from "@typeberry/node";
 import { validation } from "@typeberry/rpc-validation";
-import { FjallWorkerConfig } from "@typeberry/workers-api-node";
 import { handlers } from "../src/handlers.js";
 import { RpcServer } from "../src/server.js";
 
@@ -26,14 +26,7 @@ export async function startTestRpcServer(configPath: string, port = DEFAULT_PORT
     withRelPath(nodeConfig.databaseBasePath),
   );
 
-  const dbConfigParams = {
-    nodeName,
-    chainSpec: spec,
-    workerParams: undefined,
-    dbPath,
-    blake2b,
-  };
-  const rootDb = await FjallWorkerConfig.new(dbConfigParams).openDatabase({ readonly: true });
+  const rootDb = await FjallRootDb.open({ chainSpec: spec, blake2b, dbPath, readOnly: true });
 
-  return RpcServer.new(port, rootDb, spec, blake2b, handlers, validation.schemas);
+  return RpcServer.new(port, rootDb, spec, blake2b, handlers, validation.schemas, true);
 }

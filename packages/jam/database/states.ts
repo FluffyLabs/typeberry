@@ -1,10 +1,6 @@
 import type { HeaderHash, StateRootHash } from "@typeberry/block";
-import { HashDictionary } from "@typeberry/bytes";
-import type { ChainSpec } from "@typeberry/config";
-import { Blake2b } from "@typeberry/crypto";
-import { InMemoryState, type ServicesUpdate, type State, UpdateError } from "@typeberry/state";
-import { StateEntries } from "@typeberry/state-merkleization";
-import { assertNever, OK, Result } from "@typeberry/utils";
+import type { ServicesUpdate, State } from "@typeberry/state";
+import type { OK, Result } from "@typeberry/utils";
 
 /** A potential error that occured during state update. */
 export enum StateUpdateError {
@@ -63,68 +59,4 @@ export interface StatesDb<T extends State = State> {
 
   /** Close the database and free resources. */
   close(): Promise<void>;
-}
-
-export class InMemoryStates implements StatesDb<InMemoryState> {
-  private readonly db: HashDictionary<HeaderHash, InMemoryState> = HashDictionary.new();
-  private readonly blake2b: Promise<Blake2b>;
-
-  static new(spec: ChainSpec) {
-    return new InMemoryStates(spec);
-  }
-
-  private constructor(private readonly spec: ChainSpec) {
-    this.blake2b = Blake2b.createHasher();
-  }
-
-  async updateAndSetState(
-    headerHash: HeaderHash,
-    state: InMemoryState,
-    update: Partial<State & ServicesUpdate>,
-  ): Promise<Result<OK, StateUpdateError>> {
-    const res = state.applyUpdate(update);
-    if (res.isOk) {
-      return await this.insertInitialState(headerHash, state);
-    }
-
-    switch (res.error) {
-      case UpdateError.DuplicateService:
-      case UpdateError.NoService:
-      case UpdateError.PreimageExists:
-        return Result.error(StateUpdateError.Conflict, res.details);
-      default:
-        assertNever(res.error);
-    }
-  }
-
-  async getStateRoot(state: InMemoryState): Promise<StateRootHash> {
-    const blake2b = await this.blake2b;
-    return StateEntries.serializeInMemory(this.spec, blake2b, state).getRootHash(blake2b);
-  }
-
-  /** Insert a full state into the database. */
-  async insertInitialState(headerHash: HeaderHash, state: InMemoryState): Promise<Result<OK, StateUpdateError>> {
-    const copy = InMemoryState.copyFrom(this.spec, state, state.intoServicesData());
-    this.db.set(headerHash, copy);
-    return Result.ok(OK);
-  }
-
-  getState(headerHash: HeaderHash): InMemoryState | null {
-    const state = this.db.get(headerHash);
-    if (state === undefined) {
-      return null;
-    }
-
-    return InMemoryState.copyFrom(this.spec, state, state.intoServicesData());
-  }
-
-  commitFinalized(_headers: HeaderHash[]): void {
-    // nothing to do: every state is a full, independent copy.
-  }
-
-  markUnused(header: HeaderHash): void {
-    this.db.delete(header);
-  }
-
-  async close() {}
 }

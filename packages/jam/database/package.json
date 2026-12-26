@@ -4,6 +4,7 @@
   "description": "Database abstraction for typeberry.",
   "main": "index.ts",
   "dependencies": {
+    "@fjall-js/fjall": "0.6.0",
     "@typeberry/block": "*",
     "@typeberry/bytes": "*",
     "@typeberry/codec": "*",
