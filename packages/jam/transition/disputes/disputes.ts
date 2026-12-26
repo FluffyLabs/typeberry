@@ -1,4 +1,4 @@
-import type { WorkReportHash } from "@typeberry/block";
+import type { Epoch, WorkReportHash } from "@typeberry/block";
 import type { DisputesExtrinsic } from "@typeberry/block/disputes.js";
 import { WorkReport } from "@typeberry/block/work-report.js";
 import { Encoder } from "@typeberry/codec";
@@ -26,7 +26,23 @@ import {
   vefifyAllSignatures,
 } from "./verification-utils.js";
 
-type VotesForWorkReports = HashDictionary<WorkReportHash, number>;
+/**
+ * `V`: Outcome of a verdict, based on the number of positive votes.
+ *
+ * https://graypaper.fluffylabs.dev/#/b7044ad/13f20213f202?v=0.8.1
+ */
+enum VerdictResult {
+  /** `⊤`: Super majority of validators voted for the report. */
+  Good = 0,
+  /** `⊥`: There are no positive votes. */
+  Bad = 1,
+  /** `∅`: One-third of validators voted for the report. */
+  Wonky = 2,
+  /** Any other number of positive votes, which is not allowed. */
+  BadSplit = 3,
+}
+
+type VerdictResults = HashDictionary<WorkReportHash, VerdictResult>;
 
 type Ok = null;
 export class Disputes {
@@ -35,6 +51,16 @@ export class Disputes {
     private readonly blake2b: Blake2b,
     public readonly state: DisputesState,
   ) {}
+
+  /**
+   * `K`: Validator set that is allowed to vote in given epoch (either current or previous one).
+   *
+   * https://graypaper.fluffylabs.dev/#/b7044ad/130b01130b01?v=0.8.1
+   */
+  private getVoters(votesEpoch: Epoch) {
+    const currentEpoch = Math.floor(this.state.timeslot / this.chainSpec.epochLength);
+    return votesEpoch === currentEpoch ? this.state.currentValidatorData : this.state.previousValidatorData;
+  }
 
   private verifyCulprits(
     disputes: DisputesExtrinsic,
@@ -183,10 +209,10 @@ export class Disputes {
         );
       }
 
-      const k = votesEpoch === currentEpoch ? this.state.currentValidatorData : this.state.previousValidatorData;
+      const voters = this.getVoters(votesEpoch);
 
       // NOTE: before GP 0.8.0 the number of votes was guaranteed by the codec (fixed-length).
-      if (Compatibility.isGreaterOrEqual(GpVersion.V0_8_0) && votes.length !== Math.floor((2 * k.length) / 3) + 1) {
+      if (Compatibility.isGreaterOrEqual(GpVersion.V0_8_0) && votes.length !== getSuperMajority(voters.length)) {
         return Result.error(
           DisputesErrorCode.BadVotesCount,
           () => `Bad votes count: ${votes.length} in epoch ${votesEpoch}`,
@@ -194,7 +220,7 @@ export class Disputes {
       }
 
       for (const { index } of votes) {
-        const key = k[index]?.ed25519;
+        const key = voters[index]?.ed25519;
 
         // no particular GP fragment but I think we don't believe in ghosts
         if (key === undefined) {
@@ -240,44 +266,45 @@ export class Disputes {
     return Result.ok(null);
   }
 
-  private calculateVotesForWorkReports(disputes: DisputesExtrinsic) {
+  private calculateVerdictResults(disputes: DisputesExtrinsic) {
     // calculate total votes for each work report
     // https://graypaper.fluffylabs.dev/#/579bd12/128c0212e302
-    const v = HashDictionary.new<WorkReportHash, number>();
+    const verdictResults: VerdictResults = HashDictionary.new<WorkReportHash, VerdictResult>();
 
-    for (const verdict of disputes.verdicts) {
-      const j = verdict.votes;
-      const r = verdict.workReportHash;
-
+    for (const { votes, votesEpoch, workReportHash } of disputes.verdicts) {
       let sum = 0;
-      for (const { isWorkReportValid } of j) {
+      for (const { isWorkReportValid } of votes) {
         if (isWorkReportValid) {
           sum += 1;
         }
       }
 
-      v.set(r, sum);
+      verdictResults.set(workReportHash, getVerdictResult(sum, this.getVoters(votesEpoch).length));
     }
 
-    return v;
+    return verdictResults;
   }
 
-  private verifyVotesForWorkReports(
-    v: VotesForWorkReports,
+  private verifyVerdictResults(
+    verdictResults: VerdictResults,
     disputes: DisputesExtrinsic,
   ): Result<Ok, DisputesErrorCode> {
     // verify if the vote split is correct and if number of faults/culprits is correct
     // https://graypaper.fluffylabs.dev/#/579bd12/12fb02121003
 
-    for (const [r, sum] of v) {
-      if (sum === this.chainSpec.validatorsSuperMajority) {
+    for (const [r, result] of verdictResults) {
+      if (result === VerdictResult.Good) {
         // there has to be at least 1 fault with the same work report hash
         // https://graypaper.fluffylabs.dev/#/579bd12/12f10212fc02
         const f = disputes.faults.find((x) => x.workReportHash.isEqualTo(r));
         if (f === undefined) {
           return Result.error(DisputesErrorCode.NotEnoughFaults, () => `Not enough faults for work report: ${r}`);
         }
-      } else if (sum === 0) {
+      } else if (result === VerdictResult.Bad) {
+        // NOTE: since GP 0.8.0 culprits are not required.
+        if (Compatibility.isGreaterOrEqual(GpVersion.V0_8_0)) {
+          continue;
+        }
         // there has to be at least 2 culprits with the same work report hash
         // https://graypaper.fluffylabs.dev/#/579bd12/120c03121003
         const c1 = disputes.culprits.find((x) => x.workReportHash.isEqualTo(r));
@@ -285,20 +312,17 @@ export class Disputes {
         if (c1 === c2) {
           return Result.error(DisputesErrorCode.NotEnoughCulprits, () => `Not enough culprits for work report: ${r}`);
         }
-      } else if (sum !== this.chainSpec.thirdOfValidators) {
+      } else if (result === VerdictResult.BadSplit) {
         // positive votes count is not correct
         // https://graypaper.fluffylabs.dev/#/579bd12/125002128102
-        return Result.error(
-          DisputesErrorCode.BadVoteSplit,
-          () => `Bad vote split: sum=${sum}, expected=${this.chainSpec.thirdOfValidators} for work report ${r}`,
-        );
+        return Result.error(DisputesErrorCode.BadVoteSplit, () => `Bad vote split for work report ${r}`);
       }
     }
 
     return Result.ok(null);
   }
 
-  private getDisputesRecordsNewItems(v: VotesForWorkReports) {
+  private getDisputesRecordsNewItems(verdictResults: VerdictResults) {
     const toAddToGoodSet: WorkReportHash[] = [];
     const toAddToBadSet: WorkReportHash[] = [];
     const toAddToWonkySet: WorkReportHash[] = [];
@@ -306,12 +330,12 @@ export class Disputes {
     // prepare new disputes records items but do not update the state yet
     // the state will be updated after verification
     // https://graypaper.fluffylabs.dev/#/579bd12/124a0312a503
-    for (const [r, sum] of v) {
-      if (sum >= this.chainSpec.validatorsSuperMajority) {
+    for (const [r, result] of verdictResults) {
+      if (result === VerdictResult.Good) {
         toAddToGoodSet.push(r);
-      } else if (sum === 0) {
+      } else if (result === VerdictResult.Bad) {
         toAddToBadSet.push(r);
-      } else if (sum >= this.chainSpec.thirdOfValidators) {
+      } else if (result === VerdictResult.Wonky) {
         toAddToWonkySet.push(r);
       }
     }
@@ -329,21 +353,21 @@ export class Disputes {
    * We clear any work-reports which we judged as uncertain or invalid from their core.
    * https://graypaper.fluffylabs.dev/#/1c979cb/136900139e00?v=0.7.1
    */
-  private getClearedCoreAssignment(v: VotesForWorkReports): PerCore<AvailabilityAssignment | null> {
-    // count how many votes we have left to process
-    let votesLeft = v.size;
+  private getClearedCoreAssignment(verdictResults: VerdictResults): PerCore<AvailabilityAssignment | null> {
+    // count how many verdicts we have left to process
+    let verdictsLeft = verdictResults.size;
     // go through each core and check for results, but early exit if
-    // there is no more votes to process
+    // there is no more verdicts to process
     const availabilityAssignment = this.state.availabilityAssignment.slice();
-    for (let c = 0; c < availabilityAssignment.length && votesLeft > 0; c++) {
+    for (let c = 0; c < availabilityAssignment.length && verdictsLeft > 0; c++) {
       const assignment = availabilityAssignment[c];
       if (assignment !== null) {
         const encoded = Encoder.encodeObject(WorkReport.Codec, assignment.workReport, this.chainSpec);
         const hash: WorkReportHash = this.blake2b.hashBytes(encoded).asOpaque();
-        const sum = v.get(hash);
-        if (sum !== undefined) {
-          votesLeft--;
-          if (sum < this.chainSpec.validatorsSuperMajority) {
+        const result = verdictResults.get(hash);
+        if (result !== undefined) {
+          verdictsLeft--;
+          if (result !== VerdictResult.Good) {
             availabilityAssignment[c] = null;
           }
         }
@@ -381,12 +405,11 @@ export class Disputes {
   private prepareSignaturesToVerification(disputes: DisputesExtrinsic): Result<VerificationInput, DisputesErrorCode> {
     // Signature verification is heavy so we prepare data to verify it in the meantime,
     const signaturesToVerification: VerificationInput = { culprits: [], judgements: [], faults: [] };
-    const currentEpoch = Math.floor(this.state.timeslot / this.chainSpec.epochLength);
 
     for (const { votesEpoch, votes, workReportHash } of disputes.verdicts) {
-      const k = votesEpoch === currentEpoch ? this.state.currentValidatorData : this.state.previousValidatorData;
+      const voters = this.getVoters(votesEpoch);
       for (const j of votes) {
-        const validator = k[j.index];
+        const validator = voters[j.index];
 
         // no particular GP fragment but I think we don't believe in ghosts
         if (validator === undefined) {
@@ -446,8 +469,8 @@ export class Disputes {
 
     const signaturesToVerify = signaturesToVerifyResult.ok;
     const verificationPromise = vefifyAllSignatures(signaturesToVerify);
-    const v = this.calculateVotesForWorkReports(disputes);
-    const newItems = this.getDisputesRecordsNewItems(v);
+    const verdictResults = this.calculateVerdictResults(disputes);
+    const newItems = this.getDisputesRecordsNewItems(verdictResults);
 
     const verificationResult = await verificationPromise;
 
@@ -455,7 +478,7 @@ export class Disputes {
 
     const inputError = [
       this.verifyVerdicts(disputes, verificationResult),
-      this.verifyVotesForWorkReports(v, disputes),
+      this.verifyVerdictResults(verdictResults, disputes),
       this.verifyCulprits(disputes, newItems, verificationResult, allValidatorKeys),
       this.verifyFaults(disputes, newItems, verificationResult, allValidatorKeys),
       this.verifyIfAlreadyJudged(disputes),
@@ -468,7 +491,7 @@ export class Disputes {
     // GP: https://graypaper.fluffylabs.dev/#/579bd12/131300133000
     const offendersMark = this.getOffenders(disputes);
     const disputesRecords = this.getUpdatedDisputesRecords(newItems, offendersMark);
-    const availabilityAssignment = this.getClearedCoreAssignment(v);
+    const availabilityAssignment = this.getClearedCoreAssignment(verdictResults);
 
     return Result.ok({
       offendersMark,
@@ -477,5 +500,28 @@ export class Disputes {
         availabilityAssignment,
       },
     });
+  }
+}
+
+/** 2/3 of validators + 1 */
+function getSuperMajority(validatorsCount: number) {
+  return Math.floor((2 * validatorsCount) / 3) + 1;
+}
+
+/**
+ * Determine the outcome of a verdict from the sum of positive votes.
+ *
+ * https://graypaper.fluffylabs.dev/#/b7044ad/13f20213f202?v=0.8.1
+ */
+function getVerdictResult(positiveVotes: number, validatorsCount: number): VerdictResult {
+  switch (positiveVotes) {
+    case getSuperMajority(validatorsCount):
+      return VerdictResult.Good;
+    case 0:
+      return VerdictResult.Bad;
+    case Math.floor(validatorsCount / 3):
+      return VerdictResult.Wonky;
+    default:
+      return VerdictResult.BadSplit;
   }
 }
