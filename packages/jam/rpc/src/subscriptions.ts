@@ -1,6 +1,8 @@
+import type WebSocket from "ws";
+import type z from "zod";
+import { JSON_RPC_VERSION } from "./schemas.js";
 import {
   type GenericHandler,
-  JSON_RPC_VERSION,
   type JsonRpcSubscriptionNotification,
   RpcError,
   RpcErrorCode,
@@ -8,9 +10,7 @@ import {
   type Subscription,
   type SubscriptionHandlerApi,
   type SubscriptionId,
-} from "@typeberry/rpc-validation";
-import type WebSocket from "ws";
-import type z from "zod";
+} from "./types.js";
 
 const POLL_INTERVAL_MS = 1000;
 
@@ -21,22 +21,25 @@ type CallHandler = <I, O>(
   ws: WebSocket,
 ) => Promise<unknown>;
 
+type SocketSubscriptions = {
+  ids: Set<SubscriptionId>;
+  onClose: () => void;
+};
+
 export class SubscriptionManager {
   // biome-ignore lint/suspicious/noExplicitAny: subscriptions must accept generic handlers
-  private subscriptions: Map<SubscriptionId, Subscription<any, any>>;
-  private lastResults: Map<SubscriptionId, string>;
-  private pollInterval: NodeJS.Timeout;
-  private nextId: number;
+  private readonly subscriptions = new Map<SubscriptionId, Subscription<any, any>>();
+  private readonly lastResults = new Map<SubscriptionId, string>();
+  private readonly socketSubs = new Map<WebSocket, SocketSubscriptions>();
+  private readonly pollInterval: NodeJS.Timeout;
+  private nextId = 0;
 
   static new(callHandler: CallHandler) {
     return new SubscriptionManager(callHandler);
   }
 
-  private constructor(private callHandler: CallHandler) {
-    this.subscriptions = new Map();
-    this.lastResults = new Map();
+  private constructor(private readonly callHandler: CallHandler) {
     this.pollInterval = setInterval(() => this.pollSubscriptions(), POLL_INTERVAL_MS);
-    this.nextId = 0;
   }
 
   private async pollSubscriptions(): Promise<void> {
@@ -88,11 +91,21 @@ export class SubscriptionManager {
 
     this.subscriptions.set(idHex, { ws, method, handler, outputSchema, params });
 
-    ws.on("close", () => {
-      if (this.subscriptions.has(idHex)) {
-        this.unsubscribe(ws, idHex);
-      }
-    });
+    let entry = this.socketSubs.get(ws);
+    if (entry === undefined) {
+      const ids = new Set<SubscriptionId>();
+      const onClose = () => {
+        for (const subId of ids) {
+          this.subscriptions.delete(subId);
+          this.lastResults.delete(subId);
+        }
+        this.socketSubs.delete(ws);
+      };
+      entry = { ids, onClose };
+      this.socketSubs.set(ws, entry);
+      ws.once("close", onClose);
+    }
+    entry.ids.add(idHex);
 
     return idHex;
   }
@@ -102,7 +115,16 @@ export class SubscriptionManager {
       throw new RpcError(RpcErrorCode.Other, "Subscription not found.");
     }
     this.lastResults.delete(id);
-    return this.subscriptions.delete(id);
+    const removed = this.subscriptions.delete(id);
+    const entry = this.socketSubs.get(ws);
+    if (entry !== undefined) {
+      entry.ids.delete(id);
+      if (entry.ids.size === 0) {
+        ws.off("close", entry.onClose);
+        this.socketSubs.delete(ws);
+      }
+    }
+    return removed;
   }
 
   getHandlerApi(ws: WebSocket): SubscriptionHandlerApi {
@@ -114,5 +136,11 @@ export class SubscriptionManager {
 
   destroy(): void {
     clearInterval(this.pollInterval);
+    for (const [ws, entry] of this.socketSubs) {
+      ws.off("close", entry.onClose);
+    }
+    this.socketSubs.clear();
+    this.subscriptions.clear();
+    this.lastResults.clear();
   }
 }

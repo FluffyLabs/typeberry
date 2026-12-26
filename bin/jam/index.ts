@@ -6,8 +6,7 @@ import { Blake2b, ed25519 } from "@typeberry/crypto";
 import { deriveEd25519SecretKey } from "@typeberry/crypto/key-derivation.js";
 import { altNameRaw } from "@typeberry/jamnp-s";
 import { exportBlocks, importBlocks, JamConfig, main, mainFuzz, type NodeApi } from "@typeberry/node";
-import { RpcServer, rpcHandlers } from "@typeberry/rpc";
-import { validation } from "@typeberry/rpc-validation";
+import { RpcServer } from "@typeberry/rpc";
 import { asOpaqueType, Level, Logger } from "@typeberry/utils";
 import { type Arguments, Command, HELP, parseArgs } from "./args.js";
 import { readFuzzEnv, synthesizeFuzzArgs } from "./fuzz-env.js";
@@ -209,7 +208,7 @@ function startRpcServer(config: JamConfig, node: NodeApi, blake2b: Blake2b): Clo
     return null;
   }
 
-  const server = RpcServer.new(rpcPort, node.rootDb, node.chainSpec, blake2b, rpcHandlers, validation.schemas, false);
+  const server = RpcServer.new(rpcPort, node.rootDb, node.chainSpec, blake2b, undefined, undefined, false);
 
   return async () => {
     await server.close();

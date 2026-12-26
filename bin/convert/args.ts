@@ -1,5 +1,5 @@
+import { parseArgs as parseCliArgs } from "node:util";
 import { version } from "@typeberry/utils";
-import minimist from "minimist";
 import { SUPPORTED_TYPES, type SupportedType } from "./types.js";
 
 export const HELP = `
@@ -64,32 +64,28 @@ export enum OutputFormat {
 }
 
 export function parseArgs(cliInput: string[], withRelPath: (v: string) => string): Arguments {
-  const args = minimist(cliInput);
-  const chainSpec = parseOption(
-    args,
-    "flavor",
-    (flavor) => {
-      switch (flavor) {
-        case KnownChainSpec.Tiny:
-          return KnownChainSpec.Tiny;
-        case KnownChainSpec.Full:
-          return KnownChainSpec.Full;
-        default:
-          throw Error(`unknown flavor: ${flavor}`);
-      }
+  const { values, positionals } = parseCliArgs({
+    args: cliInput,
+    options: {
+      flavor: { type: "string" },
     },
-    KnownChainSpec.Tiny,
-  );
-  const input = args._.shift();
+    allowPositionals: true,
+    strict: true,
+  });
+
+  const flavor = parseFlavor(values.flavor);
+  const input = positionals.shift();
   if (input === undefined) {
     throw new Error("Missing input file!");
   }
-  const type = parseType(args._.shift());
-  const maybeProcess = args._.shift();
-  const maybeOutputFormat = args._.shift();
-  const maybeDestination = args._.shift();
+  const type = parseType(positionals.shift());
+  const maybeProcess = positionals.shift();
+  const maybeOutputFormat = positionals.shift();
+  const maybeDestination = positionals.shift();
 
-  assertNoMoreArgs(args);
+  if (positionals.length > 0) {
+    throw new Error(`Unexpected command: '${positionals[0]}'`);
+  }
 
   const { process, format, destination } = getProcessFormatAndDestination(
     type,
@@ -99,13 +95,23 @@ export function parseArgs(cliInput: string[], withRelPath: (v: string) => string
   );
 
   return {
-    flavor: chainSpec.flavor,
+    flavor,
     type,
     process,
     inputPath: withRelPath(input),
     outputFormat: format,
     destination,
   };
+}
+
+function parseFlavor(val?: string): KnownChainSpec {
+  if (val === undefined || val === KnownChainSpec.Tiny) {
+    return KnownChainSpec.Tiny;
+  }
+  if (val === KnownChainSpec.Full) {
+    return KnownChainSpec.Full;
+  }
+  throw new Error(`Invalid value '${val}' for option 'flavor': Error: unknown flavor: ${val}`);
 }
 
 function parseType(type?: string) {
@@ -153,52 +159,6 @@ function parseProcess(processOptions: readonly string[], maybeProcess?: string):
   return maybeProcess;
 }
 
-// TODO [ToDr] Consider sharing that?
-
-function parseOption<S extends string, T>(
-  args: minimist.ParsedArgs,
-  option: S,
-  parser: (v: string) => T | null,
-  defaultValue: T,
-): Record<S, T> {
-  if (args[option] === undefined) {
-    return {
-      [option]: defaultValue,
-    } as Record<S, T>;
-  }
-
-  const val = args[option];
-  delete args[option];
-  if (typeof val !== "string") {
-    throw new Error(`Option '--${option}' requires an argument.`);
-  }
-  try {
-    const parsed = parser(val);
-    return {
-      [option]: parsed ?? defaultValue,
-    } as Record<S, T>;
-  } catch (e) {
-    throw new Error(`Invalid value '${val}' for option '${option}': ${e}`);
-  }
-}
-
-function assertNoMoreArgs(args: minimist.ParsedArgs) {
-  const keys = Object.keys(args);
-  const keysLeft = keys.filter((x) => x !== "_" && x !== "--");
-
-  if (args._.length > 0) {
-    throw new Error(`Unexpected command: '${args._[0]}'`);
-  }
-
-  if ((args["--"]?.length ?? 0) > 0) {
-    throw new Error(`Unexpected parameters: '${args["--"]?.[0]}'...`);
-  }
-
-  if (keysLeft.length > 0) {
-    throw new Error(`Unrecognized options: '${keysLeft}'`);
-  }
-}
-
 function getProcessFormatAndDestination(
   type: SupportedType,
   maybeProcess: string | undefined,
@@ -208,7 +168,6 @@ function getProcessFormatAndDestination(
   const defaultProcess = "";
   const defaultFormat = parseOutputFormat(undefined);
   const processOptions = type.process?.options ?? [];
-  // we have all three so it must be in order
   if (maybeProcess !== undefined && maybeOutputFormat !== undefined && maybeDestination !== undefined) {
     const format = parseOutputFormat(maybeOutputFormat);
     const process = parseProcess(processOptions, maybeProcess) ?? defaultProcess;
@@ -218,17 +177,12 @@ function getProcessFormatAndDestination(
     return { process, format, destination };
   }
 
-  // we have either:
-  // 1. process + format
-  // 2. format + destination
   if (maybeProcess !== undefined && maybeOutputFormat !== undefined) {
-    // we've got processing first, so easy-peasy
     if (processOptions.includes(maybeProcess)) {
       const format = parseOutputFormat(maybeOutputFormat);
       throwIfDumpNotSupported(format, null);
       return { process: maybeProcess, format, destination: null };
     }
-    // first one has to be format then.
     const format = parseOutputFormat(maybeProcess);
     const destination = maybeOutputFormat;
     throwIfDumpNotSupported(format, destination);
@@ -236,14 +190,11 @@ function getProcessFormatAndDestination(
     return { process: defaultProcess, format, destination };
   }
 
-  // only one parameter, but it can be either output or processing.
   const destination: string | null = null;
   if (maybeProcess !== undefined) {
     if (processOptions.includes(maybeProcess)) {
       return { process: maybeProcess, format: defaultFormat, destination };
     }
-    // now it should be output format, but we want to give a better error message,
-    // if user mispelled processing.
     try {
       const format = parseOutputFormat(maybeProcess);
       throwIfDumpNotSupported(format, destination);

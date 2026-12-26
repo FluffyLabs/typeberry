@@ -20,7 +20,6 @@
     "@typeberry/crypto": "*",
     "@typeberry/database": "*",
     "@typeberry/in-core": "*",
-    "@typeberry/rpc-validation": "*",
     "@typeberry/state": "*",
     "@typeberry/transition": "*",
     "@typeberry/utils": "*",
@@ -29,7 +28,6 @@
   },
   "devDependencies": {
     "@typeberry/node": "*",
-    "@typeberry/rpc-client": "*",
     "@types/ws": "^8.18.2"
   }
 }

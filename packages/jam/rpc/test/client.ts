@@ -1,20 +1,18 @@
-import {
-  type InputOf,
-  JSON_RPC_VERSION,
-  type JsonRpcRequest,
-  type JsonRpcResponse,
-  type JsonRpcSubscriptionNotification,
-  type MethodName,
-  type MethodWithNoArgsName,
-  type OutputOf,
-  type SchemaMapUnknown,
-  SUBSCRIBABLE_METHODS,
-  type SubscribableMethodName,
-  validation,
-} from "@typeberry/rpc-validation";
+import { EventEmitter } from "node:events";
 import { Logger } from "@typeberry/utils";
-import { EventEmitter } from "eventemitter3";
 import WebSocket from "ws";
+import { JSON_RPC_VERSION, SUBSCRIBABLE_METHODS, validation } from "../src/schemas.js";
+import type {
+  InputOf,
+  JsonRpcRequest,
+  JsonRpcResponse,
+  JsonRpcSubscriptionNotification,
+  MethodName,
+  MethodWithNoArgsName,
+  OutputOf,
+  SchemaMapUnknown,
+  SubscribableMethodName,
+} from "../src/types.js";
 
 export interface Subscription<M extends SubscribableMethodName> {
   id: string;

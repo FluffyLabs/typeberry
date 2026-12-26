@@ -1,8 +1,8 @@
 import assert from "node:assert";
 import { after, before, describe, it } from "node:test";
-import { RpcClient } from "@typeberry/rpc-client";
-import { JSON_RPC_VERSION, validation } from "@typeberry/rpc-validation";
+import { JSON_RPC_VERSION, validation } from "../src/schemas.js";
 import type { RpcServer } from "../src/server.js";
+import { RpcClient } from "./client.js";
 import { startTestRpcServer } from "./e2e-server.js";
 
 function hexToUint8Array(hex: string): Uint8Array {

@@ -13,7 +13,6 @@ import { type Decode, Decoder } from "@typeberry/codec";
 import { type ChainSpec, tinyChainSpec } from "@typeberry/config";
 import { initWasm } from "@typeberry/crypto";
 import { type FromJson, Level, Logger, parseFromJson } from "@typeberry/utils";
-import minimist from "minimist";
 
 Logger.configureAll(process.env.JAM_LOG ?? "", Level.LOG);
 export const logger = Logger.new(import.meta.filename, "test-runner");
@@ -125,18 +124,22 @@ Examples:
 `;
 
 export function parseArgs(argv: string[]) {
-  const parsed = minimist(argv, {
-    boolean: [HELP_OPTION],
-    alias: { h: HELP_OPTION },
+  const { values, positionals } = util.parseArgs({
+    args: argv,
+    options: {
+      [HELP_OPTION]: { type: "boolean", short: "h", default: false },
+    },
+    allowPositionals: true,
+    strict: true,
   });
 
-  if (parsed[HELP_OPTION] === true) {
+  if (values[HELP_OPTION]) {
     console.log(HELP_MESSAGE);
     process.exit(0);
   }
 
   return {
-    initialFiles: parsed._,
+    initialFiles: positionals,
   };
 }
 

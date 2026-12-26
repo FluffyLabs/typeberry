@@ -27,10 +27,6 @@
     "@typeberry/pvm": "*",
     "@typeberry/state": "*",
     "@typeberry/utils": "*",
-    "json-bigint-patch": "0.0.8",
-    "minimist": "1.2.8"
-  },
-  "devDependencies": {
-    "@types/minimist": "1.2.5"
+    "json-bigint-patch": "0.0.8"
   }
 }
