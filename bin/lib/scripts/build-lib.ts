@@ -22,7 +22,7 @@
  *    - Recursively processes all .js and .d.ts files in dist/lib/
  *    - Converts workspace imports to internal imports by prepending #:
  *      - `@typeberry/bytes` → `#@typeberry/bytes`
- *      - `@typeberry/pvm-interpreter/ops/math-consts.js` → `#@typeberry/pvm-interpreter/ops/math-consts.js`
+ *      - `@typeberry/pvm/host-calls/index.js` → `#@typeberry/pvm/host-calls/index.js`
  *    - Preserves subpaths in imports (e.g., package/submodule)
  *
  * 4. **Package.json Generation**
@@ -55,10 +55,9 @@
  * │   ├── index.js
  * │   ├── index.d.ts
  * │   └── exports/       (re-export files with # prefixed imports)
- * └── packages/          (all compiled workspace packages)
+ * └── packages/          (compiled browser-safe library packages)
  *     ├── core/
- *     ├── jam/
- *     └── workers/
+ *     └── jam/
  * ```
  */
 
@@ -293,6 +292,10 @@ function buildImportsField(packageMap: Record<string, string>): Record<string, s
   const imports: Record<string, string> = {};
 
   for (const [packageName, packagePath] of Object.entries(packageMap)) {
+    if (packageName === "@typeberry/lib" || !fs.existsSync(path.join(DIST_DIR, packagePath, "index.js"))) {
+      continue;
+    }
+
     // Prepend # to package name
     const internalName = `#${packageName}`;
 

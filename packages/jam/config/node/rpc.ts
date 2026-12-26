@@ -1,9 +1,8 @@
-import type { JsonObject } from "@typeberry/block/json/index.js";
 import { json } from "@typeberry/utils";
 
 /** RPC server options. */
 export class RpcOptions {
-  static fromJson = json.object<JsonObject<RpcOptions>, RpcOptions>(
+  static fromJson = json.object<{ port: number }, RpcOptions>(
     {
       port: "number",
     },

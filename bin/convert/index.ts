@@ -11,7 +11,12 @@ const withRelPath = workspacePathFix(`${import.meta.dirname}/../..`);
 let args: Arguments;
 
 try {
-  args = parseArgs(process.argv.slice(2), withRelPath);
+  const parsed = parseArgs(process.argv.slice(2), withRelPath);
+  if (parsed === null) {
+    console.info(HELP);
+    process.exit(0);
+  }
+  args = parsed;
 } catch (e) {
   console.error(`\n${e}\n`);
   console.info(HELP);

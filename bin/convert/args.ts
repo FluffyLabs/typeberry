@@ -63,15 +63,20 @@ export enum OutputFormat {
   Repl = "to-repl",
 }
 
-export function parseArgs(cliInput: string[], withRelPath: (v: string) => string): Arguments {
+export function parseArgs(cliInput: string[], withRelPath: (v: string) => string): Arguments | null {
   const { values, positionals } = parseCliArgs({
     args: cliInput,
     options: {
+      help: { type: "boolean", short: "h" },
       flavor: { type: "string" },
     },
     allowPositionals: true,
     strict: true,
   });
+
+  if (values.help === true) {
+    return null;
+  }
 
   const flavor = parseFlavor(values.flavor);
   const input = positionals.shift();

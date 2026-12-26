@@ -17,10 +17,8 @@ the submitted code. By creating the PR you accept this requirement.**
 
 Gray Paper compliance can be controlled via `GP_VERSION` environment variable.
 
-- [x] 0.7.1
 - [x] 0.7.2
 - [ ] 0.8.0
-- [ ] 0.8.1
 
 JAM Prize requirements
 
@@ -78,7 +76,7 @@ $ docker build --build-arg VERSION_SHA=$(git rev-parse --short HEAD) -t typeberr
 $ docker run typeberry
 
 # Run with custom arguments
-$ docker run typeberry --config /app/configs/typeberry-dev.json --node-name my-node
+$ docker run typeberry --config dev --name my-node
 
 # Run with environment variables (e.g., for logging)
 $ docker run -e JAM_LOG=trace GP_VERSION=0.7.2 typeberry
@@ -143,21 +141,7 @@ $ npm run test
 Running tests from a single package:
 
 ```bash
-$ npm run test -w @typeberry/trie
-```
-
-### Running benchmarks
-
-This command will run all benchmarks from `./benchmarks/` folder
-
-```bash
-$ npm start -w @typeberry/benchmark
-```
-
-Since each benchmark file is also runnable, it's easy to run just one benchmark, e.g:
-
-```bash
-$ npm exec tsx ./benchmarks/math/mul_overflow.ts
+$ npm run test -w @typeberry/crypto
 ```
 
 ### Running JSON test vectors
@@ -169,7 +153,7 @@ to execute them.
 
 ```bash
 $ git clone https://github.com/w3f/jamtestvectors.git
-$ npm run w3f -w @typeberry/test-runner  --  jamtestvectors/**/*.json ../jamtestvectors/erasure_coding/vectors/*
+$ npm run w3f:0.7.2 -w @typeberry/test-runner
 ```
 
 Since there are multiple sources of test vectors (and their versions may differ),
@@ -177,25 +161,6 @@ all relevant ones can be easily checked out from [our test vectors repository](h
 
 Obviously it's also possible to run just single test case or part of the test
 cases by altering the glob pattern in the path.
-
-#### Selecting PVM Backend
-
-By default, test vectors are run with both PVM backends (built-in and Ananas).
-You can select a specific PVM backend using the `--pvm` option:
-
-```bash
-# Run tests with built-in PVM only
-$ npm run w3f-davxy:0.7.1 -w @typeberry/test-runner -- --pvm builtin
-
-# Run tests with Ananas PVM only
-$ npm run w3f-davxy:0.7.1 -w @typeberry/test-runner -- --pvm ananas
-
-# Run tests with both PVMs (default)
-$ npm run w3f-davxy:0.7.1 -w @typeberry/test-runner
-```
-
-This option is useful for debugging PVM-specific issues or running faster tests
-by testing only one implementation at a time.
 
 ### Running JSON RPC E2E tests
 

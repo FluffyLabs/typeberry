@@ -32,7 +32,7 @@
   "scripts": {
     "build": "tsc",
     "docs": "npm run docs --workspaces --if-present && npx typedoc",
-    "qa": "biome ci && eslint .",
+    "qa": "biome ci",
     "qa-fix": "npm run format; npm run lint",
     "format": "biome format --write",
     "lint": "biome check --write && biome lint --write",
@@ -50,11 +50,8 @@
   "devDependencies": {
     "@biomejs/biome": "^2.6.11",
     "@tsconfig/node26": "^26.0.2",
-    "eslint": "^10.17.0",
-    "eslint-plugin-import-x": "^4.20.1",
     "tsx": "^4.23.16",
     "typedoc-github-theme": "^0.4.0",
-    "typescript": "^6.0.3",
-    "typescript-eslint": "^8.75.0"
+    "typescript": "^6.0.3"
   }
 }

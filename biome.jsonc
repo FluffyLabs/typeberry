@@ -36,6 +36,7 @@
         "noStaticOnlyClass": "off"
       },
       "correctness": {
+        "noUndeclaredDependencies": "error",
         "noUnusedImports": {
           "level": "error",
           "fix": "safe"
@@ -58,16 +59,6 @@
     }
   },
   "files": {
-    "includes": [
-      "**",
-      "!**/dist/**/*",
-      "!**/.context/**/*",
-      "!docs/**/*",
-      "!**/benchmarks/**/output/**/*",
-      "!**/test-vectors/**/*",
-      "!**/packages/misc/builder/pkg.ts",
-      "!**/web/docs",
-      "!**/packages/configs/typeberry-dev-full.json"
-    ]
+    "includes": ["**", "!**/dist/**/*", "!**/.context/**/*", "!docs/**/*", "!**/test-vectors/**/*", "!**/web/docs"]
   }
 }
