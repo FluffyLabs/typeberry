@@ -1,6 +1,6 @@
 import type { HeaderHash, TimeSlot } from "@typeberry/block";
 import type { LeafDb } from "@typeberry/database";
-import type { SerializedState } from "@typeberry/state-merkleization";
+import type { SerializedState } from "@typeberry/state/merkleization/index.js";
 import { Level, Logger, now } from "@typeberry/utils";
 
 const BYTES_IN_MB = 1024 * 1024;

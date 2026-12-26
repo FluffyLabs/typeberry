@@ -48,7 +48,6 @@ import {
   type ParallelAccumulationResult,
 } from "./accumulation-result-merge-utils.js";
 import type { Operand } from "./operand.js";
-import type { AccumulateOptions } from "./options.js";
 
 export const ACCUMULATION_ERROR = "duplicate service created";
 export type ACCUMULATION_ERROR = typeof ACCUMULATION_ERROR;
@@ -79,22 +78,16 @@ const ARGS_CODEC = codec.object({
 });
 
 export class Accumulate {
-  public readonly options: AccumulateOptions;
+  private readonly runSequentially: boolean;
 
   constructor(
     public readonly chainSpec: ChainSpec,
     public readonly blake2b: Blake2b,
     public readonly state: AccumulateState,
-    options: AccumulateOptions,
   ) {
-    const ecalliTraceEnabled = EcalliTraceLogger.isTraceEnabled();
-    const accumulateSequentially = options.accumulateSequentially === true || ecalliTraceEnabled;
-    this.options = { ...options, accumulateSequentially };
-
-    if (ecalliTraceEnabled && options.accumulateSequentially !== true) {
+    this.runSequentially = EcalliTraceLogger.isTraceEnabled();
+    if (this.runSequentially) {
       logger.warn`⚠️ ecalli trace logging is enabled: forcing sequential accumulation to keep the trace output ordered.`;
-    } else if (accumulateSequentially) {
-      logger.warn`⚠️ Parallel accumulation is disabled. Running in sequential mode.`;
     }
   }
 
@@ -439,7 +432,7 @@ export class Accumulate {
         return resultEntry;
       });
 
-      if (this.options.accumulateSequentially === true) {
+      if (this.runSequentially) {
         await promise;
       }
 

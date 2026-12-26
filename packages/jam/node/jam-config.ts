@@ -1,6 +1,6 @@
 import type { HeaderHash, TimeSlot } from "@typeberry/block";
 import type { Bootnode } from "@typeberry/config";
-import type { NodeConfiguration } from "@typeberry/config-node";
+import type { NodeConfiguration } from "@typeberry/config/node/index.js";
 import type { Ed25519SecretSeed } from "@typeberry/crypto/key-derivation.js";
 import type { U16 } from "@typeberry/utils";
 

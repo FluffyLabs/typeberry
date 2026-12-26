@@ -23,7 +23,7 @@ import {
   prepareJudgementSignature,
   type VerificationInput,
   type VerificationOutput,
-  vefifyAllSignatures,
+  verifyAllSignatures,
 } from "./verification-utils.js";
 
 type VotesForWorkReports = HashDictionary<WorkReportHash, number>;
@@ -445,7 +445,7 @@ export class Disputes {
     }
 
     const signaturesToVerify = signaturesToVerifyResult.ok;
-    const verificationPromise = vefifyAllSignatures(signaturesToVerify);
+    const verificationPromise = verifyAllSignatures(signaturesToVerify);
     const v = this.calculateVotesForWorkReports(disputes);
     const newItems = this.getDisputesRecordsNewItems(v);
 

@@ -14,7 +14,7 @@ import { type ChainSpec, tinyChainSpec } from "@typeberry/config";
 import { Blake2b, HASH_SIZE, type OpaqueHash, WithHash } from "@typeberry/crypto";
 import type { StatesDb } from "@typeberry/database";
 import { InMemoryService, InMemoryState, PreimageItem, ServiceAccountInfo } from "@typeberry/state";
-import { StateEntries } from "@typeberry/state-merkleization";
+import { StateEntries } from "@typeberry/state/merkleization/index.js";
 import { OK, Result, tryAsU16, tryAsU32, tryAsU64 } from "@typeberry/utils";
 import { InCore, RefineError } from "./in-core.js";
 

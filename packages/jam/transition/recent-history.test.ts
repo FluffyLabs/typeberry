@@ -3,9 +3,9 @@ import { describe, it } from "node:test";
 import type { WorkPackageHash, WorkPackageInfo } from "@typeberry/block/refine-context.js";
 import { Bytes, HashDictionary } from "@typeberry/bytes";
 import { HASH_SIZE, type KeccakHash, keccak } from "@typeberry/crypto";
-import type { MmrHasher, MmrPeaks } from "@typeberry/mmr";
 import { BlockState, type BlocksState, MAX_RECENT_HISTORY, RecentBlocks } from "@typeberry/state";
 import { asOpaqueType, check } from "@typeberry/utils";
+import type { MmrHasher, MmrPeaks } from "./mmr/index.js";
 import {
   RecentHistory,
   type RecentHistoryInput,

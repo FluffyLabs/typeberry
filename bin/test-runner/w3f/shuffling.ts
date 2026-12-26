@@ -2,7 +2,7 @@ import assert from "node:assert";
 import { it } from "node:test";
 import { Bytes } from "@typeberry/bytes";
 import { Blake2b } from "@typeberry/crypto";
-import { fisherYatesShuffle } from "@typeberry/shuffling";
+import { fisherYatesShuffle } from "@typeberry/transition/shuffling/index.js";
 import { type FromJson, json } from "@typeberry/utils";
 
 const bytes32NoPrefix = <T extends Bytes<32>>() =>

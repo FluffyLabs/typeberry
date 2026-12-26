@@ -1,6 +1,6 @@
 import { type TimeSlot, tryAsServiceGas, tryAsServiceId, tryAsTimeSlot } from "@typeberry/block";
+import { fromJson, preimagesExtrinsicFromJson } from "@typeberry/block/json/index.js";
 import type { PreimageHash, PreimagesExtrinsic } from "@typeberry/block/preimage.js";
-import { fromJson, preimagesExtrinsicFromJson } from "@typeberry/block-json";
 import { Bytes, BytesBlob, HashDictionary } from "@typeberry/bytes";
 import { tinyChainSpec } from "@typeberry/config";
 import { Blake2b, HASH_SIZE, type OpaqueHash } from "@typeberry/crypto";

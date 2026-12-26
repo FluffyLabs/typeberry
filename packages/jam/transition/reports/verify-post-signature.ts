@@ -1,10 +1,10 @@
+import { G_A } from "@typeberry/block/gp-constants.js";
 import type { GuaranteesExtrinsic } from "@typeberry/block/guarantees.js";
 import type { State } from "@typeberry/state";
 import { OK, Result, sumU64 } from "@typeberry/utils";
 import { ReportsError } from "./error.js";
 
-/** `G_A`: The gas allocated to invoke a work-report’s Accumulation logic. */
-export const G_A = 10_000_000;
+export { G_A };
 
 export function verifyPostSignatureChecks(
   input: GuaranteesExtrinsic,

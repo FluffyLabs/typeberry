@@ -1,6 +1,6 @@
 import assert from "node:assert";
 import { describe, it } from "node:test";
-import { KnownChainSpec, NODE_DEFAULTS } from "@typeberry/config-node";
+import { KnownChainSpec, NODE_DEFAULTS } from "@typeberry/config/node/index.js";
 import { Level } from "@typeberry/utils";
 import { Command } from "./args.js";
 import {
@@ -179,7 +179,7 @@ describe("synthesizeFuzzArgs", () => {
       command: Command.FuzzTarget,
       args: {
         nodeName: NODE_DEFAULTS.name,
-        config: [...NODE_DEFAULTS.config, '.flavor="tiny"'],
+        config: [...NODE_DEFAULTS.config, '{"flavor":"tiny"}'],
         socket: "/tmp/jam.sock",
         version: 1,
         initGenesisFromAncestry: false,
@@ -197,10 +197,10 @@ describe("synthesizeFuzzArgs", () => {
     if (args.command !== Command.FuzzTarget) {
       throw new Error("expected FuzzTarget command");
     }
-    assert.deepStrictEqual(args.args.config, [...NODE_DEFAULTS.config, '.flavor="full"']);
+    assert.deepStrictEqual(args.args.config, [...NODE_DEFAULTS.config, '{"flavor":"full"}']);
   });
 
-  it("appends .database_base_path when a real data path is given", () => {
+  it("sets dbPath when a real data path is given", () => {
     const args = synthesizeFuzzArgs({
       spec: KnownChainSpec.Tiny,
       socketPath: "/tmp/jam.sock",
@@ -210,11 +210,8 @@ describe("synthesizeFuzzArgs", () => {
     if (args.command !== Command.FuzzTarget) {
       throw new Error("expected FuzzTarget command");
     }
-    assert.deepStrictEqual(args.args.config, [
-      ...NODE_DEFAULTS.config,
-      '.flavor="tiny"',
-      '.database_base_path="/tmp/jam-data"',
-    ]);
+    assert.deepStrictEqual(args.args.config, [...NODE_DEFAULTS.config, '{"flavor":"tiny"}']);
+    assert.strictEqual(args.args.dbPath, "/tmp/jam-data");
   });
 });
 

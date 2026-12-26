@@ -11,7 +11,7 @@ import {
   TrieNode,
   type ValueHash,
 } from "@typeberry/crypto";
-import { type SerializedStateBackend, StateEntries, type StateKey } from "@typeberry/state-merkleization";
+import { type SerializedStateBackend, StateEntries, type StateKey } from "@typeberry/state/merkleization/index.js";
 import { assertNever, Result } from "@typeberry/utils";
 
 /** Error during `LeafDb` creation. */

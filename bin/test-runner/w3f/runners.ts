@@ -3,13 +3,6 @@ import { assurancesExtrinsicCodec } from "@typeberry/block/assurances.js";
 import { Block, Extrinsic } from "@typeberry/block/block.js";
 import { DisputesExtrinsic } from "@typeberry/block/disputes.js";
 import { guaranteesExtrinsicCodec } from "@typeberry/block/guarantees.js";
-import { preimagesExtrinsicCodec } from "@typeberry/block/preimage.js";
-import { RefineContext } from "@typeberry/block/refine-context.js";
-import { ticketsExtrinsicCodec } from "@typeberry/block/tickets.js";
-import { WorkItem } from "@typeberry/block/work-item.js";
-import { WorkPackage } from "@typeberry/block/work-package.js";
-import { WorkReport } from "@typeberry/block/work-report.js";
-import { WorkResult } from "@typeberry/block/work-result.js";
 import {
   blockFromJson,
   disputesExtrinsicFromJson,
@@ -24,9 +17,16 @@ import {
   workPackageFromJson,
   workReportFromJson,
   workResultFromJson,
-} from "@typeberry/block-json";
+} from "@typeberry/block/json/index.js";
+import { preimagesExtrinsicCodec } from "@typeberry/block/preimage.js";
+import { RefineContext } from "@typeberry/block/refine-context.js";
+import { ticketsExtrinsicCodec } from "@typeberry/block/tickets.js";
+import { WorkItem } from "@typeberry/block/work-item.js";
+import { WorkPackage } from "@typeberry/block/work-package.js";
+import { WorkReport } from "@typeberry/block/work-report.js";
+import { WorkResult } from "@typeberry/block/work-result.js";
 import { fullChainSpec, tinyChainSpec } from "@typeberry/config";
-import { StateTransition } from "@typeberry/state-vectors";
+import { StateTransition } from "@typeberry/state/vectors/index.js";
 import { runner } from "../common.js";
 import { runStateTransition } from "../state-transition/state-transition.js";
 import { AccumulateTest, runAccumulateTest } from "./accumulate.js";

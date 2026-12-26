@@ -9,8 +9,8 @@ import { BytesBlob } from "@typeberry/bytes";
 import { codec, Encoder } from "@typeberry/codec";
 import type { ChainSpec } from "@typeberry/config";
 import { Blake2b, type KeccakHash, keccak, WithHash } from "@typeberry/crypto";
-import type { MmrHasher } from "@typeberry/mmr";
 import { tryAsU32 } from "@typeberry/utils";
+import type { MmrHasher } from "./mmr/index.js";
 
 export type ExtrinsicWithHash = WithHash<ExtrinsicHash, Extrinsic> & { encoded: BytesBlob };
 
@@ -25,7 +25,7 @@ export class TransitionHasher implements MmrHasher<KeccakHash> {
   }
 
   private constructor(
-    private readonly keccakHasher: keccak.KeccakHasher,
+    public readonly keccakHasher: keccak.KeccakHasher,
     public readonly blake2b: Blake2b,
   ) {}
 

@@ -1,24 +1,24 @@
 import { Block, Header, tryAsTimeSlot } from "@typeberry/block";
-import { WorkItem } from "@typeberry/block/work-item.js";
-import { WorkPackage } from "@typeberry/block/work-package.js";
-import { WorkReport } from "@typeberry/block/work-report.js";
 import {
   blockFromJson,
   headerFromJson,
   workItemFromJson,
   workPackageFromJson,
   workReportFromJson,
-} from "@typeberry/block-json";
+} from "@typeberry/block/json/index.js";
+import { WorkItem } from "@typeberry/block/work-item.js";
+import { WorkPackage } from "@typeberry/block/work-package.js";
+import { WorkReport } from "@typeberry/block/work-report.js";
 import { codec, type Decode, type Encode, Encoder } from "@typeberry/codec";
 import type { ChainSpec } from "@typeberry/config";
-import { JipChainSpec } from "@typeberry/config-node";
+import { JipChainSpec } from "@typeberry/config/node/index.js";
 import { type Blake2b, HASH_SIZE } from "@typeberry/crypto";
 import { v1 } from "@typeberry/fuzz-proto";
 import { decodeStandardProgram } from "@typeberry/pvm";
 import type { InMemoryState } from "@typeberry/state";
-import { fullStateDumpFromJson } from "@typeberry/state-json";
-import { SerializedState, StateEntries } from "@typeberry/state-merkleization";
-import { StateTransition, StateTransitionGenesis, type TestState } from "@typeberry/state-vectors";
+import { fullStateDumpFromJson } from "@typeberry/state/json/index.js";
+import { SerializedState, StateEntries } from "@typeberry/state/merkleization/index.js";
+import { StateTransition, StateTransitionGenesis, type TestState } from "@typeberry/state/vectors/index.js";
 import type { FromJson } from "@typeberry/utils";
 import { inMemoryStateCodec } from "./in-memory-state-codec.js";
 

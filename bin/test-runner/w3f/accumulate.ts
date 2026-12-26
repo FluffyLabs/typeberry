@@ -8,12 +8,12 @@ import {
   tryAsServiceGas,
   tryAsServiceId,
 } from "@typeberry/block";
+import { fromJson, workReportFromJson } from "@typeberry/block/json/index.js";
 import type { WorkPackageHash } from "@typeberry/block/refine-context.js";
 import type { WorkReport } from "@typeberry/block/work-report.js";
-import { fromJson, workReportFromJson } from "@typeberry/block-json";
 import { asKnownSize, HashSet } from "@typeberry/bytes";
 import type { ChainSpec } from "@typeberry/config";
-import { Blake2b } from "@typeberry/crypto";
+import { Blake2b, keccak } from "@typeberry/crypto";
 import {
   type InMemoryService,
   InMemoryState,
@@ -21,7 +21,7 @@ import {
   PrivilegedServices,
   tryAsPerCore,
 } from "@typeberry/state";
-import { JsonService } from "@typeberry/state-json";
+import { JsonService } from "@typeberry/state/json/index.js";
 import { AccumulateOutput } from "@typeberry/transition/accumulate/accumulate-output.js";
 import { Accumulate, type AccumulateRoot } from "@typeberry/transition/accumulate/index.js";
 import { type FromJson, json, Result } from "@typeberry/utils";
@@ -137,8 +137,7 @@ export class AccumulateTest {
   post_state!: TestState;
 }
 
-export async function runAccumulateTest(test: AccumulateTest, { chainSpec, accumulateSequentially }: RunOptions) {
-  const options = { accumulateSequentially };
+export async function runAccumulateTest(test: AccumulateTest, { chainSpec }: RunOptions) {
   /**
    * entropy has to be moved to input because state is incompatibile -
    * in test state we have: `entropy: EntropyHash;`
@@ -149,8 +148,8 @@ export async function runAccumulateTest(test: AccumulateTest, { chainSpec, accum
 
   const post_state = TestState.toAccumulateState(test.post_state, chainSpec);
   const state = TestState.toAccumulateState(test.pre_state, chainSpec);
-  const accumulate = new Accumulate(chainSpec, await Blake2b.createHasher(), state, options);
-  const accumulateOutput = new AccumulateOutput();
+  const accumulate = new Accumulate(chainSpec, await Blake2b.createHasher(), state);
+  const accumulateOutput = new AccumulateOutput(await keccak.KeccakHasher.create());
   const result = await accumulate.transition({ ...test.input, entropy });
   if (result.isError) {
     assert.fail(`Expected successful accumulation, got: ${result}`);

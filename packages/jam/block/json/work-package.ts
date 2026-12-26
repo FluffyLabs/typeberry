@@ -1,0 +1,38 @@
+import { BytesBlob, FixedSizeArray } from "@typeberry/bytes";
+import { json } from "@typeberry/utils";
+import type { CodeHash, ServiceId } from "../index.js";
+import type { RefineContext } from "../refine-context.js";
+import type { WorkItem } from "../work-item.js";
+import { tryAsWorkItemsCount, WorkPackage } from "../work-package.js";
+import { fromJson } from "./common.js";
+import { refineContextFromJson } from "./refine-context.js";
+import { workItemFromJson } from "./work-item.js";
+
+type JsonWorkPackage = {
+  authorization: BytesBlob;
+  auth_code_host: ServiceId;
+  auth_code_hash: CodeHash;
+  authorizer_config: BytesBlob;
+  context: RefineContext;
+  items: WorkItem[];
+};
+
+export const workPackageFromJson = json.object<JsonWorkPackage, WorkPackage>(
+  {
+    authorization: json.fromString(BytesBlob.parseBlob),
+    auth_code_host: "number",
+    auth_code_hash: fromJson.bytes32(),
+    authorizer_config: json.fromString(BytesBlob.parseBlob),
+    context: refineContextFromJson,
+    items: json.array(workItemFromJson),
+  },
+  ({ authorization, auth_code_host, auth_code_hash, authorizer_config, context, items }) =>
+    WorkPackage.create({
+      authToken: authorization,
+      authCodeHost: auth_code_host,
+      authCodeHash: auth_code_hash,
+      authConfiguration: authorizer_config,
+      context,
+      items: FixedSizeArray.new(items, tryAsWorkItemsCount(items.length)),
+    }),
+);

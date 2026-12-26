@@ -2,10 +2,10 @@ import { Block, emptyBlock, Header, type HeaderHash, type TimeSlot } from "@type
 import { Bytes, type BytesBlob } from "@typeberry/bytes";
 import { Decoder } from "@typeberry/codec";
 import { type ChainSpec, fullChainSpec, tinyChainSpec } from "@typeberry/config";
-import { type JipChainSpec, KnownChainSpec } from "@typeberry/config-node";
+import { type JipChainSpec, KnownChainSpec } from "@typeberry/config/node/index.js";
 import { type Blake2b, HASH_SIZE, WithHash } from "@typeberry/crypto";
 import type { BlocksDb, RootDb, SerializedStatesDb } from "@typeberry/database";
-import { SerializedState, StateEntries } from "@typeberry/state-merkleization";
+import { SerializedState, StateEntries } from "@typeberry/state/merkleization/index.js";
 import { Logger } from "@typeberry/utils";
 
 export const logger = Logger.new(import.meta.filename, "jam");

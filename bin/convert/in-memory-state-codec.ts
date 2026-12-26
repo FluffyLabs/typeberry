@@ -18,8 +18,8 @@ import {
   tryAsLookupHistorySlots,
   ValidatorData,
 } from "@typeberry/state";
+import { serialize } from "@typeberry/state/merkleization/serialize.js";
 import { SafroleSealingKeysData } from "@typeberry/state/safrole-data.js";
-import { serialize } from "@typeberry/state-merkleization/serialize.js";
 import { seeThrough, tryAsU32 } from "@typeberry/utils";
 
 type LookupHistoryEntry = {

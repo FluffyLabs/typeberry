@@ -12,7 +12,6 @@ import type { ChainSpec } from "@typeberry/config";
 import type { BandersnatchKey, BandersnatchSecretSeed, Blake2b, Ed25519SecretSeed, keccak } from "@typeberry/crypto";
 import type { BlocksDb, SerializedStatesDb } from "@typeberry/database";
 import { type TicketValidator, VerifiedTicketPool } from "@typeberry/jamnp-s";
-import { BandernsatchWasm } from "@typeberry/safrole/bandersnatch-wasm.js";
 import type { ValidatorData } from "@typeberry/state";
 import { Logger, tryAsU64, type U32 } from "@typeberry/utils";
 import { BlockGenerator } from "./block-generator.js";
@@ -44,7 +43,6 @@ export async function startAuthorship(params: {
   callbacks: AuthorshipCallbacks;
 }): Promise<AuthorshipHandle> {
   const { chainSpec, blake2b, keccakHasher, blocks, states, keys, isFastForward, callbacks } = params;
-  const bandersnatch = await BandernsatchWasm.new();
 
   const getBestState = () => {
     const state = states.getState(blocks.getBestHeaderHash());
@@ -54,12 +52,11 @@ export async function startAuthorship(params: {
     return state;
   };
 
-  const epochTracker = await EpochTracker.new(chainSpec, bandersnatch, blake2b, keys);
+  const epochTracker = await EpochTracker.new(chainSpec, blake2b, keys);
   logger.info`👛 Authoring with: ${epochTracker.authoring.getBandersnatchPublicKeys().map((bandersnatchPublic, index) => `\n ${index}: ${bandersnatchPublic}`)}`;
 
   const generator = BlockGenerator.new({
     chainSpec,
-    bandersnatch,
     keccakHasher,
     blake2b,
     blocks,
@@ -67,7 +64,7 @@ export async function startAuthorship(params: {
   });
 
   const verifiedPool = VerifiedTicketPool.new();
-  const ticketValidator = BandersnatchTicketValidator.new(chainSpec, bandersnatch, getBestState);
+  const ticketValidator = BandersnatchTicketValidator.new(chainSpec, getBestState);
   const validatorKeys = epochTracker.authoring.getValidatorKeys().map((x) => ({
     public: x.bandersnatchPublic,
     secret: x.bandersnatchSecret,

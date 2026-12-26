@@ -14,11 +14,10 @@ import type { ChainSpec } from "@typeberry/config";
 import type { Blake2b, keccak } from "@typeberry/crypto";
 import { BANDERSNATCH_VRF_SIGNATURE_BYTES, type BandersnatchSecretSeed } from "@typeberry/crypto";
 import type { BlocksDb, StatesDb } from "@typeberry/database";
-import { Safrole } from "@typeberry/safrole";
-import bandersnatchVrf, { type VrfOutputHash } from "@typeberry/safrole/bandersnatch-vrf.js";
-import type { BandernsatchWasm } from "@typeberry/safrole/bandersnatch-wasm.js";
-import { JAM_ENTROPY } from "@typeberry/safrole/constants.js";
 import { TransitionHasher } from "@typeberry/transition";
+import bandersnatchVrf, { type VrfOutputHash } from "@typeberry/transition/safrole/bandersnatch-vrf.js";
+import { JAM_ENTROPY } from "@typeberry/transition/safrole/constants.js";
+import { Safrole } from "@typeberry/transition/safrole/index.js";
 import { asOpaqueType, Logger, type Opaque, Result } from "@typeberry/utils";
 
 const EMPTY_AUX_DATA = BytesBlob.empty();
@@ -38,7 +37,6 @@ export type BlockSealInput = Opaque<BytesBlob, "Seal">;
 /** Construction arguments for `BlockGenerator`. */
 export type GeneratorArgs = {
   chainSpec: ChainSpec;
-  bandersnatch: BandernsatchWasm;
   keccakHasher: keccak.KeccakHasher;
   blake2b: Blake2b;
   blocks: BlocksDb;
@@ -47,7 +45,6 @@ export type GeneratorArgs = {
 
 export class BlockGenerator {
   public readonly chainSpec: ChainSpec;
-  public readonly bandersnatch: BandernsatchWasm;
   public readonly keccakHasher: keccak.KeccakHasher;
   public readonly blake2b: Blake2b;
   private readonly blocks: BlocksDb;
@@ -60,7 +57,6 @@ export class BlockGenerator {
 
   private constructor(args: GeneratorArgs) {
     this.chainSpec = args.chainSpec;
-    this.bandersnatch = args.bandersnatch;
     this.keccakHasher = args.keccakHasher;
     this.blake2b = args.blake2b;
     this.blocks = args.blocks;
@@ -104,11 +100,7 @@ export class BlockGenerator {
     sealPayload: BytesBlob,
     bandersnatchSecret: BandersnatchSecretSeed,
   ): Promise<Result<VrfOutputHash, null>> {
-    const entropyHashResult = await bandersnatchVrf.getVrfOutputHash(
-      this.bandersnatch,
-      bandersnatchSecret,
-      sealPayload,
-    );
+    const entropyHashResult = await bandersnatchVrf.getVrfOutputHash(bandersnatchSecret, sealPayload);
 
     if (entropyHashResult.isError) {
       return Result.error(null, () => "Entropy hash generation failed");
@@ -176,7 +168,6 @@ export class BlockGenerator {
 
     // create the signature for source of entropy
     const entropySource = await bandersnatchVrf.generateSeal(
-      this.bandersnatch,
       bandersnatchSecret,
       BytesBlob.blobFromParts([JAM_ENTROPY, entropyHash.raw]),
       EMPTY_AUX_DATA,
@@ -241,7 +232,6 @@ export class BlockGenerator {
     });
 
     const sealResult = await bandersnatchVrf.generateSeal(
-      this.bandersnatch,
       bandersnatchSecret,
       sealPayload,
       encodeUnsealedHeader(unsealedHeader, this.chainSpec),

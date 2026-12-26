@@ -10,13 +10,8 @@
     "@typeberry/config": "*",
     "@typeberry/crypto": "*",
     "@typeberry/database": "*",
-    "@typeberry/disputes": "*",
-    "@typeberry/mmr": "*",
     "@typeberry/pvm": "*",
-    "@typeberry/safrole": "*",
-    "@typeberry/shuffling": "*",
     "@typeberry/state": "*",
-    "@typeberry/state-merkleization": "*",
     "@typeberry/utils": "*"
   },
   "scripts": {

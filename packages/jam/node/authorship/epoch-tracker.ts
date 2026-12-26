@@ -1,9 +1,8 @@
 import { type EntropyHash, type Epoch, type TimeSlot, tryAsEpoch } from "@typeberry/block";
 import type { ChainSpec } from "@typeberry/config";
 import type { Blake2b } from "@typeberry/crypto";
-import { Safrole } from "@typeberry/safrole";
-import type { BandernsatchWasm } from "@typeberry/safrole/bandersnatch-wasm.js";
 import { type SafroleSealingKeys, SafroleSealingKeysKind, type State } from "@typeberry/state";
+import { Safrole } from "@typeberry/transition/safrole/index.js";
 import type { Logger } from "@typeberry/utils";
 import { Result } from "@typeberry/utils";
 import type { ValidatorSecrets } from "./epoch-authoring-slots.js";
@@ -19,13 +18,8 @@ export type EpochData = {
 };
 
 export class EpochTracker {
-  static async new(
-    chainSpec: ChainSpec,
-    bandersnatch: BandernsatchWasm,
-    blake2bHasher: Blake2b,
-    keys: readonly ValidatorSecrets[],
-  ) {
-    const epochSlots = await EpochAuthoringSlots.new(chainSpec, bandersnatch, keys);
+  static async new(chainSpec: ChainSpec, blake2bHasher: Blake2b, keys: readonly ValidatorSecrets[]) {
+    const epochSlots = await EpochAuthoringSlots.new(chainSpec, keys);
     return new EpochTracker(chainSpec, blake2bHasher, epochSlots);
   }
 

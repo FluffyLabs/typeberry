@@ -18,9 +18,6 @@
     "@typeberry/transition": "*",
     "@typeberry/utils": "*"
   },
-  "devDependencies": {
-    "@typeberry/state-merkleization": "*"
-  },
   "author": "Fluffy Labs",
   "license": "MPL-2.0",
   "type": "module"

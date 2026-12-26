@@ -60,7 +60,7 @@ export function prepareJudgementSignature(
 
 // Verification is heavy and currently it is a bottleneck so in the future it will be outsourced to Rust.
 // This is why the data structure is complicated but it should allow to pass whole data to Rust at once.
-export async function vefifyAllSignatures(input: VerificationInput): Promise<VerificationOutput> {
+export async function verifyAllSignatures(input: VerificationInput): Promise<VerificationOutput> {
   const output: VerificationOutput = { culprits: [], faults: [], judgements: [] };
   const inputEntries = Object.entries(input) as [keyof VerificationInput, InputItem[]][];
 
@@ -73,5 +73,5 @@ export async function vefifyAllSignatures(input: VerificationInput): Promise<Ver
     });
   }
 
-  return Promise.resolve(output);
+  return output;
 }

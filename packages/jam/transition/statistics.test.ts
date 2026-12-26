@@ -28,7 +28,6 @@ import {
   type Ed25519Key,
   HASH_SIZE,
 } from "@typeberry/crypto";
-import { currentValidatorData } from "@typeberry/disputes/disputes.test.data.js";
 import {
   CoreStatistics,
   ServiceStatistics,
@@ -39,6 +38,7 @@ import {
   ValidatorStatistics,
 } from "@typeberry/state";
 import { asOpaqueType, isU16, isU32, tryAsU32 } from "@typeberry/utils";
+import { currentValidatorData } from "./disputes/disputes.test.data.js";
 import { MAX_WORK_REPORT_SIZE_BYTES } from "./reports/verify-basic.js";
 import { Statistics, type StatisticsState } from "./statistics.js";
 import { copyAndUpdateState } from "./test.utils.js";

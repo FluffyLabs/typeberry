@@ -2,7 +2,7 @@ import { type Block, type Header, type HeaderHash, type StateRootHash, tryAsTime
 import type { ChainSpec } from "@typeberry/config";
 import { WithHash } from "@typeberry/crypto";
 import type { BlocksDb, LeafDb, StatesDb, StateUpdateError } from "@typeberry/database";
-import type { SerializedState } from "@typeberry/state-merkleization";
+import type { SerializedState } from "@typeberry/state/merkleization/index.js";
 import type { TransitionHasher } from "@typeberry/transition";
 import { BlockVerifier, BlockVerifierError } from "@typeberry/transition/block-verifier.js";
 import { DbHeaderChain, OnChain, type StfError } from "@typeberry/transition/chain-stf.js";
@@ -94,7 +94,6 @@ export class Importer {
       chainSpec: args.spec,
       state,
       hasher: args.hasher,
-      options: { accumulateSequentially: false },
       headerChain: DbHeaderChain.new(args.blocks),
     });
     this.state = state;
