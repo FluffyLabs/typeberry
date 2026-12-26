@@ -98,7 +98,6 @@ class TestState {
         services: new Map(),
       }),
       timeslot: state.slot,
-      currentValidatorData: tryAsPerValidator(state.curr_validators, spec),
     };
   }
 }
@@ -137,19 +136,18 @@ export async function runStatisticsTest(
 
   const preState = TestState.toStatisticsState(spec, pre_state);
   const postState = TestState.toStatisticsState(spec, post_state);
+  const currentValidatorData = tryAsPerValidator(pre_state.curr_validators, spec);
   const statistics = new Statistics(spec, preState);
   assert.deepStrictEqual(statistics.state, preState);
 
   const reporters = SortedSet.fromArray(
     bytesBlobComparator,
-    input.extrinsic.guarantees
-      .flatMap((g) => g.credentials)
-      .map((c) => preState.currentValidatorData[c.validatorIndex].ed25519),
+    input.extrinsic.guarantees.flatMap((g) => g.credentials).map((c) => currentValidatorData[c.validatorIndex].ed25519),
   ).array;
   // when
   const update = statistics.transition({
     ...input,
-    currentValidatorData: preState.currentValidatorData,
+    currentValidatorData,
     reporters: asKnownSize(reporters),
   });
   const state = InMemoryState.partial(spec, preState);

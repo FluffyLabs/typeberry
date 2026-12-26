@@ -40,7 +40,7 @@ import {
   ValidatorData,
   ValidatorStatistics,
 } from "@typeberry/state";
-import { asOpaqueType } from "@typeberry/utils";
+import { Compatibility, GpVersion } from "@typeberry/utils";
 import { MAX_WORK_REPORT_SIZE_BYTES } from "./reports/verify-basic.js";
 import { Statistics, type StatisticsState } from "./statistics.js";
 import { copyAndUpdateState } from "./test.utils.js";
@@ -104,7 +104,6 @@ describe("Statistics", () => {
     const state: StatisticsState = {
       statistics: statisticsData,
       timeslot: tryAsTimeSlot(previousSlot),
-      currentValidatorData: asOpaqueType([]),
     };
     const statistics = new Statistics(tinyChainSpec, state);
 
@@ -117,12 +116,39 @@ describe("Statistics", () => {
       state,
       validatorIndex,
       currentSlot: tryAsTimeSlot(currentSlot),
-      currentValidatorData: state.currentValidatorData,
+      currentValidatorData,
       reporters: asKnownSize([]),
     };
   }
 
   describe("epoch change", () => {
+    const itPost080 = Compatibility.isGreaterOrEqual(GpVersion.V0_8_0) ? it : it.skip;
+
+    itPost080("should use the size of the posterior validator set when epoch is changed", () => {
+      const { state, reporters } = prepareData({ previousSlot: 0, currentSlot: 12 });
+      const statistics = new Statistics(tinyChainSpec, {
+        ...state,
+        statistics: StatisticsData.create({
+          ...state.statistics,
+          current: tryAsPerValidator(state.statistics.current.slice(0, 3), tinyChainSpec),
+        }),
+      });
+
+      const update = statistics.transition({
+        slot: tryAsTimeSlot(12),
+        authorIndex: tryAsValidatorIndex(5),
+        extrinsic: getExtrinsic(),
+        incomingReports: [],
+        availableReports: [],
+        accumulationStatistics: new Map(),
+        reporters,
+        currentValidatorData,
+      });
+
+      assert.strictEqual(update.statistics.current.length, currentValidatorData.length);
+      assert.strictEqual(update.statistics.current[5].blocks, 1);
+    });
+
     it("should keep the same 'current' and 'last' statistics if epoch is not changed", () => {
       const emptyExtrinsic = getExtrinsic();
       const {
@@ -264,7 +290,6 @@ describe("Statistics", () => {
       const state: StatisticsState = {
         statistics: statisticsData,
         timeslot: tryAsTimeSlot(previousSlot),
-        currentValidatorData: validatorDataToOverride ?? currentValidatorData,
       };
       const statistics = new Statistics(tinyChainSpec, state);
 
@@ -279,7 +304,7 @@ describe("Statistics", () => {
         serviceIndex,
         currentSlot: tryAsTimeSlot(currentSlot),
         reporters: reporters ?? defaultReporters,
-        currentValidatorData: state.currentValidatorData,
+        currentValidatorData: validatorDataToOverride ?? currentValidatorData,
       };
     }
 

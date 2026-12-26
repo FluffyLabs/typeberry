@@ -43,6 +43,11 @@ export type Input = {
    */
   accumulationStatistics: Map<ServiceId, CountAndGasUsed>;
   reporters: readonly Ed25519Key[];
+  /**
+   * `κ' kappa_prime`: Posterior active validators
+   *
+   * https://graypaper.fluffylabs.dev/#/68eaa1f/187103187103?v=0.6.4
+   */
   currentValidatorData: State["currentValidatorData"];
 };
 
@@ -52,14 +57,7 @@ export type CountAndGasUsed = {
 };
 
 /** https://graypaper.fluffylabs.dev/#/68eaa1f/18f60118f601?v=0.6.4 */
-export type StatisticsState = Pick<State, "timeslot" | "statistics"> & {
-  /**
-   * `κ' kappa_prime`: Posterior active validators
-   *
-   * https://graypaper.fluffylabs.dev/#/68eaa1f/187103187103?v=0.6.4
-   */
-  readonly currentValidatorData: State["currentValidatorData"];
-};
+export type StatisticsState = Pick<State, "timeslot" | "statistics">;
 
 /** Update to the statistics state. */
 export type StatisticsStateUpdate = Pick<StatisticsState, "statistics">;
@@ -70,7 +68,7 @@ export class Statistics {
     public readonly state: StatisticsState,
   ) {}
 
-  private getStatistics(slot: TimeSlot): StatisticsData {
+  private getStatistics(slot: TimeSlot, posteriorValidatorsCount: number): StatisticsData {
     /** https://graypaper.fluffylabs.dev/#/68eaa1f/186402186402?v=0.6.4 */
     const currentEpoch = Math.floor(this.state.timeslot / this.chainSpec.epochLength);
     const nextEpoch = Math.floor(slot / this.chainSpec.epochLength);
@@ -86,7 +84,7 @@ export class Statistics {
      * NOTE: since GP 0.8.0 the size of the accumulator is given by the posterior validator set.
      */
     const validatorsCount = Compatibility.isGreaterOrEqual(GpVersion.V0_8_0)
-      ? this.state.currentValidatorData.length
+      ? posteriorValidatorsCount
       : this.chainSpec.validatorsCount;
     const emptyValidators = tryAsPerValidator(
       Array.from({ length: validatorsCount }, () => {
@@ -225,7 +223,7 @@ export class Statistics {
     }
 
     /** get statistics for the current epoch */
-    const statistics = this.getStatistics(slot);
+    const statistics = this.getStatistics(slot, input.currentValidatorData.length);
     const { current, cores, services } = statistics;
     check`${current[authorIndex] !== undefined} authorIndex is out of bounds`;
 
