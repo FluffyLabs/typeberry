@@ -1,7 +1,6 @@
 /**
  * Utilities for tests.
  */
-import assert from "node:assert";
 import { inspect } from "./debug.js";
 import type { Result } from "./result.js";
 
@@ -37,8 +36,6 @@ export type DeepEqualOptions = {
   errorsCollector?: ErrorsCollector;
 };
 
-let oomWarningPrinted = false;
-
 /** Deeply compare `actual` and `expected` values. */
 export function deepEqual<T>(
   actual: T | undefined,
@@ -57,33 +54,9 @@ export function deepEqual<T>(
 
   if (actual === null || expected === null || actual === undefined || expected === undefined) {
     errors.tryAndCatch(() => {
-      /**
-       * There is a problem with memory in node 22.12.0+
-       *
-       * This workaround can be removed when this issue is resolved: https://github.com/nodejs/node/issues/57242
-       */
-      const [major, minor] = process.versions.node.split(".").map(Number);
-      const isOoMWorkaroundNeeded = major > 22 || (major === 22 && minor >= 12);
-      const message = isOoMWorkaroundNeeded ? new Error(`${actual} != ${expected}`) : undefined;
       const actualDisp = actual === null || actual === undefined ? actual : `${inspect(actual)}`;
       const expectedDisp = expected === null || expected === undefined ? expected : `${inspect(expected)}`;
-
-      try {
-        assert.strictEqual(actualDisp, expectedDisp, message);
-      } catch (e) {
-        if (isOoMWorkaroundNeeded && !oomWarningPrinted) {
-          // biome-ignore lint/suspicious/noConsole: warning
-          console.warn(
-            [
-              "Stacktrace may be crappy because of a problem in nodejs.",
-              "Use older version than 22.12.0 or check this issue: https://github.com/nodejs/node/issues/57242",
-              "Maybe we do not need it anymore",
-            ].join("\n"),
-          );
-          oomWarningPrinted = true;
-        }
-        throw e;
-      }
+      strictEqual(actualDisp, expectedDisp);
     }, ctx);
     return errors.exitOrThrow();
   }
@@ -188,10 +161,16 @@ export function deepEqual<T>(
 
   errors.tryAndCatch(() => {
     // fallback
-    assert.strictEqual(actual, expected);
+    strictEqual(actual, expected);
   }, ctx);
 
   return errors.exitOrThrow();
+}
+
+function strictEqual(actual: unknown, expected: unknown, message?: Error): void {
+  if (!Object.is(actual, expected)) {
+    throw message ?? new Error(`Expected ${inspect(actual)} to strictly equal ${inspect(expected)}`);
+  }
 }
 
 function getAllKeysSorted<T>(a: (keyof T)[], b: (keyof T)[]): (keyof T)[] {
