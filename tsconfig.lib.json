@@ -5,5 +5,33 @@
     "noEmit": false,
     "declaration": true,
     "declarationMap": true
-  }
+  },
+  "include": [
+    "bin/lib/index.ts",
+    "bin/lib/exports/**/*.ts",
+    "packages/core/utils/**/*.ts",
+    "packages/core/bytes/**/*.ts",
+    "packages/core/codec/**/*.ts",
+    "packages/core/crypto/**/*.ts",
+    "packages/jam/config/**/*.ts",
+    "packages/jam/block/**/*.ts",
+    "packages/jam/state/**/*.ts",
+    "packages/jam/pvm/**/*.ts",
+    "packages/jam/transition/**/*.ts",
+    "packages/jam/database/**/*.ts",
+    "packages/jam/fuzz-proto/**/*.ts"
+  ],
+  "exclude": [
+    "**/*.test.ts",
+    "**/test/**",
+    "**/test-helpers.ts",
+    "**/test.utils.ts",
+    "packages/core/utils/test.ts",
+    "packages/jam/config/node/**",
+    "packages/jam/database/fjall/**",
+    "packages/jam/fuzz-proto/ipc-server.ts",
+    "packages/jam/transition/disputes/disputes.test.data*.ts",
+    "bin/lib/scripts/**",
+    "bin/lib/examples/**"
+  ]
 }

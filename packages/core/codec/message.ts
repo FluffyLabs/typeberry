@@ -1,4 +1,3 @@
-import { Buffer } from "node:buffer";
 import { tryAsU32, u32AsLeBytes } from "@typeberry/utils";
 
 export const MSG_LEN_PREFIX_BYTES = 4;
@@ -20,11 +19,14 @@ export function handleMessageFragmentation(
   callback: (data: Uint8Array) => void,
   onOverflow: () => void,
 ): (data: Uint8Array) => void {
-  let buffer = Buffer.alloc(0);
+  let buffer = new Uint8Array(0);
   let expectedLength = -1;
 
   return (data: Uint8Array) => {
-    buffer = Buffer.concat([buffer, data]);
+    const next = new Uint8Array(buffer.length + data.length);
+    next.set(buffer, 0);
+    next.set(data, buffer.length);
+    buffer = next;
     do {
       // we now expect a length prefix.
       if (expectedLength === -1) {
@@ -33,7 +35,7 @@ export function handleMessageFragmentation(
           break;
         }
 
-        expectedLength = buffer.readUint32LE();
+        expectedLength = new DataView(buffer.buffer, buffer.byteOffset, MSG_LEN_PREFIX_BYTES).getUint32(0, true);
         buffer = buffer.subarray(MSG_LEN_PREFIX_BYTES);
       }
 
