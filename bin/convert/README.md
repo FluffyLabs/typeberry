@@ -64,3 +64,26 @@ Some input types support additional processing before output:
 # Process state dump to root hash and print (default output)
 @typeberry/convert ./state-dump.json state-dump as-root-hash
 ```
+
+## REPL Mode
+
+When using `to-repl`, the tool starts an interactive JavaScript REPL with:
+
+- Your converted data available in the `data` variable
+- Utility functions:
+  - `inspect(obj)` - Pretty-print objects
+  - `toJson(obj)` - Dump the object into JSON
+  - `type` - Shows the data type name
+- Standard REPL commands (`.help`, `.exit`, etc.)
+
+Example REPL session:
+
+```javascript
+header> data.timeSlotIndex
+42
+header> Object.keys(data)
+['parentHeaderHash', 'priorStateRoot', 'extrinsicHash', ...]
+header> inspect(data)
+Header { ... }
+header> .exit
+```
