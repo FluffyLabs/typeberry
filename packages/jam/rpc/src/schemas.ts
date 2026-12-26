@@ -6,7 +6,7 @@ export namespace validation {
   const u16 = z.number().int().min(0).max(0xffff);
   const u32 = z.number().int().min(0).max(0xffff_ffff);
 
-  const uint8Array = z.custom<Uint8Array>((v) => v instanceof Uint8Array); // this is needed because a simple z.instanceof(Uint8Array) automatically narrows the type down to Uint8Array<ArrayBuffer> whereas our Bytes.raw are effectively Uint8Array<ArrayBufferLike>
+  const uint8Array = z.custom<Uint8Array>((v) => v instanceof Uint8Array); // needed because z.instanceof(Uint8Array) narrows to Uint8Array<ArrayBuffer> whereas Bytes.raw is Uint8Array<ArrayBufferLike>
 
   export const hash = z.codec(
     z.base64(),

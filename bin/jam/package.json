@@ -14,9 +14,7 @@
     "@typeberry/jamnp-s": "*",
     "@typeberry/node": "*",
     "@typeberry/rpc": "*",
-    "@typeberry/rpc-validation": "*",
-    "@typeberry/utils": "*",
-    "minimist": "1.2.8"
+    "@typeberry/utils": "*"
   },
   "scripts": {
     "start": "NODE_ENV=development NODE_OPTIONS='--max-old-space-size=7168' tsx ./index.ts",
@@ -28,8 +26,5 @@
   },
   "author": "Fluffy Labs",
   "license": "MPL-2.0",
-  "devDependencies": {
-    "@types/minimist": "1.2.5"
-  },
   "type": "module"
 }

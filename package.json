@@ -22,8 +22,6 @@
     "packages/jam/node",
     "packages/jam/pvm",
     "packages/jam/rpc",
-    "packages/jam/rpc-client",
-    "packages/jam/rpc-validation",
     "packages/jam/state",
     "packages/jam/transition"
   ],

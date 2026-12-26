@@ -4,7 +4,7 @@ import type { BlocksDb, StatesDb } from "@typeberry/database";
 import type { EnumerableState, State } from "@typeberry/state";
 import type WebSocket from "ws";
 import type { z } from "zod";
-import type { JSON_RPC_VERSION, SUBSCRIBABLE_METHODS, validation } from "./validation.js";
+import type { JSON_RPC_VERSION, SUBSCRIBABLE_METHODS, validation } from "./schemas.js";
 
 export type JsonRpcResult = unknown;
 

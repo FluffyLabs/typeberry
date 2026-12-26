@@ -68,15 +68,19 @@ describe("CLI", () => {
     });
   });
 
-  it("should throw an error when one of config options is not a string", () => {
-    assert.throws(
-      () => {
-        parse(["--config=dev", "--config=1"]);
+  it("should parse db-path option", () => {
+    const args = parse(["--db-path=/tmp/jam-db"]);
+    deepEqual(args, {
+      command: Command.Run,
+      args: {
+        ...defaultOptions,
+        dbPath: "/tmp/jam-db",
       },
-      {
-        message: "Option '--config' requires an argument of type: string, got: number.",
-      },
-    );
+    });
+  });
+
+  it("should return null for --help", () => {
+    assert.strictEqual(parse(["--help"]), null);
   });
 
   it("should parse import command and add rel path to files", () => {
@@ -162,14 +166,9 @@ describe("CLI", () => {
   });
 
   it("should throw on unexpected options", () => {
-    assert.throws(
-      () => {
-        parse(["run", "--myoption", "x"]);
-      },
-      {
-        message: "Unrecognized options: 'myoption'",
-      },
-    );
+    assert.throws(() => {
+      parse(["run", "--myoption", "x"]);
+    }, /Unknown option '--myoption'/);
   });
 
   it("should throw on unexpected run args", () => {
@@ -223,7 +222,7 @@ describe("CLI", () => {
   });
 
   it("should parse fuzz-target with flags before command", () => {
-    const args = parse(["--init-genesis-from-ancestry", "--version=1", "fuzz-target"]);
+    const args = parse(["--init-genesis-from-ancestry", "fuzz-target"]);
 
     deepEqual(args, {
       command: Command.FuzzTarget,
@@ -236,15 +235,15 @@ describe("CLI", () => {
     });
   });
 
-  it("should parse fuzz-target with flags before command (space separated)", () => {
-    const args = parse(["--version", "1", "--init-genesis-from-ancestry", "fuzz-target"]);
+  it("should parse fuzz-target with socket positional", () => {
+    const args = parse(["--init-genesis-from-ancestry", "fuzz-target", "/tmp/custom.sock"]);
 
     deepEqual(args, {
       command: Command.FuzzTarget,
       args: {
         ...defaultOptions,
         version: 1,
-        socket: null,
+        socket: "/tmp/custom.sock",
         initGenesisFromAncestry: true,
       },
     });

@@ -1,6 +1,13 @@
 import type { ChainSpec } from "@typeberry/config";
 import type { Blake2b } from "@typeberry/crypto";
 import type { BlocksDb, RootDb, SerializedStatesDb } from "@typeberry/database";
+import { Logger } from "@typeberry/utils";
+import type { WebSocket } from "ws";
+import { WebSocketServer } from "ws";
+import type z from "zod";
+import { handlers as defaultHandlers } from "./handlers.js";
+import { JSON_RPC_VERSION, validation } from "./schemas.js";
+import { SubscriptionManager } from "./subscriptions.js";
 import {
   type DatabaseContext,
   type GenericHandler,
@@ -8,7 +15,6 @@ import {
   type HandlerContext,
   type HandlerMap,
   type InputOf,
-  JSON_RPC_VERSION,
   type JsonRpcErrorResponse,
   type JsonRpcId,
   type JsonRpcNotification,
@@ -18,13 +24,7 @@ import {
   type MethodName,
   RpcError,
   type SchemaMap,
-  validation,
-} from "@typeberry/rpc-validation";
-import { Logger } from "@typeberry/utils";
-import type { WebSocket } from "ws";
-import { WebSocketServer } from "ws";
-import type z from "zod";
-import { SubscriptionManager } from "./subscription-manager.js";
+} from "./types.js";
 
 const PING_INTERVAL_MS = 30000;
 
@@ -56,8 +56,8 @@ export class RpcServer {
     rootDb: RootDb<BlocksDb, SerializedStatesDb>,
     chainSpec: ChainSpec,
     blake2b: Blake2b,
-    handlers: HandlerMap,
-    schemas: SchemaMap,
+    handlers: HandlerMap = defaultHandlers,
+    schemas: SchemaMap = validation.schemas,
     ownsDb = true,
   ) {
     return new RpcServer(port, rootDb, chainSpec, blake2b, handlers, schemas, ownsDb);
