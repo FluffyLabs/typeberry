@@ -3,13 +3,12 @@ import { Encoder } from "@typeberry/codec";
 import type { ChainSpec } from "@typeberry/config";
 import { type Blake2b, WithHash } from "@typeberry/crypto";
 import type { BlocksDb } from "@typeberry/database";
-import type { Peer, PeerId } from "@typeberry/networking";
 import { assertNever, Logger, OK, tryAsU32, type U32 } from "@typeberry/utils";
+import type { Peer, PeerId } from "../net/index.js";
 import type { AuxData, Connections } from "../peers.js";
 import { BlockSequenceError, handleGetBlockSequence } from "../protocol/ce-128-block-request.js";
 import { ce128, type StreamId, up0 } from "../protocol/index.js";
 import type { StreamManager } from "../stream-manager.js";
-import { handleAsyncErrors } from "../utils.js";
 
 export const SYNC_AUX: AuxData<SyncAux> = {
   id: Symbol("sync"),
@@ -271,7 +270,6 @@ export class SyncTask {
 
     logger.trace`Our best. ${ourBestSlot}. Best seen: ${othersBest.slot}`;
     if (blocksToSync < 1) {
-      this.connections.getPeerCount();
       logger.trace`No new blocks. ${peerCount} peers.`;
       return {
         kind: SyncResult.NoNewBlocks,
@@ -310,22 +308,19 @@ export class SyncTask {
 
       // request as much blocks from that peer as possible.
       this.streamManager.withNewStream<ce128.ClientHandler>(peerInfo.peerRef, ce128.STREAM_KIND, (handler, sender) => {
-        handleAsyncErrors(
-          async () => {
-            logger.log`[${peerInfo.peerId}] <-- Fetching ${bestSlot - ourBestSlot} blocks (${bestHash})`;
-            const blocks = await handler.requestBlockSequence(
-              sender,
-              bestHash,
-              ce128.Direction.DescIncl,
-              tryAsU32(bestSlot - ourBestSlot),
-            );
-            blocks.reverse();
-            this.onNewBlocks(blocks, peerInfo.peerId);
-          },
-          (e) => {
-            logger.warn`[${peerInfo.peerId}] <-- requesting blocks to import: ${e}`;
-          },
-        );
+        (async () => {
+          logger.log`[${peerInfo.peerId}] <-- Fetching ${bestSlot - ourBestSlot} blocks (${bestHash})`;
+          const blocks = await handler.requestBlockSequence(
+            sender,
+            bestHash,
+            ce128.Direction.DescIncl,
+            tryAsU32(bestSlot - ourBestSlot),
+          );
+          blocks.reverse();
+          this.onNewBlocks(blocks, peerInfo.peerId);
+        })().catch((e) => {
+          logger.warn`[${peerInfo.peerId}] <-- requesting blocks to import: ${e}`;
+        });
         return OK;
       });
     }

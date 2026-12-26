@@ -8,8 +8,8 @@ import { Decoder, Encoder } from "@typeberry/codec";
 import { tinyChainSpec } from "@typeberry/config";
 import { Blake2b, HASH_SIZE, WithHash } from "@typeberry/crypto";
 import { InMemoryBlocks } from "@typeberry/database";
-import { createTestPeerPair, MockNetwork } from "@typeberry/networking/testing.js";
 import { Logger } from "@typeberry/utils";
+import { createTestPeerPair, MockNetwork } from "../net/testing.js";
 import { setupPeerListeners } from "../network.js";
 import { Connections } from "../peers.js";
 import { StreamManager } from "../stream-manager.js";
@@ -126,7 +126,7 @@ describe("SyncTask", () => {
 
     deepEqual(
       self.receivedBlocks[0].map((x) => x.header.timeSlotIndex),
-      [7, 8, 9, 10],
+      [8, 9, 10],
     );
   });
 
@@ -161,8 +161,8 @@ describe("SyncTask", () => {
     deepEqual(
       self.receivedBlocks.map((chunk) => chunk.map((block) => block.header.timeSlotIndex)),
       [
-        [7, 8, 9, 10],
-        [7, 8, 9, 10, 11, 12],
+        [8, 9, 10],
+        [8, 9, 10, 11, 12],
       ],
     );
   });

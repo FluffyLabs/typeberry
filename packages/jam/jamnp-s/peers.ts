@@ -1,7 +1,7 @@
 import { setTimeout } from "node:timers/promises";
 import type { Bootnode } from "@typeberry/config";
-import type { Network, Peer, PeerAddress, PeerId } from "@typeberry/networking";
 import { Logger, OK } from "@typeberry/utils";
+import type { Network, Peer, PeerAddress, PeerId } from "./net/index.js";
 
 export { Bootnode } from "@typeberry/config";
 

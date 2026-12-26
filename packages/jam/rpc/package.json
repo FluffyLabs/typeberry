@@ -31,7 +31,6 @@
     "@typeberry/config-node": "*",
     "@typeberry/node": "*",
     "@typeberry/rpc-client": "*",
-    "@typeberry/workers-api-node": "*",
     "@types/ws": "^8.18.2"
   }
 }

@@ -5,8 +5,8 @@ import { Block as BlockCodec } from "@typeberry/block";
 import { Bytes } from "@typeberry/bytes";
 import { Encoder } from "@typeberry/codec";
 import { Blake2b, HASH_SIZE } from "@typeberry/crypto";
+import { FjallRootDb } from "@typeberry/database/fjall/index.js";
 import { Logger } from "@typeberry/utils";
-import { FjallWorkerConfig } from "@typeberry/workers-api-node";
 import { getChainSpec, getDatabasePath } from "./common.js";
 import type { JamConfig } from "./jam-config.js";
 
@@ -41,15 +41,7 @@ export async function exportBlocks(jamNodeConfig: JamConfig, output: string, wit
     jamNodeConfig.node.chainSpec.genesisHeader,
     withRelPath(jamNodeConfig.node.databaseBasePath),
   );
-  const config = FjallWorkerConfig.new({
-    nodeName: jamNodeConfig.nodeName,
-    chainSpec,
-    blake2b,
-    dbPath,
-    workerParams: undefined,
-  });
-
-  const rootDb = await config.openDatabase();
+  const rootDb = await FjallRootDb.open({ chainSpec, blake2b, dbPath, readOnly: true });
   const blocks = rootDb.getBlocksDb();
 
   logger.info`📖 Gathering blocks...`;

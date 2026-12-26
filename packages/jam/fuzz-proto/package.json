@@ -13,7 +13,6 @@
     "@typeberry/codec": "*",
     "@typeberry/config": "*",
     "@typeberry/crypto": "*",
-    "@typeberry/networking": "*",
     "@typeberry/utils": "*"
   },
   "author": "Fluffy Labs",

@@ -1,6 +1,6 @@
 import type { BytesBlob } from "@typeberry/bytes";
-import type { PeerId } from "@typeberry/networking";
 import type { OK } from "@typeberry/utils";
+import type { PeerId } from "../net/index.js";
 import {
   type StreamHandler,
   type StreamId,

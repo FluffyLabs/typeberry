@@ -10,14 +10,17 @@
     "test": "tsx --test $(find . -type f -name '*.test.ts' | tr '\\n' ' ')"
   },
   "dependencies": {
+    "@matrixai/logger": "4.0.3",
+    "@matrixai/quic": "2.0.9",
+    "@peculiar/webcrypto": "2.0.0",
+    "@peculiar/x509": "3.1.0",
     "@typeberry/block": "*",
     "@typeberry/bytes": "*",
     "@typeberry/codec": "*",
     "@typeberry/config": "*",
     "@typeberry/crypto": "*",
     "@typeberry/database": "*",
-    "@typeberry/networking": "*",
-    "@typeberry/ticket-pool": "*",
-    "@typeberry/utils": "*"
+    "@typeberry/utils": "*",
+    "reflect-metadata": "0.2.2"
   }
 }

@@ -58,8 +58,9 @@ export class RpcServer {
     blake2b: Blake2b,
     handlers: HandlerMap,
     schemas: SchemaMap,
+    ownsDb = true,
   ) {
-    return new RpcServer(port, rootDb, chainSpec, blake2b, handlers, schemas);
+    return new RpcServer(port, rootDb, chainSpec, blake2b, handlers, schemas, ownsDb);
   }
 
   private constructor(
@@ -69,6 +70,7 @@ export class RpcServer {
     private readonly blake2b: Blake2b,
     private readonly handlers: HandlerMap,
     private readonly schemas: SchemaMap,
+    private readonly ownsDb: boolean,
   ) {
     this.logger = Logger.new(import.meta.filename, "rpc");
 
@@ -237,6 +239,8 @@ export class RpcServer {
       this.wss.close(() => resolve());
     });
     this.subscriptionManager.destroy();
-    await this.rootDb.close();
+    if (this.ownsDb) {
+      await this.rootDb.close();
+    }
   }
 }

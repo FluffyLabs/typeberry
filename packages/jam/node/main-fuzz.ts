@@ -4,18 +4,17 @@ import { Bytes } from "@typeberry/bytes";
 import { Encoder } from "@typeberry/codec";
 import { CURRENT_VERSION } from "@typeberry/config";
 import { HASH_SIZE } from "@typeberry/crypto";
+import { FjallRoot } from "@typeberry/database/fjall/index.js";
 import { v1 as fuzzV1 } from "@typeberry/fuzz-proto";
 import { startIpcServer } from "@typeberry/fuzz-proto/ipc-server.js";
 import { StateEntries } from "@typeberry/state-merkleization";
 import { Logger, Result, tryAsU32, version } from "@typeberry/utils";
+import { getChainSpec } from "./common.js";
+import { logHostEnvironment } from "./host-environment.js";
+import type { JamConfig } from "./jam-config.js";
+import { mainImporter, type NodeApi, type StateBackend } from "./main.js";
 
 type Closer = () => Promise<void>;
-
-import { FjallRoot, logHostEnvironment } from "@typeberry/workers-api-node";
-import { getChainSpec } from "./common.js";
-import type { JamConfig } from "./jam-config.js";
-import type { NodeApi } from "./main.js";
-import { mainImporter, type StateBackend } from "./main-importer.js";
 
 export type FuzzConfig = {
   version: number;
@@ -26,31 +25,13 @@ export type FuzzConfig = {
 
 const logger = Logger.new(import.meta.filename, "fuzztarget");
 
-/** Dedicated subdirectory under the configured base path that the fuzzer owns and wipes. */
 const FUZZ_DB_SUBDIR = "typeberry-fuzz-db";
-
 const FUZZ_DB_FJALL: StateBackend = "fjall-hybrid";
 const FUZZ_DB_OPTIONS: string[] = [FUZZ_DB_FJALL, "fjall"];
-
-/** The partitions used by FjallBlocks and FjallStates in the full-fjall backend. */
 const FUZZ_FJALL_PARTITIONS = ["headers", "extrinsics", "postStateRoots", "states", "values"] as const;
-/**
- * Size of the fjall block-cache for the fuzz session. The keyspace stays open
- * across resets, so this cache is what keeps the resident memory bounded.
- */
 const FUZZ_FJALL_CACHE_BYTES = 128 * 1024 * 1024;
-/** Rebuild reused fjall keyspaces every N resets to limit LSM write/read amplification. */
 const REBUILD_FJALL_KEYSPACE_EVERY = 50;
 
-/**
- * Resolve the directory the fuzzer should use for its on-disk database, or
- * `undefined` for an in-memory database. The dedicated `FUZZ_DB_SUBDIR` is
- * appended so we only ever wipe a directory the fuzzer owns, never the base
- * path the harness handed us.
- *
- * The empty / "undefined" guards are defensive: the env flow already normalizes via fuzzDatabaseBasePath,
- * but the CLI fuzz-target path can set databaseBasePath directly without going through fuzz-env's normalization.
- */
 export function resolveFuzzDbBase(configured: string | undefined): string | undefined {
   if (configured === undefined) {
     return undefined;
@@ -62,7 +43,6 @@ export function resolveFuzzDbBase(configured: string | undefined): string | unde
   return `${trimmed}/${FUZZ_DB_SUBDIR}`;
 }
 
-/** Recursively remove the fuzzer's database directory. No-op if it is absent. */
 export async function wipeFuzzDb(base: string): Promise<void> {
   await rm(base, { recursive: true, force: true });
 }
@@ -80,26 +60,20 @@ export async function mainFuzz(fuzzConfig: FuzzConfig, withRelPath: (v: string) 
   logHostEnvironment(logger);
 
   const { jamNodeConfig: config } = fuzzConfig;
-
   const fuzzDbBase = resolveFuzzDbBase(config.node.databaseBasePath);
 
   const rawFuzzDb = process.env.JAM_FUZZ_DB?.trim() ?? "";
-  const hybridStateBackend = rawFuzzDb === "" ? FUZZ_DB_FJALL : rawFuzzDb;
-  if (!isValidStateBackend(hybridStateBackend)) {
+  const stateBackend = rawFuzzDb === "" ? FUZZ_DB_FJALL : rawFuzzDb;
+  if (!isValidStateBackend(stateBackend)) {
     throw new Error(`JAM_FUZZ_DB must be one of: ${FUZZ_DB_OPTIONS} (got: "${rawFuzzDb}").`);
   }
   if (fuzzDbBase !== undefined) {
-    logger.info`🗄️ Fuzz persistent backend: ${hybridStateBackend}.`;
+    logger.info`🗄️ Fuzz persistent backend: ${stateBackend}.`;
   }
 
   let runningNode: NodeApi | null = null;
-  // The fjall keyspace is opened once per fuzz session and reused on every
-  // reset, because opening it is the slow part.
   let fjallKeyspace: FjallRoot | null = null;
-  // Track how many times resetState has been called for periodic fjall keyspace rebuilds.
   let resetCount = 0;
-  // Set when close() starts. Guards resetState so a fuzz command arriving
-  // mid-shutdown can't build a fresh node that close() then orphans.
   let isClosing = false;
   let activeReset: Promise<StateRootHash> | null = null;
 
@@ -169,7 +143,6 @@ export async function mainFuzz(fuzzConfig: FuzzConfig, withRelPath: (v: string) 
         await finish;
       }
 
-      // Increment reset counter for periodic fjall session rebuilds.
       resetCount++;
 
       const buildNode = (databaseBasePath: string | undefined) => {
@@ -177,6 +150,7 @@ export async function mainFuzz(fuzzConfig: FuzzConfig, withRelPath: (v: string) 
         return mainImporter(
           {
             ...config,
+            isAuthoring: false,
             node: {
               ...config.node,
               databaseBasePath,
@@ -195,7 +169,7 @@ export async function mainFuzz(fuzzConfig: FuzzConfig, withRelPath: (v: string) 
             dummyFinalityDepth: 20,
             pruneBlocks: true,
             ephemeral: isPersistent,
-            stateBackend: isPersistent ? hybridStateBackend : "fjall",
+            stateBackend: isPersistent ? stateBackend : "fjall",
             sharedFjallKeyspace: fjallKeyspace ?? undefined,
           },
         );
@@ -204,47 +178,26 @@ export async function mainFuzz(fuzzConfig: FuzzConfig, withRelPath: (v: string) 
       if (fuzzDbBase !== undefined) {
         try {
           const fjallKeyspacePath = withRelPath(fuzzDbBase);
-          if (hybridStateBackend === FUZZ_DB_FJALL) {
-            if (resetCount === 1 || fjallKeyspace === null) {
-              await wipeFuzzDb(fuzzDbBase);
-              fjallKeyspace = await FjallRoot.open(fjallKeyspacePath, {
-                ephemeral: true,
-                cacheSizeBytes: FUZZ_FJALL_CACHE_BYTES,
-              });
-              logger.info`🗄️ Opened reusable fjall keyspace at ${fjallKeyspacePath}`;
-            } else if (resetCount % REBUILD_FJALL_KEYSPACE_EVERY === 0) {
-              const keyspace = fjallKeyspace;
-              fjallKeyspace = null;
-              await keyspace.close().catch(() => {});
-              await wipeFuzzDb(fuzzDbBase).catch(() => {});
-              fjallKeyspace = await FjallRoot.open(fjallKeyspacePath, {
-                ephemeral: true,
-                cacheSizeBytes: FUZZ_FJALL_CACHE_BYTES,
-              });
-              logger.info`🗄️ Rebuilt reusable fjall keyspace at ${fjallKeyspacePath}`;
-            }
-          } else {
-            if (resetCount === 1 || fjallKeyspace === null) {
-              await wipeFuzzDb(fuzzDbBase);
-              fjallKeyspace = await FjallRoot.open(fjallKeyspacePath, {
-                ephemeral: true,
-                cacheSizeBytes: FUZZ_FJALL_CACHE_BYTES,
-              });
-              logger.info`🗄️ Opened reusable fjall keyspace at ${fjallKeyspacePath}`;
-            } else if (resetCount % REBUILD_FJALL_KEYSPACE_EVERY === 0) {
-              const keyspace = fjallKeyspace;
-              fjallKeyspace = null;
-              await keyspace.close().catch(() => {});
-              await wipeFuzzDb(fuzzDbBase).catch(() => {});
-              fjallKeyspace = await FjallRoot.open(fjallKeyspacePath, {
-                ephemeral: true,
-                cacheSizeBytes: FUZZ_FJALL_CACHE_BYTES,
-              });
-              logger.info`🗄️ Rebuilt reusable fjall keyspace at ${fjallKeyspacePath}`;
-            } else if (fjallKeyspace !== null) {
-              const keyspace = fjallKeyspace;
-              await Promise.all(FUZZ_FJALL_PARTITIONS.map((name) => keyspace.deletePartition(name)));
-            }
+          if (resetCount === 1 || fjallKeyspace === null) {
+            await wipeFuzzDb(fuzzDbBase);
+            fjallKeyspace = await FjallRoot.open(fjallKeyspacePath, {
+              ephemeral: true,
+              cacheSizeBytes: FUZZ_FJALL_CACHE_BYTES,
+            });
+            logger.info`🗄️ Opened reusable fjall keyspace at ${fjallKeyspacePath}`;
+          } else if (resetCount % REBUILD_FJALL_KEYSPACE_EVERY === 0) {
+            const keyspace = fjallKeyspace;
+            fjallKeyspace = null;
+            await keyspace.close().catch(() => {});
+            await wipeFuzzDb(fuzzDbBase).catch(() => {});
+            fjallKeyspace = await FjallRoot.open(fjallKeyspacePath, {
+              ephemeral: true,
+              cacheSizeBytes: FUZZ_FJALL_CACHE_BYTES,
+            });
+            logger.info`🗄️ Rebuilt reusable fjall keyspace at ${fjallKeyspacePath}`;
+          } else if (stateBackend === "fjall") {
+            const keyspace = fjallKeyspace;
+            await Promise.all(FUZZ_FJALL_PARTITIONS.map((name) => keyspace.deletePartition(name)));
           }
           runningNode = await buildNode(fuzzDbBase);
           return await runningNode.getBestStateRootHash();
@@ -276,11 +229,7 @@ export async function mainFuzz(fuzzConfig: FuzzConfig, withRelPath: (v: string) 
   return {
     close: async () => {
       isClosing = true;
-      // Stop accepting connections + unlink the socket.
       closeFuzzTarget();
-      // Drain the active reset (flush + close DB). Swallow errors so a
-      // failing close still lets the process exit 0; the db is wiped next.
-      // The node references the shared fjall keyspace, so it must close first.
       if (activeReset !== null) {
         await activeReset.catch((e) => logger.error`Error waiting for fuzz reset: ${e}`);
       }
@@ -289,7 +238,6 @@ export async function mainFuzz(fuzzConfig: FuzzConfig, withRelPath: (v: string) 
         runningNode = null;
         await node.close().catch((e) => logger.error`Error closing fuzz node: ${e}`);
       }
-      // Release the reused fjall keyspace before wiping its files.
       if (fjallKeyspace !== null) {
         const keyspace = fjallKeyspace;
         fjallKeyspace = null;

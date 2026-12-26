@@ -1,64 +1,64 @@
-import { isMainThread } from "node:worker_threads";
-import type { Block, Header, HeaderHash, StateRootHash } from "@typeberry/block";
-import { AUTHORSHIP_NETWORK_PORT } from "@typeberry/comms-authorship-network";
-import type { ChainSpec } from "@typeberry/config";
-import { CURRENT_VERSION } from "@typeberry/config";
-import { Blake2b, initWasm, type WithHash } from "@typeberry/crypto";
-import {
-  type BandersnatchSecretSeed,
-  deriveBandersnatchSecretKey,
-  deriveEd25519SecretKey,
-  type Ed25519SecretSeed,
-  trivialSeed,
-} from "@typeberry/crypto/key-derivation.js";
-import type { BlocksDb, RootDb, SerializedStatesDb } from "@typeberry/database";
-import { type ImporterApi, ImporterConfig } from "@typeberry/importer";
-import { NetworkingConfig } from "@typeberry/jam-network";
+import type { Block, HeaderHash, StateRootHash } from "@typeberry/block";
+import { Bytes } from "@typeberry/bytes";
+import { type ChainSpec, CURRENT_VERSION } from "@typeberry/config";
+import { parseBootnode } from "@typeberry/config-node";
+import { Blake2b, ed25519, HASH_SIZE, initWasm, keccak } from "@typeberry/crypto";
+import { deriveBandersnatchSecretKey, deriveEd25519SecretKey, trivialSeed } from "@typeberry/crypto/key-derivation.js";
+import { type BlocksDb, InMemoryRootDb, type RootDb, type SerializedStatesDb } from "@typeberry/database";
+import { type FjallRoot, FjallRootDb } from "@typeberry/database/fjall/index.js";
+import { setup as setupNetwork } from "@typeberry/jamnp-s";
 import type { StateEntries } from "@typeberry/state-merkleization";
-import { Result, tryAsU16, tryAsU32, version } from "@typeberry/utils";
-import { DirectPort, DirectWorkerConfig } from "@typeberry/workers-api";
-import {
-  FjallWorkerConfig,
-  InMemWorkerConfig,
-  Listener,
-  logHostEnvironment,
-  type PersistentWorkerConfig,
-  ThreadPort,
-} from "@typeberry/workers-api-node";
+import { TransitionHasher } from "@typeberry/transition";
+import { Result, resultToString, tryAsU32, version } from "@typeberry/utils";
+import { startAuthorship } from "./authorship/loop.js";
 import { getChainSpec, getDatabasePath, initializeDatabase, logger } from "./common.js";
-import type { JamConfig, NetworkConfig } from "./jam-config.js";
-import {
-  spawnBlockGeneratorWorker,
-  spawnImporterWorker,
-  spawnNetworkWorker,
-  startBlockGenerator,
-  startImporterDirect,
-  startNetwork,
-} from "./workers.js";
+import { logHostEnvironment } from "./host-environment.js";
+import { DummyFinalizer } from "./importer/finality.js";
+import { Importer } from "./importer/importer.js";
+import type { JamConfig } from "./jam-config.js";
+
+const zeroHash = Bytes.zero(HASH_SIZE).asOpaque<StateRootHash>();
+
+export type StateBackend = "fjall" | "fjall-hybrid";
+
+export type NodeOptions = {
+  initGenesisFromAncestry?: boolean;
+  dummyFinalityDepth?: number;
+  pruneBlocks?: boolean;
+  /** Skip fsync on fjall (only safe for throwaway DBs like fuzzing). */
+  ephemeral?: boolean;
+  /** Persistent backend used when `databaseBasePath` is set. Defaults to fjall. */
+  stateBackend?: StateBackend;
+  /** Reuse an already-open fjall keyspace (used by fuzz targets). */
+  sharedFjallKeyspace?: FjallRoot;
+};
 
 export type NodeApi = {
   chainSpec: ChainSpec;
+  rootDb: RootDb<BlocksDb, SerializedStatesDb>;
   getStateEntries(hash: HeaderHash): Promise<StateEntries | null>;
   importBlock(block: Block): Promise<Result<StateRootHash, string>>;
   getBestStateRootHash(): Promise<StateRootHash>;
   close(): Promise<void>;
 };
 
-export async function main(config: JamConfig, withRelPath: (v: string) => string): Promise<NodeApi> {
-  if (!isMainThread) {
-    throw new Error("The main binary cannot be running as a Worker!");
-  }
-
+export async function main(
+  config: JamConfig,
+  withRelPath: (v: string) => string,
+  options: NodeOptions = {},
+): Promise<NodeApi> {
   await initWasm();
 
   logger.info`🫐 Typeberry ${version}. GP: ${CURRENT_VERSION}`;
   logger.info`🎸 Starting node: ${config.nodeName}.`;
   logHostEnvironment(logger);
+
   const chainSpec = getChainSpec(config.node.flavor);
   const blake2b = await Blake2b.createHasher();
+  const keccakHasher = await keccak.KeccakHasher.create();
   const nodeName = config.nodeName;
-  const isInMemory = config.node.databaseBasePath === undefined;
-  logger.info`🗄️ States DB: ${isInMemory ? "in-memory" : "fjall"}.`;
+  const dbBackend = config.node.databaseBasePath === undefined ? "in-memory" : (options.stateBackend ?? "fjall");
+  logger.info`🗄️ States DB: ${dbBackend}.`;
 
   const { dbPath, genesisHeaderHash } = getDatabasePath(
     blake2b,
@@ -67,310 +67,197 @@ export async function main(config: JamConfig, withRelPath: (v: string) => string
     withRelPath(config.node.databaseBasePath ?? "<in-memory>"),
   );
 
-  const baseConfig = { nodeName, chainSpec, blake2b, dbPath };
-  const importerParams = {
-    ...baseConfig,
-    workerParams: ImporterConfig.create({
-      dummyFinalityDepth: tryAsU16(config.devValidatorIndex !== null ? 100 : 0),
-      pruneBlocks: false,
-    }),
-  };
-
-  const importerConfig = isInMemory
-    ? { isInMemory, config: InMemWorkerConfig.new(importerParams) }
-    : { isInMemory, config: createPersistentWorkerConfig(importerParams) };
-
-  // Initialize the database with genesis state and block if there isn't one.
   logger.info`🛢️ Opening database at ${dbPath}`;
-  const rootDb = await importerConfig.config.openDatabase({ readonly: false });
+  const rootDb: RootDb<BlocksDb, SerializedStatesDb> =
+    dbBackend === "in-memory"
+      ? InMemoryRootDb.open(chainSpec, blake2b)
+      : await FjallRootDb.open({
+          chainSpec,
+          blake2b,
+          dbPath,
+          ephemeral: options.ephemeral,
+          hybrid: dbBackend === "fjall-hybrid",
+          sharedRoot: options.sharedFjallKeyspace,
+        });
+
   try {
-    await initializeDatabase(chainSpec, blake2b, genesisHeaderHash, rootDb, config.node.chainSpec, config.ancestry);
+    await initializeDatabase(chainSpec, blake2b, genesisHeaderHash, rootDb, config.node.chainSpec, config.ancestry, {
+      initGenesisFromAncestry: options.initGenesisFromAncestry,
+    });
   } catch (e) {
-    try {
-      await rootDb.close();
-    } catch (closeError) {
+    await rootDb.close().catch((closeError) => {
       logger.warn`Failed to close database after initialization error: ${closeError}`;
-    }
+    });
     throw e;
   }
-  // fjall-js shares the engine explicitly and requires every handle to close.
-  let mainRootDb: RootDb<BlocksDb, SerializedStatesDb> | null = rootDb;
-  if (!importerConfig.isInMemory) {
-    await rootDb.close();
-    mainRootDb = null;
-  }
 
-  // Start block importer
-  let importer: ImporterApi;
-  let closeImporter: () => Promise<void>;
+  const blocks = rootDb.getBlocksDb();
+  const states = rootDb.getStatesDb();
 
-  if (importerConfig.isInMemory) {
-    ({ importer, finish: closeImporter } = await startImporterDirect(
-      DirectWorkerConfig.new({
-        ...importerConfig.config,
-        blocksDb: rootDb.getBlocksDb(),
-        statesDb: rootDb.getStatesDb(),
-      }),
-    ));
-  } else {
-    ({ importer, finish: closeImporter } = await spawnImporterWorker(importerConfig.config));
-  }
+  const dummyFinalityDepth = options.dummyFinalityDepth ?? (config.devValidatorIndex !== null ? 100 : 0);
+  const finalizer = dummyFinalityDepth > 0 ? DummyFinalizer.create(blocks, dummyFinalityDepth) : undefined;
+  const hasher = TransitionHasher.new(keccakHasher, blake2b);
 
-  const bestHeader = new Listener<WithHash<HeaderHash, Header>>();
-  importer.setOnBestHeaderAnnouncement(async (header) => {
-    await bestHeader.callbackHandler()(header);
+  const importer = Importer.open({
+    spec: chainSpec,
+    hasher,
+    logger,
+    blocks,
+    states,
+    options: {
+      initGenesisFromAncestry: options.initGenesisFromAncestry,
+      finalizer,
+      pruneBlocks: options.pruneBlocks ?? false,
+    },
   });
+  await importer.prepareForNextEpoch();
 
-  // Authorship initialization.
-  // 1. load validator keys (bandersnatch, ed25519, bls)
-  // 2. allow the validator to specify metadata.
-  // 3. if we have validator keys, we should start the authorship module.
-  // NOTE: use trivialSeed to derive validator keys is safe
-  // because the authorship keys are only initialized when devValidatorIndex is specified (development mode),
-  // and trivial seeds are appropriate for test validators as defined in JIP-5.
-  const validatorIndex = config.devValidatorIndex ?? "all";
-  const authorshipKeys = {
-    keys:
-      validatorIndex === "all"
-        ? Array.from({ length: chainSpec.validatorsCount })
-            .map((_, i) => trivialSeed(tryAsU32(i)))
-            .map((seed) => ({
-              bandersnatch: deriveBandersnatchSecretKey(seed, blake2b),
-              ed25519: deriveEd25519SecretKey(seed, blake2b),
-            }))
-        : [
-            {
-              bandersnatch: deriveBandersnatchSecretKey(trivialSeed(tryAsU32(validatorIndex)), blake2b),
-              ed25519: deriveEd25519SecretKey(trivialSeed(tryAsU32(validatorIndex)), blake2b),
-            },
-          ],
-  };
+  // Serialize block imports so concurrent callers (network, authorship, CLI) never race.
+  let importQueue: Promise<unknown> = Promise.resolve();
+  let onBestHeader: ((header: { hash: HeaderHash; data: Block["header"] }) => void) | null = null;
 
-  const { networkingParams, authorshipParams } = isInMemory
-    ? (() => {
-        const [tx, rx] = DirectPort.pair();
-
-        return {
-          networkingParams: { isInMemory, rootDb, authorshipPort: tx },
-          authorshipParams: { isInMemory, rootDb, networkingPort: rx },
-        };
-      })()
-    : (() => {
-        const [tx, rx] = ThreadPort.pair(chainSpec);
-
-        return {
-          networkingParams: { isInMemory, rootDb, authorshipPort: tx },
-          authorshipParams: { isInMemory, rootDb, networkingPort: rx },
-        };
-      })();
-
-  // Networking initialization (before authorship so we can relay tickets)
-  const { closeNetwork } = await initNetwork(
-    importer,
-    networkingParams,
-    baseConfig,
-    genesisHeaderHash,
-    config.network,
-    bestHeader,
-  );
-
-  const { closeAuthorship } = await initAuthorship(
-    importer,
-    config.isAuthoring,
-    config.isFastForward,
-    authorshipParams,
-    baseConfig,
-    authorshipKeys,
-  );
-
-  const api: NodeApi = {
-    chainSpec,
-    async importBlock(block: Block) {
-      const res = await importer.sendImportBlock(block);
-      if (res.isOk) {
-        return Result.ok(await importer.sendGetBestStateRootHash());
+  const importBlockSerialized = (block: Block): Promise<Result<StateRootHash, string>> => {
+    const run = importQueue.then(async () => {
+      const res = await importer.importBlockWithStateRoot(block);
+      if (res.isError) {
+        const errMsg = resultToString(res);
+        return Result.error(errMsg, () => errMsg);
+      }
+      const bestHash = blocks.getBestHeaderHash();
+      const bestHeader = blocks.getHeader(bestHash);
+      if (bestHeader !== null && onBestHeader !== null) {
+        onBestHeader({ hash: bestHash, data: bestHeader });
       }
       return res;
-    },
+    });
+    importQueue = run.catch(() => {});
+    return run;
+  };
+
+  // Start networking if configured.
+  const networkConfig = config.network;
+  const networkHandle =
+    networkConfig !== null
+      ? await (async () => {
+          const { key: keySeed, host, port, bootnodes } = networkConfig;
+          const key = await ed25519.privateKey(keySeed);
+          logger.info`🛜 Listening at ${host}:${port}`;
+          const net = await setupNetwork(
+            { host, port },
+            genesisHeaderHash,
+            key,
+            bootnodes
+              .map((b) => parseBootnode(b.toString()))
+              .filter((node) => node.host !== host || node.port !== port),
+            chainSpec,
+            blocks,
+            async (newBlocks) => {
+              for (const block of newBlocks) {
+                await importBlockSerialized(block);
+              }
+            },
+          );
+          onBestHeader = (header) => {
+            net.syncTask.broadcastHeader(header);
+          };
+          return net;
+        })()
+      : (() => {
+          logger.log`🛜 Networking off: no config`;
+          return null;
+        })();
+
+  // Start authorship only when enabled, deriving dev validator keys lazily.
+  const authorshipHandle = config.isAuthoring
+    ? await (async () => {
+        logger.info`✍️  Starting block generator.`;
+        const validatorIndex = config.devValidatorIndex ?? "all";
+        const keys =
+          validatorIndex === "all"
+            ? Array.from({ length: chainSpec.validatorsCount }, (_, i) => {
+                const seed = trivialSeed(tryAsU32(i));
+                return {
+                  bandersnatch: deriveBandersnatchSecretKey(seed, blake2b),
+                  ed25519: deriveEd25519SecretKey(seed, blake2b),
+                };
+              })
+            : [
+                (() => {
+                  const seed = trivialSeed(tryAsU32(validatorIndex));
+                  return {
+                    bandersnatch: deriveBandersnatchSecretKey(seed, blake2b),
+                    ed25519: deriveEd25519SecretKey(seed, blake2b),
+                  };
+                })(),
+              ];
+        return startAuthorship({
+          chainSpec,
+          blake2b,
+          keccakHasher,
+          blocks,
+          states,
+          keys,
+          isFastForward: config.isFastForward,
+          callbacks: {
+            onBlock: async (block) => {
+              logger.log`✍️  Produced block at ${block.header.timeSlotIndex}`;
+              await importBlockSerialized(block);
+            },
+            onTickets: (epochIndex, tickets) => {
+              if (networkHandle !== null) {
+                for (const ticket of tickets) {
+                  networkHandle.ticketTask.addTicket(epochIndex, ticket);
+                }
+              }
+            },
+            onReplaceTicketPool: (epochIndex, tickets) => {
+              if (networkHandle !== null) {
+                networkHandle.ticketTask.replacePool(epochIndex, tickets);
+              }
+            },
+          },
+        });
+      })()
+    : (() => {
+        logger.log`✍️  Authorship off: disabled`;
+        return null;
+      })();
+
+  if (networkHandle !== null) {
+    if (authorshipHandle !== null) {
+      networkHandle.ticketTask.setTicketValidator(authorshipHandle.ticketValidator);
+    }
+    await networkHandle.start();
+  }
+
+  return {
+    chainSpec,
+    rootDb,
+    importBlock: importBlockSerialized,
     async getStateEntries(hash: HeaderHash) {
-      return importer.sendGetStateEntries(hash);
+      return importer.getStateEntries(hash);
     },
     async getBestStateRootHash() {
-      return importer.sendGetBestStateRootHash();
+      return importer.getBestStateRootHash() ?? zeroHash;
     },
     async close() {
-      logger.log`[main] ☠️  Closing the authorship module`;
-      await closeAuthorship();
-      logger.log`[main] ☠️  Closing the networking module`;
-      await closeNetwork();
-      logger.log`[main] ☠️ Closing the importer`;
-      await closeImporter();
-      if (mainRootDb !== null) {
-        logger.log`[main] 🛢️ Closing the database`;
-        await mainRootDb.close();
+      if (authorshipHandle !== null) {
+        logger.log`[main] ☠️  Closing the authorship module`;
+        await authorshipHandle.stop();
       }
+      if (networkHandle !== null) {
+        logger.log`[main] ☠️  Closing the networking module`;
+        await networkHandle.stop();
+      }
+      logger.log`[main] ☠️ Closing the importer`;
+      await importQueue;
+      await importer.close();
+      logger.log`[main] 🛢️ Closing the database`;
+      await rootDb.close();
       logger.info`[main] ✅ Done.`;
     },
   };
-
-  return api;
 }
 
-const initAuthorship = async (
-  importer: ImporterApi,
-  isAuthoring: boolean,
-  isFastForward: boolean,
-  params:
-    | {
-        isInMemory: true;
-        rootDb: RootDb<BlocksDb, SerializedStatesDb>;
-        networkingPort: DirectPort;
-      }
-    | {
-        isInMemory: false;
-        networkingPort: ThreadPort;
-      },
-  baseConfig: {
-    nodeName: string;
-    chainSpec: ChainSpec;
-    blake2b: Blake2b;
-    dbPath: string;
-  },
-  authorshipKeys: { keys: { bandersnatch: BandersnatchSecretSeed; ed25519: Ed25519SecretSeed }[] },
-) => {
-  if (!isAuthoring) {
-    logger.log`✍️  Authorship off: disabled`;
-    return {
-      closeAuthorship: () => {
-        params.networkingPort.close();
-        return Promise.resolve();
-      },
-      authorshipWorker: null,
-    };
-  }
-
-  logger.info`✍️  Starting block generator.`;
-  const workerParams = { ...authorshipKeys, isFastForward };
-  const { generator, worker, finish } = params.isInMemory
-    ? await startBlockGenerator(
-        DirectWorkerConfig.new({
-          ...baseConfig,
-          blocksDb: params.rootDb.getBlocksDb(),
-          statesDb: params.rootDb.getStatesDb(),
-          workerParams,
-        }),
-        params.networkingPort,
-      )
-    : await spawnBlockGeneratorWorker(
-        createPersistentWorkerConfig({
-          ...baseConfig,
-          workerParams,
-          ports: new Map([[AUTHORSHIP_NETWORK_PORT, params.networkingPort]]),
-        }),
-      );
-
-  // relay blocks from generator to importer
-  generator.setOnBlock(async (block) => {
-    logger.log`✍️  Produced block at ${block.header.timeSlotIndex}`;
-    await importer.sendImportBlock(block);
-  });
-
-  return { closeAuthorship: finish, authorshipWorker: worker };
-};
-
-const initNetwork = async (
-  importer: ImporterApi,
-  params:
-    | {
-        isInMemory: true;
-        rootDb: RootDb<BlocksDb, SerializedStatesDb>;
-        authorshipPort: DirectPort;
-      }
-    | {
-        isInMemory: false;
-        authorshipPort: ThreadPort;
-      },
-  baseConfig: {
-    nodeName: string;
-    chainSpec: ChainSpec;
-    blake2b: Blake2b;
-    dbPath: string;
-  },
-  genesisHeaderHash: HeaderHash,
-  networkConfig: NetworkConfig | null,
-  bestHeader: Listener<WithHash<HeaderHash, Header>>,
-) => {
-  if (networkConfig === null) {
-    logger.log`🛜 Networking off: no config`;
-    return {
-      closeNetwork: async () => {
-        params.authorshipPort.close();
-      },
-      networkApi: null,
-      networkWorker: null,
-    };
-  }
-
-  const { key, host, port, bootnodes } = networkConfig;
-
-  const networkingConfig = NetworkingConfig.create({
-    genesisHeaderHash,
-    key,
-    host,
-    port: tryAsU16(port),
-    bootnodes: bootnodes.map((node) => node.toString()),
-  });
-
-  const { network, worker, finish } = params.isInMemory
-    ? await startNetwork(
-        DirectWorkerConfig.new({
-          ...baseConfig,
-          blocksDb: params.rootDb.getBlocksDb(),
-          statesDb: params.rootDb.getStatesDb(),
-          workerParams: networkingConfig,
-        }),
-        params.authorshipPort,
-      )
-    : await spawnNetworkWorker(
-        createPersistentWorkerConfig({
-          ...baseConfig,
-          workerParams: networkingConfig,
-          ports: new Map([[AUTHORSHIP_NETWORK_PORT, params.authorshipPort]]),
-        }),
-      );
-
-  // relay blocks from networking to importer
-  network.setOnBlocks(async (newBlocks) => {
-    for (const block of newBlocks) {
-      await importer.sendImportBlock(block);
-    }
-  });
-
-  // relay newly imported headers to trigger network announcements
-  const onBestHeader = (header: WithHash<HeaderHash, HeaderView>) => {
-    network.sendNewHeader(header).catch((e) => {
-      logger.warn`Failed to relay best header to networking worker: ${e}`;
-    });
-  };
-  bestHeader.on(onBestHeader);
-
-  return {
-    closeNetwork: async () => {
-      bestHeader.off(onBestHeader);
-      await finish();
-    },
-    networkApi: network,
-    networkWorker: worker,
-  };
-};
-
-function createPersistentWorkerConfig<T>(params: {
-  nodeName: string;
-  chainSpec: ChainSpec;
-  workerParams: T;
-  dbPath: string;
-  blake2b: Blake2b;
-  ports?: Map<string, ThreadPort>;
-}): PersistentWorkerConfig<T> {
-  return FjallWorkerConfig.new(params);
-}
+/** Alias used by fuzz target (always runs without networking or authorship). */
+export const mainImporter = main;

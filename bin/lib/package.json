@@ -18,7 +18,6 @@
     "./crypto": "./exports/crypto.js",
     "./database": "./exports/database.js",
     "./fuzz-proto": "./exports/fuzz-proto.js",
-    "./importer": "./exports/importer.js",
     "./mmr": "./exports/mmr.js",
     "./package.json": "./package.json",
     "./pvm": "./exports/pvm.js",
@@ -28,8 +27,7 @@
     "./state-merkleization": "./exports/state-merkleization.js",
     "./state-vectors": "./exports/state-vectors.js",
     "./transition": "./exports/transition.js",
-    "./utils": "./exports/utils.js",
-    "./workers-api": "./exports/workers-api.js"
+    "./utils": "./exports/utils.js"
   },
   "dependencies": {
     "@fluffylabs/anan-as": "^1.4.0",
@@ -46,7 +44,6 @@
     "@typeberry/crypto": "*",
     "@typeberry/database": "*",
     "@typeberry/fuzz-proto": "*",
-    "@typeberry/importer": "*",
     "@typeberry/mmr": "*",
     "@typeberry/pvm": "*",
     "@typeberry/shuffling": "*",
@@ -55,8 +52,7 @@
     "@typeberry/state-merkleization": "*",
     "@typeberry/state-vectors": "*",
     "@typeberry/transition": "*",
-    "@typeberry/utils": "*",
-    "@typeberry/workers-api": "*"
+    "@typeberry/utils": "*"
   },
   "scripts": {
     "docs": "npm run docs:examples",

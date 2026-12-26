@@ -4,13 +4,12 @@ import type { ChainSpec } from "@typeberry/config";
 import type { ed25519 } from "@typeberry/crypto";
 import { Blake2b } from "@typeberry/crypto";
 import type { BlocksDb } from "@typeberry/database";
-import { type Network, type Peer, Quic } from "@typeberry/networking";
 import { Logger, OK } from "@typeberry/utils";
+import { type Network, type Peer, Quic } from "./net/index.js";
 import { type Bootnode, Connections } from "./peers.js";
 import { StreamManager } from "./stream-manager.js";
 import { SyncTask } from "./tasks/sync.js";
 import { TicketDistributionTask } from "./tasks/ticket-distribution.js";
-import { handleAsyncErrors } from "./utils.js";
 
 const logger = Logger.new(import.meta.filename, "jamnps");
 
@@ -42,27 +41,42 @@ export async function setup(
   const syncTask = SyncTask.start(spec, blake2b, streamManager, connections, blocks, onNewBlocks);
   const ticketTask = TicketDistributionTask.start(streamManager, connections, spec);
 
-  setImmediate(async () => {
-    while (network.isRunning) {
-      await setTimeout(3000);
-      syncTask.maintainSync();
-      ticketTask.maintainDistribution();
-    }
-  });
+  let maintenanceLoop: Promise<void> | null = null;
+  const abortController = new AbortController();
 
-  // TODO [ToDr] This design is a bit weird,
-  // however we don't want the sync task to handle that
-  // (since only parts of it are sync-related), but that
-  // should be a general behavior of the JAMNP-S.
-  // For now it's simply an external function that's exposed
-  // for tests as well.
   setupPeerListeners(syncTask, network, streamManager);
+
+  const start = async () => {
+    await network.start();
+    maintenanceLoop = (async () => {
+      while (network.isRunning && !abortController.signal.aborted) {
+        try {
+          await setTimeout(3000, undefined, { signal: abortController.signal });
+        } catch {
+          break;
+        }
+        if (!network.isRunning || abortController.signal.aborted) {
+          break;
+        }
+        syncTask.maintainSync();
+        ticketTask.maintainDistribution();
+      }
+    })();
+  };
+
+  const stop = async () => {
+    abortController.abort();
+    await maintenanceLoop;
+    await network.stop();
+  };
 
   return {
     network,
     syncTask,
     ticketTask,
     streamManager,
+    start,
+    stop,
   };
 }
 
@@ -70,13 +84,10 @@ export function setupPeerListeners(syncTask: SyncTask, network: Network<Peer>, s
   network.peers.onPeerConnected((peer) => {
     // whenever the peer wants to open a stream with us, let's handle that.
     peer.addOnIncomingStream((stream) => {
-      handleAsyncErrors(
-        () => streamManager.onIncomingStream(peer, stream),
-        (e) => {
-          logger.error`[${peer.id}:${stream.streamId}]🚰  Stream error: ${e}. Disconnecting peer.`;
-          peer.disconnect();
-        },
-      );
+      streamManager.onIncomingStream(peer, stream).catch((e) => {
+        logger.error`[${peer.id}:${stream.streamId}]🚰  Stream error: ${e}. Disconnecting peer.`;
+        peer.disconnect();
+      });
       return OK;
     });
 

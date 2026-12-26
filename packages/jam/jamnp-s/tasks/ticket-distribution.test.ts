@@ -6,11 +6,11 @@ import { SignedTicket, tryAsTicketAttempt } from "@typeberry/block/tickets.js";
 import { Bytes } from "@typeberry/bytes";
 import { tinyChainSpec } from "@typeberry/config";
 import { BANDERSNATCH_PROOF_BYTES } from "@typeberry/crypto";
-import { createTestPeerPair, MockNetwork } from "@typeberry/networking/testing.js";
-import { AcceptTicketsValidator, ValidationError } from "@typeberry/ticket-pool";
 import { Logger, OK, Result } from "@typeberry/utils";
+import { createTestPeerPair, MockNetwork } from "../net/testing.js";
 import { Connections } from "../peers.js";
 import { StreamManager } from "../stream-manager.js";
+import { AcceptTicketsValidator, ValidationError } from "../tickets/index.js";
 import { TicketDistributionTask } from "./ticket-distribution.js";
 
 const logger = Logger.new(import.meta.filename, "test:tickets");
