@@ -11,9 +11,11 @@ exclude:
   - "**/*.test.ts"
 requires_issues: false
 ---
+
 Review exported surface and module boundaries.
 
 Check for:
+
 - Internal classes, state dicts, or helper types exported instead of adding an interface method.
 - Low-level transport details (such as peer IDs or raw quic IDs) leaking above their layer instead of using a globally unique domain identifier.
 - Redundant re-exports or messages in the wrong worker protocol.

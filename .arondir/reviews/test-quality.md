@@ -12,9 +12,11 @@ paths:
 exclude: []
 requires_issues: false
 ---
+
 Evaluate test reliability, realism, and maintainability.
 
 Look for:
+
 - Fragile mocks when real in-memory doubles (e.g. `InMemoryState`) exist.
 - Deleted tests, test files, or assertions that drop coverage without an equivalent replacement or explicit skip note.
 - Hardcoded protocol constants that should come from `chainSpec`.

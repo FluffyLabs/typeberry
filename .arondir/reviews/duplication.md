@@ -9,9 +9,11 @@ paths:
 exclude: []
 requires_issues: false
 ---
+
 Search across sibling packages under `packages/jam/` and `packages/core/` before accepting a new algorithm or helper implementation.
 
 Check for existing utilities and helpers such as:
+
 - `merkleization`, `ticket-pool`, `collections`, `numbers`, `bytes`, and `utils`
 - `Bytes.fill`, `sumU64`, `withAuxData`, `SortedArray`
 - `chainSpec` constants and `@typeberry/utils` (`name`, `version`)

@@ -9,10 +9,12 @@ paths:
 exclude: []
 requires_issues: false
 ---
+
 Look for simpler, faster, or cleaner approaches to the changed logic.
 
 Actively inspect callers and sibling files in the checkout before suggesting.
 Check for:
+
 - Convoluted nested loops that can be inverted via a lookup `Map` or `Set`.
 - Slow fallback paths that are unnecessary when data can be precomputed at startup.
 - Linear scans where an existing structure (`SortedArray` + binary search) fits.
