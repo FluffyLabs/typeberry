@@ -2,7 +2,7 @@ import type { BytesBlob } from "@typeberry/bytes";
 import { FixedSizeArray } from "@typeberry/bytes";
 import { type CodecRecord, codec } from "@typeberry/codec";
 import { Compatibility, GpVersion } from "@typeberry/config";
-import { HASH_SIZE, type OpaqueHash } from "@typeberry/crypto";
+import { HASH_SIZE, type OpaqueHash } from "@typeberry/crypto/hash.js";
 import { isU16, tryAsU16, tryAsU32, type U16, type U32, WithDebug } from "@typeberry/utils";
 import { ignoreValueWithDefault } from "./codec-utils.js";
 import { type CoreIndex, type ServiceGas, tryAsCoreIndex } from "./common.js";

@@ -1,5 +1,5 @@
 import { Bytes } from "@typeberry/bytes";
-import { BANDERSNATCH_PROOF_BYTES } from "@typeberry/crypto/bandersnatch.js";
+import { BANDERSNATCH_PROOF_BYTES } from "@typeberry/crypto/browser.js";
 import { json } from "@typeberry/utils";
 import { SignedTicket } from "../tickets.js";
 import { fromJson } from "./common.js";

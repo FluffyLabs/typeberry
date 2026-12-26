@@ -1,6 +1,7 @@
 import type { BitVec, KnownSizeArray } from "@typeberry/bytes";
 import { type CodecRecord, codec } from "@typeberry/codec";
-import { ED25519_SIGNATURE_BYTES, type Ed25519Signature, HASH_SIZE } from "@typeberry/crypto";
+import { ED25519_SIGNATURE_BYTES, type Ed25519Signature } from "@typeberry/crypto/browser.js";
+import { HASH_SIZE } from "@typeberry/crypto/hash.js";
 import { WithDebug } from "@typeberry/utils";
 import { codecKnownSizeArray, codecWithContext } from "./codec-utils.js";
 import type { ValidatorIndex } from "./common.js";

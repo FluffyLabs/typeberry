@@ -1,7 +1,7 @@
 import type { Bytes, BytesBlob } from "@typeberry/bytes";
 import { asKnownSize, type KnownSizeArray } from "@typeberry/bytes";
 import { type CodecRecord, codec } from "@typeberry/codec";
-import { HASH_SIZE, type OpaqueHash } from "@typeberry/crypto";
+import { HASH_SIZE, type OpaqueHash } from "@typeberry/crypto/hash.js";
 import { type Opaque, sumU32, type U16, type U32, WithDebug } from "@typeberry/utils";
 import { codecKnownSizeArray } from "./codec-utils.js";
 import type { ServiceGas, ServiceId } from "./common.js";
