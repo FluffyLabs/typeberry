@@ -1,0 +1,29 @@
+[review]
+instructions = """
+Follow ./CODESTYLE.md and established repository conventions.
+Keep review findings concise (1-3 direct sentences), cite only file paths and symbols verified in the checkout, and include a fenced ```suggestion block when a safe 1-5 line replacement applies.
+"""
+
+[rules.defects]
+pass = "default"
+severity = "blocking"
+
+[rules.closing-issues]
+pass = "default"
+severity = "blocking"
+
+[rules.consistency]
+pass = "conventions"
+severity = "advisory"
+
+[rules.alternatives]
+pass = "design"
+severity = "advisory"
+
+[rules.repo-fit]
+pass = "design"
+severity = "advisory"
+
+[rules.duplication]
+pass = "design"
+severity = "advisory"
