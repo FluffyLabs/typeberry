@@ -66,19 +66,21 @@ class AnanasRegisters implements IRegisters {
   private constructor(private readonly session: VmSession) {}
 
   getAllEncoded(): Uint8Array {
-    return this.session.state.regs.slice();
+    return this.session.state.regs;
   }
 
   setAllEncoded(bytes: Uint8Array): void {
-    check`${bytes.length === NO_OF_REGISTERS * REGISTER_BYTE_SIZE}
+    if (bytes.length !== NO_OF_REGISTERS * REGISTER_BYTE_SIZE) {
+      check`${bytes.length === NO_OF_REGISTERS * REGISTER_BYTE_SIZE}
           Incorrect size of input registers. Got: ${bytes.length},
           need: ${NO_OF_REGISTERS * REGISTER_BYTE_SIZE}`;
+    }
     this.session.setRegisters(bytes);
   }
 
   getAllU64(): BigUint64Array {
-    const bytes = this.getAllEncoded();
-    return new BigUint64Array(bytes.buffer, bytes.byteOffset);
+    const bytes = this.session.state.regs;
+    return new BigUint64Array(bytes.buffer, bytes.byteOffset, NO_OF_REGISTERS);
   }
 }
 
@@ -117,15 +119,16 @@ class AnanasGasCounter implements IGasCounter {
   private constructor(private readonly session: VmSession) {}
 
   get(): Gas {
-    return tryAsGas(this.session.state.gas);
+    return this.session.state.gas as Gas;
   }
 
   set(g: Gas): void {
-    this.session.setGas(BigInt(g));
+    this.session.setGas(typeof g === "bigint" ? g : BigInt(g));
   }
 
   sub(g: Gas): boolean {
-    const result = this.session.state.gas - BigInt(g);
+    const cost = typeof g === "bigint" ? g : BigInt(g);
+    const result = this.session.state.gas - cost;
     if (result >= 0n) {
       this.session.setGas(result);
       return false;
@@ -187,7 +190,9 @@ export class AnanasInterpreter implements IPvmInterpreter {
     if (status < 0) {
       return Status.OK;
     }
-    check`${Status[status] !== undefined} Invalid status returned: ${status}`;
+    if (Status[status] === undefined) {
+      check`${Status[status] !== undefined} Invalid status returned: ${status}`;
+    }
     return status;
   }
 

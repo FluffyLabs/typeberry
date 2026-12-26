@@ -48,12 +48,13 @@ export class PvmInstanceManager {
   }
 
   releaseInstance(pvm: IPvmInterpreter) {
-    if (pvm instanceof AnanasInterpreter) {
-      pvm.dispose();
-    }
     const waiting = this.waitingQueue.shift();
     if (waiting !== undefined) {
       return waiting(pvm);
+    }
+    if (pvm instanceof AnanasInterpreter && this.instances.length >= 4) {
+      pvm.dispose();
+      return;
     }
     this.instances.push(pvm);
   }

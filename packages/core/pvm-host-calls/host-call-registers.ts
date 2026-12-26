@@ -46,7 +46,12 @@ export class HostCallRegisters {
 
   /** Ovewrite all encoded registers. */
   setEncoded(bytes: Uint8Array) {
-    check`${bytes.length === this.raw.length} Invalid registers array: ${bytes.length} vs ${this.raw.length}`;
+    if (bytes === this.raw) {
+      return;
+    }
+    if (bytes.length !== this.raw.length) {
+      check`${bytes.length === this.raw.length} Invalid registers array: ${bytes.length} vs ${this.raw.length}`;
+    }
     this.raw.set(bytes, 0);
   }
 
