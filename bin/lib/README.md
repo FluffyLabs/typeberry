@@ -48,12 +48,79 @@ The following modules are available as subpath imports (e.g., `@typeberry/lib/bl
 - `codec` - JAM/GP codec implementation
 - `config` - Chain specification and configuration types
 - `crypto` - Cryptographic primitives (Blake2b, Keccak, Ed25519, Bandersnatch, BLS)
+- `crypto-browser` - Browser-safe cryptographic sizes and opaque data types
 - `database` - In-memory database abstractions
 - `fuzz-proto` - Fuzzing protocol codec and types
+- `networking-offline` - Programmatically controlled offline JAM networking implementation
 - `pvm` - PVM interface, host calls, and Ananas interpreter
 - `state` - State management, merkleization, JSON serialization, and test vector types
 - `transition` - State transition functions, Safrole, MMR, and shuffling
 - `utils` - General utilities (numeric types, logging, collections, ordering, JSON parser)
+
+### Browser-safe crypto metadata
+
+Use `@typeberry/lib/crypto-browser` when browser code only needs encoded
+cryptographic sizes or opaque key and signature types:
+
+```typescript
+import { ED25519_SIGNATURE_BYTES } from "@typeberry/lib/crypto-browser";
+import type { Ed25519Signature } from "@typeberry/lib/crypto-browser";
+```
+
+This entry point does not load signing, verification, native bindings, or WASM
+initialization. Use `@typeberry/lib/crypto` when those operations are required.
+
+### Offline networking controller
+
+The offline networking module is a browser-safe, callback-based controller for
+offline JAM networking. Wire node handlers directly via
+`createOfflineNetworking` and control peer traffic through `offline`:
+
+<!-- example-code:networking-offline -->
+```typescript
+import { createOfflineNetworking } from "@typeberry/lib/networking-offline";
+import { emptyBlock, tryAsEpoch } from "@typeberry/lib/block";
+import { Bytes } from "@typeberry/lib/bytes";
+import { HASH_SIZE, WithHash } from "@typeberry/lib/crypto";
+
+type Block = import("@typeberry/lib/block").Block;
+type HeaderHash = import("@typeberry/lib/block").HeaderHash;
+
+// Start with default callbacks (submitted tickets default to rejected with `false`).
+const standalone = createOfflineNetworking();
+const rejectedByDefault = await standalone.offline.submitTickets(tryAsEpoch(0), []);
+await standalone.finish();
+
+// Or wire node callbacks directly.
+const importedBlocks: Block[] = [];
+const controller = createOfflineNetworking({
+  onBlocks: async (blocks) => {
+    importedBlocks.push(...blocks);
+  },
+  onReceivedTickets: async () => true,
+});
+
+const block = emptyBlock();
+await controller.offline.submitBlock(block);
+
+// Outgoing announcements are observable programmatically.
+let announcedHeader: unknown = null;
+controller.offline.announcedHeaders.once((header) => {
+  announcedHeader = header;
+});
+const header = WithHash.new(Bytes.zero(HASH_SIZE).asOpaque<HeaderHash>(), block.header);
+await controller.network.sendNewHeader(header);
+
+const accepted = await controller.offline.submitTickets(tryAsEpoch(0), []);
+
+await controller.finish();
+```
+<!-- /example-code:networking-offline -->
+
+`submitBlock` and `submitBlocks` invoke `onBlocks`; `submitTickets` clones the
+input batch and signature bytes before invoking `onReceivedTickets` and returns
+its validation decision. `finish()` is idempotent and rejects in-flight ticket
+submissions.
 
 ## Examples
 

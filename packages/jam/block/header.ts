@@ -3,13 +3,13 @@ import { type CodecRecord, codec, Encoder } from "@typeberry/codec";
 import type { ChainSpec } from "@typeberry/config";
 import {
   BANDERSNATCH_KEY_BYTES,
+  BANDERSNATCH_VRF_SIGNATURE_BYTES,
   type BandersnatchKey,
+  type BandersnatchVrfSignature,
   ED25519_KEY_BYTES,
   type Ed25519Key,
-  HASH_SIZE,
-  WithHash,
-} from "@typeberry/crypto";
-import { BANDERSNATCH_VRF_SIGNATURE_BYTES, type BandersnatchVrfSignature } from "@typeberry/crypto/bandersnatch.js";
+} from "@typeberry/crypto/browser.js";
+import { HASH_SIZE, WithHash } from "@typeberry/crypto/hash.js";
 import { WithDebug } from "@typeberry/utils";
 import {
   codecPerEpochBlock,

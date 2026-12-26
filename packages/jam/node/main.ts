@@ -245,6 +245,7 @@ export async function main(
         logger.log`[main] ☠️  Closing the authorship module`;
         await authorshipHandle.stop();
       }
+      onBestHeader = null;
       if (networkHandle !== null) {
         logger.log`[main] ☠️  Closing the networking module`;
         await networkHandle.stop();

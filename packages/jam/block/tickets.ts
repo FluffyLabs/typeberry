@@ -1,7 +1,7 @@
 import type { Bytes, KnownSizeArray } from "@typeberry/bytes";
 import { type CodecRecord, codec } from "@typeberry/codec";
-import { HASH_SIZE } from "@typeberry/crypto";
-import { BANDERSNATCH_PROOF_BYTES, type BandersnatchProof } from "@typeberry/crypto/bandersnatch.js";
+import { BANDERSNATCH_PROOF_BYTES, type BandersnatchProof } from "@typeberry/crypto/browser.js";
+import { HASH_SIZE } from "@typeberry/crypto/hash.js";
 import { asOpaqueType, type Opaque, tryAsU8, type U8, WithDebug } from "@typeberry/utils";
 import { codecKnownSizeArray, codecWithContext } from "./codec-utils.js";
 

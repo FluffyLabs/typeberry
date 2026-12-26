@@ -4,23 +4,12 @@ import { builtinModules } from "node:module";
 import path from "node:path";
 import { describe, it } from "node:test";
 import { fileURLToPath } from "node:url";
-import { Block, emptyBlock, type HeaderHash, reencodeAsView, tryAsEpoch } from "@typeberry/block";
+import { type Block, emptyBlock, type HeaderHash, tryAsEpoch } from "@typeberry/block";
 import { SignedTicket, tryAsTicketAttempt } from "@typeberry/block/tickets.js";
 import { Bytes } from "@typeberry/bytes";
-import { tinyChainSpec } from "@typeberry/config";
-import { HASH_SIZE, WithHash } from "@typeberry/hash";
-import { protocol as networkingProtocol } from "@typeberry/jam-network/messages.js";
-import { Channel, DirectPort, startSameThread } from "@typeberry/workers-api";
-import { ThreadPort } from "@typeberry/workers-api-node/port.js";
-import {
-  authorshipProtocol,
-  createAuthorshipNetworkingComms,
-  OfflineNetworking,
-  startOfflineNetworkingWorker,
-  TicketsMessage,
-} from "./index.js";
-
-const BANDERSNATCH_PROOF_BYTES = 784;
+import { BANDERSNATCH_PROOF_BYTES } from "@typeberry/crypto/browser.js";
+import { HASH_SIZE, WithHash } from "@typeberry/crypto/hash.js";
+import { type AnnouncedHeader, createOfflineNetworking, type TicketsBatch } from "./index.js";
 
 function makeSignedTicket(attempt: number, fillByte: number): SignedTicket {
   return SignedTicket.create({
@@ -31,85 +20,78 @@ function makeSignedTicket(attempt: number, fillByte: number): SignedTicket {
 
 describe("OfflineNetworking", () => {
   it("routes all inbound and outbound networking messages", async () => {
-    const [networkingPort, authorshipPort] = DirectPort.pair();
-    const worker = startOfflineNetworkingWorker(networkingPort);
-    const authorship = createAuthorshipNetworkingComms(authorshipPort);
-
-    const block = reencodeAsView(Block.Codec, emptyBlock(), tinyChainSpec);
-    const receivedBatches: (typeof block)[][] = [];
-    worker.network.setOnBlocks(async (blocks) => {
+    const controller = createOfflineNetworking();
+    const block = emptyBlock();
+    const receivedBatches: Block[][] = [];
+    controller.network.setOnBlocks(async (blocks) => {
       receivedBatches.push(blocks);
     });
-    await worker.offline.submitBlock(block);
-    await worker.offline.submitBlocks([]);
-    await worker.offline.submitBlocks([block, block]);
+
+    await controller.offline.submitBlock(block);
+    await controller.offline.submitBlocks([]);
+    await controller.offline.submitBlocks([block, block]);
     assert.deepStrictEqual(receivedBatches, [[block], [], [block, block]]);
 
-    const header = WithHash.new(Bytes.zero(HASH_SIZE).asOpaque<HeaderHash>(), block.header.view());
-    let announcedHeader: typeof header | null = null;
-    worker.offline.announcedHeaders.once((value) => {
+    const header: AnnouncedHeader = WithHash.new(Bytes.zero(HASH_SIZE).asOpaque<HeaderHash>(), block.header);
+    let announcedHeader: AnnouncedHeader | null = null;
+    controller.offline.announcedHeaders.once((value) => {
       announcedHeader = value;
     });
-    await worker.network.sendNewHeader(header);
+    await controller.network.sendNewHeader(header);
     assert.strictEqual(announcedHeader, header);
 
-    const tickets = TicketsMessage.create({ epochIndex: tryAsEpoch(1), tickets: [] });
-    let announcedTickets: TicketsMessage | null = null;
-    worker.offline.announcedTickets.once((value) => {
+    const epochIndex = tryAsEpoch(1);
+    const tickets: SignedTicket[] = [];
+    let announcedTickets: TicketsBatch | null = null;
+    controller.offline.announcedTickets.once((value) => {
       announcedTickets = value;
     });
-    await authorship.sendTickets(tickets);
-    assert.strictEqual(announcedTickets, tickets);
+    await controller.network.sendTickets(epochIndex, tickets);
+    assert.deepStrictEqual(announcedTickets, { epochIndex, tickets });
 
-    let replacement: TicketsMessage | null = null;
-    worker.offline.ticketPoolReplacements.once((value) => {
+    let replacement: TicketsBatch | null = null;
+    controller.offline.ticketPoolReplacements.once((value) => {
       replacement = value;
     });
-    await authorship.sendReplaceTicketPool(tickets);
-    assert.strictEqual(replacement, tickets);
-    assert.strictEqual(worker.offline.lastTicketPoolReplacement, tickets);
+    await controller.network.sendReplaceTicketPool(epochIndex, tickets);
+    assert.deepStrictEqual(replacement, { epochIndex, tickets });
+    assert.deepStrictEqual(controller.offline.lastTicketPoolReplacement, { epochIndex, tickets });
 
-    const receivedTickets: TicketsMessage[] = [];
+    const receivedTickets: TicketsBatch[] = [];
     let acceptTickets = true;
-    authorship.setOnReceivedTickets(async (value) => {
-      receivedTickets.push(value);
+    controller.network.setOnReceivedTickets(async (ep, batch) => {
+      receivedTickets.push({ epochIndex: ep, tickets: batch });
       return acceptTickets;
     });
-    assert.strictEqual(await worker.offline.submitTickets(tickets.epochIndex, tickets.tickets), true);
+    assert.strictEqual(await controller.offline.submitTickets(epochIndex, tickets), true);
     acceptTickets = false;
-    assert.strictEqual(await worker.offline.submitTickets(tickets.epochIndex, tickets.tickets), false);
-    assert.strictEqual(receivedTickets[0].epochIndex, tickets.epochIndex);
-    assert.deepStrictEqual(receivedTickets[0].tickets, tickets.tickets);
-    assert.strictEqual(receivedTickets.length, 2);
+    assert.strictEqual(await controller.offline.submitTickets(epochIndex, tickets), false);
+    assert.deepStrictEqual(receivedTickets, [
+      { epochIndex, tickets },
+      { epochIndex, tickets },
+    ]);
 
     const doneEvents: string[] = [];
-    worker.offline.announcedHeaders.onceDone(() => doneEvents.push("headers"));
-    worker.offline.announcedTickets.onceDone(() => doneEvents.push("tickets"));
-    worker.offline.ticketPoolReplacements.onceDone(() => doneEvents.push("replacements"));
+    controller.offline.announcedHeaders.onceDone(() => doneEvents.push("headers"));
+    controller.offline.announcedTickets.onceDone(() => doneEvents.push("tickets"));
+    controller.offline.ticketPoolReplacements.onceDone(() => doneEvents.push("replacements"));
 
-    const firstFinish = worker.finish();
-    assert.strictEqual(worker.finish(), firstFinish);
+    const firstFinish = controller.finish();
+    assert.strictEqual(controller.finish(), firstFinish);
     await firstFinish;
     assert.deepStrictEqual(doneEvents, ["headers", "tickets", "replacements"]);
-    await assert.rejects(worker.offline.submitBlock(block), /Offline networking has finished/);
-    await assert.rejects(
-      worker.offline.submitTickets(tickets.epochIndex, tickets.tickets),
-      /Offline networking has finished/,
-    );
+    await assert.rejects(controller.offline.submitBlock(block), /Offline networking has finished/);
+    await assert.rejects(controller.offline.submitTickets(epochIndex, tickets), /Offline networking has finished/);
   });
 
-  it("defaults to rejecting tickets when authorshipPort is omitted", async () => {
-    const worker = startOfflineNetworkingWorker();
-    const accepted = await worker.offline.submitTickets(tryAsEpoch(0), [makeSignedTicket(0, 1)]);
+  it("defaults to rejecting tickets when onReceivedTickets is omitted", async () => {
+    const controller = createOfflineNetworking();
+    const accepted = await controller.offline.submitTickets(tryAsEpoch(0), [makeSignedTicket(0, 1)]);
     assert.strictEqual(accepted, false);
-    await worker.finish();
+    await controller.finish();
   });
 
   it("isolates submitted ticket batches and signature bytes from caller mutations", async () => {
-    const [networkingPort, authorshipPort] = DirectPort.pair();
-    const worker = startOfflineNetworkingWorker(networkingPort);
-    const authorship = createAuthorshipNetworkingComms(authorshipPort);
-
     let releaseHandler!: () => void;
     const handlerPaused = new Promise<void>((resolve) => {
       releaseHandler = resolve;
@@ -117,18 +99,20 @@ describe("OfflineNetworking", () => {
     let observedBeforeAwait: { attempt: number; firstByte: number }[] = [];
     let observedAfterAwait: { attempt: number; firstByte: number }[] = [];
 
-    authorship.setOnReceivedTickets(async ({ tickets }) => {
-      observedBeforeAwait = tickets.map((t) => ({ attempt: t.attempt, firstByte: t.signature.raw[0] }));
-      await handlerPaused;
-      observedAfterAwait = tickets.map((t) => ({ attempt: t.attempt, firstByte: t.signature.raw[0] }));
-      return true;
+    const controller = createOfflineNetworking({
+      onReceivedTickets: async (_epoch, tickets) => {
+        observedBeforeAwait = tickets.map((t) => ({ attempt: t.attempt, firstByte: t.signature.raw[0] }));
+        await handlerPaused;
+        observedAfterAwait = tickets.map((t) => ({ attempt: t.attempt, firstByte: t.signature.raw[0] }));
+        return true;
+      },
     });
 
     const ticket0 = makeSignedTicket(0, 0xaa);
     const ticket1 = makeSignedTicket(1, 0xbb);
     const callerBatch = [ticket0, ticket1];
 
-    const submitted = worker.offline.submitTickets(tryAsEpoch(2), callerBatch);
+    const submitted = controller.offline.submitTickets(tryAsEpoch(2), callerBatch);
     callerBatch.reverse();
     ticket0.signature.raw.fill(0x00);
     ticket1.signature.raw.fill(0xff);
@@ -144,182 +128,161 @@ describe("OfflineNetworking", () => {
       { attempt: 1, firstByte: 0xbb },
     ]);
 
-    await worker.finish();
-    authorship.destroy();
+    await controller.finish();
   });
 
-  it("completes protocol acks and cleanup even when observers throw", async () => {
-    const [networkingPort, authorshipPort] = DirectPort.pair();
-    const worker = startOfflineNetworkingWorker(networkingPort);
-    const authorship = createAuthorshipNetworkingComms(authorshipPort);
+  it("completes cleanup and propagates importer errors even when observers throw", async () => {
+    const controller = createOfflineNetworking();
+    const block = emptyBlock();
+    const header = WithHash.new(Bytes.zero(HASH_SIZE).asOpaque<HeaderHash>(), block.header);
+    const epochIndex = tryAsEpoch(3);
+    const tickets: SignedTicket[] = [];
 
-    const block = reencodeAsView(Block.Codec, emptyBlock(), tinyChainSpec);
-    const header = WithHash.new(Bytes.zero(HASH_SIZE).asOpaque<HeaderHash>(), block.header.view());
-    const tickets = TicketsMessage.create({ epochIndex: tryAsEpoch(3), tickets: [] });
+    let secondHeaderReceived: AnnouncedHeader | null = null;
+    let secondTicketsReceived: TicketsBatch | null = null;
+    let secondReplacementReceived: TicketsBatch | null = null;
 
-    let secondHeaderReceived: typeof header | null = null;
-    let secondTicketsReceived: TicketsMessage | null = null;
-    let secondReplacementReceived: TicketsMessage | null = null;
-
-    worker.offline.announcedHeaders.on(() => {
+    controller.offline.announcedHeaders.on(() => {
       throw new Error("header observer failed");
     });
-    worker.offline.announcedHeaders.on((value) => {
+    controller.offline.announcedHeaders.on((value) => {
       secondHeaderReceived = value;
     });
-    worker.offline.announcedTickets.on(() => {
+    controller.offline.announcedTickets.on(() => {
       throw new Error("tickets observer failed");
     });
-    worker.offline.announcedTickets.on((value) => {
+    controller.offline.announcedTickets.on((value) => {
       secondTicketsReceived = value;
     });
-    worker.offline.ticketPoolReplacements.on(() => {
+    controller.offline.ticketPoolReplacements.on(() => {
       throw new Error("replacement observer failed");
     });
-    worker.offline.ticketPoolReplacements.on((value) => {
+    controller.offline.ticketPoolReplacements.on((value) => {
       secondReplacementReceived = value;
     });
 
-    await worker.network.sendNewHeader(header);
-    await authorship.sendTickets(tickets);
-    await authorship.sendReplaceTicketPool(tickets);
+    await controller.network.sendNewHeader(header);
+    await controller.network.sendTickets(epochIndex, tickets);
+    await controller.network.sendReplaceTicketPool(epochIndex, tickets);
 
     assert.strictEqual(secondHeaderReceived, header);
-    assert.strictEqual(secondTicketsReceived, tickets);
-    assert.strictEqual(secondReplacementReceived, tickets);
+    assert.deepStrictEqual(secondTicketsReceived, { epochIndex, tickets });
+    assert.deepStrictEqual(secondReplacementReceived, { epochIndex, tickets });
 
-    worker.network.setOnBlocks(async () => {
+    controller.network.setOnBlocks(async () => {
       throw new Error("importer failed");
     });
-    await assert.rejects(worker.offline.submitBlock(block), /importer failed/);
+    await assert.rejects(controller.offline.submitBlock(block), /importer failed/);
 
     const doneEvents: string[] = [];
-    worker.offline.announcedHeaders.onceDone(() => {
+    controller.offline.announcedHeaders.onceDone(() => {
       doneEvents.push("headers-1");
       throw new Error("headers onceDone failed");
     });
-    worker.offline.announcedHeaders.onceDone(() => {
+    controller.offline.announcedHeaders.onceDone(() => {
       doneEvents.push("headers-2");
     });
-    worker.offline.announcedTickets.onceDone(() => {
+    controller.offline.announcedTickets.onceDone(() => {
       doneEvents.push("tickets");
     });
-    worker.offline.ticketPoolReplacements.onceDone(() => {
+    controller.offline.ticketPoolReplacements.onceDone(() => {
       doneEvents.push("replacements");
     });
 
-    await worker.finish();
+    await controller.finish();
     assert.deepStrictEqual(doneEvents, ["headers-1", "headers-2", "tickets", "replacements"]);
-    authorship.destroy();
   });
 
   it("returns the same promise when finish() is called re-entrantly from onceDone", async () => {
-    const worker = startOfflineNetworkingWorker();
+    const controller = createOfflineNetworking();
     let reentrantPromise: Promise<void> | null = null;
-    worker.offline.announcedHeaders.onceDone(() => {
-      reentrantPromise = worker.finish();
+    controller.offline.announcedHeaders.onceDone(() => {
+      reentrantPromise = controller.finish();
     });
 
-    const firstPromise = worker.finish();
+    const firstPromise = controller.finish();
     assert.strictEqual(reentrantPromise, firstPromise);
     await firstPromise;
   });
 
-  it("rejects in-flight submitTickets on finish() for both DirectPort and ThreadPort", async () => {
-    for (const [networkingPort, authorshipPort] of [DirectPort.pair(), ThreadPort.pair(tinyChainSpec)]) {
-      const worker = startOfflineNetworkingWorker(networkingPort);
-      const authorship = createAuthorshipNetworkingComms(authorshipPort);
+  it("rejects in-flight submitTickets when finish() is called", async () => {
+    let notifyStarted!: () => void;
+    const started = new Promise<void>((resolve) => {
+      notifyStarted = resolve;
+    });
+    let releaseValidation!: () => void;
+    const validationGate = new Promise<void>((resolve) => {
+      releaseValidation = resolve;
+    });
 
-      let notifyStarted!: () => void;
-      const started = new Promise<void>((resolve) => {
-        notifyStarted = resolve;
-      });
-      let releaseValidation!: () => void;
-      const validationGate = new Promise<void>((resolve) => {
-        releaseValidation = resolve;
-      });
-
-      authorship.setOnReceivedTickets(async () => {
+    const controller = createOfflineNetworking({
+      onReceivedTickets: async () => {
         notifyStarted();
         await validationGate;
         return true;
-      });
+      },
+    });
 
-      const inFlight = worker.offline.submitTickets(tryAsEpoch(4), []);
-      await started;
-      await worker.finish();
-      releaseValidation();
+    const inFlight = controller.offline.submitTickets(tryAsEpoch(4), []);
+    await started;
+    await controller.finish();
+    releaseValidation();
 
-      await assert.rejects(inFlight, /closing channel/);
-      authorship.destroy();
-    }
+    await assert.rejects(inFlight, /Offline networking has finished/);
   });
 
-  it("captures an initial ticket pool snapshot sent before worker startup", async () => {
-    const [networkingPort, authorshipPort] = DirectPort.pair();
-    const authorship = createAuthorshipNetworkingComms(authorshipPort);
-    const snapshot = TicketsMessage.create({ epochIndex: tryAsEpoch(5), tickets: [makeSignedTicket(0, 0x11)] });
+  it("captures an initial ticket pool snapshot sent before listeners attach", async () => {
+    const controller = createOfflineNetworking();
+    const epochIndex = tryAsEpoch(5);
+    const tickets = [makeSignedTicket(0, 0x11)];
 
-    const sent = authorship.sendReplaceTicketPool(snapshot);
-    const worker = startOfflineNetworkingWorker(networkingPort);
-    await sent;
+    await controller.network.sendReplaceTicketPool(epochIndex, tickets);
 
-    assert.strictEqual(worker.offline.lastTicketPoolReplacement, snapshot);
-    await worker.finish();
-    authorship.destroy();
+    assert.deepStrictEqual(controller.offline.lastTicketPoolReplacement, { epochIndex, tickets });
+    await controller.finish();
   });
 
-  it("guards direct OfflineNetworking handlers against duplicate finish and post-finish messages", async () => {
-    const { api: network, internal } = startSameThread(networkingProtocol);
-    const [networkingPort, authorshipPort] = DirectPort.pair();
-    const authorshipRx = Channel.rx(authorshipProtocol, networkingPort);
-    const authorshipTx = createAuthorshipNetworkingComms(authorshipPort);
-    const offline = OfflineNetworking.start(internal, authorshipRx);
-
+  it("ignores duplicate finish() and post-finish outbound emissions", async () => {
+    const controller = createOfflineNetworking();
     let doneCount = 0;
-    offline.announcedHeaders.onceDone(() => {
+    controller.offline.announcedHeaders.onceDone(() => {
       doneCount++;
     });
 
-    await network.sendFinish();
-    await offline.finished;
+    await controller.finish();
+    await controller.offline.finished;
 
     let lateHeaders = 0;
     let lateTickets = 0;
     let lateReplacements = 0;
-    offline.announcedHeaders.on(() => {
+    controller.offline.announcedHeaders.on(() => {
       lateHeaders++;
     });
-    offline.announcedTickets.on(() => {
+    controller.offline.announcedTickets.on(() => {
       lateTickets++;
     });
-    offline.ticketPoolReplacements.on(() => {
+    controller.offline.ticketPoolReplacements.on(() => {
       lateReplacements++;
     });
-    offline.announcedHeaders.onceDone(() => {
+    controller.offline.announcedHeaders.onceDone(() => {
       doneCount++;
     });
 
-    const block = reencodeAsView(Block.Codec, emptyBlock(), tinyChainSpec);
-    const header = WithHash.new(Bytes.zero(HASH_SIZE).asOpaque<HeaderHash>(), block.header.view());
-    const tickets = TicketsMessage.create({ epochIndex: tryAsEpoch(6), tickets: [] });
+    const block = emptyBlock();
+    const header = WithHash.new(Bytes.zero(HASH_SIZE).asOpaque<HeaderHash>(), block.header);
 
-    await network.sendFinish();
-    await network.sendNewHeader(header);
-    await authorshipTx.sendTickets(tickets);
-    await authorshipTx.sendReplaceTicketPool(tickets);
+    await controller.finish();
+    await controller.network.sendNewHeader(header);
+    await controller.network.sendTickets(tryAsEpoch(6), []);
+    await controller.network.sendReplaceTicketPool(tryAsEpoch(6), []);
 
     assert.strictEqual(doneCount, 1);
     assert.strictEqual(lateHeaders, 0);
     assert.strictEqual(lateTickets, 0);
     assert.strictEqual(lateReplacements, 0);
-
-    network.destroy();
-    authorshipRx.destroy();
-    authorshipTx.destroy();
   });
 
-  it("keeps @typeberry/networking-offline and @typeberry/crypto/browser.js browser-safe", () => {
+  it("keeps @typeberry/networking-offline, @typeberry/crypto/browser.js, and @typeberry/block browser-safe", () => {
     const thisDir = path.dirname(fileURLToPath(import.meta.url));
     const repoRoot = path.resolve(thisDir, "../../..");
     const nodeBuiltins = new Set([...builtinModules, ...builtinModules.map((m) => `node:${m}`)]);
@@ -328,6 +291,7 @@ describe("OfflineNetworking", () => {
     const entryFiles = [
       path.join(repoRoot, "packages/jam/networking-offline/index.ts"),
       path.join(repoRoot, "packages/core/crypto/browser.ts"),
+      path.join(repoRoot, "packages/jam/block/index.ts"),
     ];
 
     const visited = new Set<string>();

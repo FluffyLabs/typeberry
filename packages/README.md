@@ -23,6 +23,7 @@ JAM (Join-Accumulate Machine) specific packages:
 - **fuzz-proto** - Fuzzing protocol codec and IPC server (`ipc-server.ts`)
 - **in-core** - In-core execution utilities (refine phase)
 - **jamnp-s** - JAM network protocol implementation (`net/`, `tickets/`)
+- **networking-offline** - Browser-safe callback-based offline JAM networking controller
 - **node** - In-process JAM node, importer, authorship, and ticket generation
 - **pvm** - PVM interface, host calls, and Ananas interpreter
 - **rpc** - JAM JSON-RPC server, schemas, subscriptions, and handlers

@@ -19,7 +19,8 @@
     "packages/jam/pvm/**/*.ts",
     "packages/jam/transition/**/*.ts",
     "packages/jam/database/**/*.ts",
-    "packages/jam/fuzz-proto/**/*.ts"
+    "packages/jam/fuzz-proto/**/*.ts",
+    "packages/jam/networking-offline/**/*.ts"
   ],
   "exclude": [
     "**/*.test.ts",

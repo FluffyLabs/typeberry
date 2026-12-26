@@ -6,8 +6,8 @@ import {
   ED25519_SIGNATURE_BYTES,
   type Ed25519Key,
   type Ed25519Signature,
-  HASH_SIZE,
-} from "@typeberry/crypto";
+} from "@typeberry/crypto/browser.js";
+import { HASH_SIZE } from "@typeberry/crypto/hash.js";
 import { seeThrough, WithDebug } from "@typeberry/utils";
 import { codecWithContext } from "./codec-utils.js";
 import type { Epoch, ValidatorIndex } from "./common.js";

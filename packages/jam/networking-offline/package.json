@@ -6,16 +6,11 @@
   "dependencies": {
     "@typeberry/block": "*",
     "@typeberry/bytes": "*",
-    "@typeberry/comms-authorship-network": "*",
-    "@typeberry/hash": "*",
-    "@typeberry/jam-network": "*",
-    "@typeberry/listener": "*",
-    "@typeberry/logger": "*",
-    "@typeberry/workers-api": "*"
+    "@typeberry/crypto": "*",
+    "@typeberry/utils": "*"
   },
   "devDependencies": {
-    "@typeberry/config": "*",
-    "@typeberry/workers-api-node": "*"
+    "@typeberry/config": "*"
   },
   "scripts": {
     "test": "tsx --test $(find . -type f -name '*.test.ts' | tr '\\n' ' ')"

@@ -1,5 +1,5 @@
 import { Bytes } from "@typeberry/bytes";
-import { HASH_SIZE } from "@typeberry/crypto";
+import { HASH_SIZE } from "@typeberry/crypto/hash.js";
 import { json } from "@typeberry/utils";
 import { type HeaderHash, type StateRootHash, type TimeSlot, tryAsTimeSlot } from "../index.js";
 import { type BeefyHash, RefineContext, type WorkPackageHash } from "../refine-context.js";
