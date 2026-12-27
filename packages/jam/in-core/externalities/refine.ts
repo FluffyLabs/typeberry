@@ -173,14 +173,14 @@ export class RefineExternalitiesImpl implements RefineExternalities {
     return Result.ok(machineId);
   }
 
-  machineInvoke(
+  async machineInvoke(
     machineIndex: MachineId,
     gas: BigGas,
     registers: HostCallRegisters,
   ): Promise<Result<MachineResult, NoMachineError>> {
     const entry = this.machines.findExact([machineIndex, NULL_INTERPRETER]);
     if (entry === undefined) {
-      return Promise.resolve(Result.error(NoMachineError, () => `Machine not found (id: ${machineIndex})`));
+      return Result.error(NoMachineError, () => `Machine not found (id: ${machineIndex})`);
     }
 
     const innerPvm = entry[1];
@@ -189,8 +189,12 @@ export class RefineExternalitiesImpl implements RefineExternalities {
     innerPvm.registers.setAllEncoded(registers.getEncoded());
     innerPvm.gas.set(gas);
 
-    // Execute program
-    innerPvm.runProgram();
+    // Execute inner PVM off the event loop when supported by the backend
+    if (innerPvm.runProgramAsync !== undefined) {
+      await innerPvm.runProgramAsync();
+    } else {
+      innerPvm.runProgram();
+    }
 
     // Status
     const status = innerPvm.getStatus();
@@ -207,7 +211,7 @@ export class RefineExternalitiesImpl implements RefineExternalities {
       machineStatus = { status };
     }
 
-    return Promise.resolve(Result.ok({ result: machineStatus, gas: remainingGas, registers: outRegisters }));
+    return Result.ok({ result: machineStatus, gas: remainingGas, registers: outRegisters });
   }
 
   exportSegment(segment: Segment): Result<SegmentIndex, SegmentExportError> {

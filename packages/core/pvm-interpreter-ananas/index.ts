@@ -10,6 +10,7 @@ import {
   NO_OF_REGISTERS,
   type PageFault,
   REGISTER_BYTE_SIZE,
+  type RunProgramAsyncOptions,
   Status,
   tryAsBigGas,
   tryAsGas,
@@ -183,6 +184,10 @@ export class AnanasInterpreter implements IPvmInterpreter {
 
   runProgram(): void {
     this.session.run();
+  }
+
+  async runProgramAsync(options?: RunProgramAsyncOptions): Promise<void> {
+    await this.session.runAsync(options);
   }
 
   getStatus(): Status {

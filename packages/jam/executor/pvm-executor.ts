@@ -9,7 +9,7 @@ import {
   tryAsProgramCounter,
 } from "@typeberry/jam-host-calls/externalities/refine-externalities.js";
 import { type HostCallHandler, HostCalls, HostCallsExecutor, PvmInstanceManager } from "@typeberry/pvm-host-calls";
-import { tryAsGas } from "@typeberry/pvm-interface";
+import { type RunProgramAsyncOptions, tryAsGas } from "@typeberry/pvm-interface";
 
 /**
  * Refine-specific host calls with common constructor.
@@ -86,6 +86,7 @@ export class PvmExecutor {
     hostCallHandlers: HostCallHandler[],
     private entrypoint: ProgramCounter,
     pvmInstanceManager: PvmInstanceManager,
+    private readonly useAsync = false,
   ) {
     this.hostCalls = HostCalls.new({
       missing: new general.Missing(),
@@ -170,15 +171,23 @@ export class PvmExecutor {
    * @param gas gas limit
    * @returns `ReturnValue` object containing consumed gas, status and an optional memory slice
    */
-  async run(args: BytesBlob, gas: ServiceGas) {
-    const ret = await this.pvm.runProgram(this.serviceCode.raw, args.raw, Number(this.entrypoint), tryAsGas(gas));
+  async run(args: BytesBlob, gas: ServiceGas, options?: RunProgramAsyncOptions) {
+    const runOpts =
+      this.useAsync || options?.signal !== undefined ? { async: true, ...options } : undefined;
+    const ret = await this.pvm.runProgram(
+      this.serviceCode.raw,
+      args.raw,
+      Number(this.entrypoint),
+      tryAsGas(gas),
+      runOpts,
+    );
     return {
       ...ret,
       consumedGas: tryAsServiceGas(ret.consumedGas),
     };
   }
 
-  /** A utility function that can be used to prepare refine executor */
+  /** A utility function that can be used to prepare refine executor (non-blocking off-event-loop PVM). */
   static async createRefineExecutor(
     serviceId: ServiceId,
     serviceCode: BytesBlob,
@@ -187,10 +196,10 @@ export class PvmExecutor {
   ) {
     const hostCallHandlers = PvmExecutor.prepareRefineHostCalls(serviceId, externalities);
     const instances = await PvmExecutor.prepareBackend(pvm);
-    return new PvmExecutor(serviceCode, hostCallHandlers, entrypoint.REFINE, instances);
+    return new PvmExecutor(serviceCode, hostCallHandlers, entrypoint.REFINE, instances, true);
   }
 
-  /** A utility function that can be used to prepare is-authorized executor */
+  /** A utility function that can be used to prepare is-authorized executor (non-blocking off-event-loop PVM). */
   static async createIsAuthorizedExecutor(
     serviceId: ServiceId,
     serviceCode: BytesBlob,
@@ -199,7 +208,7 @@ export class PvmExecutor {
   ) {
     const hostCallHandlers = PvmExecutor.prepareIsAuthorizedHostCalls(serviceId, externalities);
     const instances = await PvmExecutor.prepareBackend(pvm);
-    return new PvmExecutor(serviceCode, hostCallHandlers, entrypoint.IS_AUTHORIZED, instances);
+    return new PvmExecutor(serviceCode, hostCallHandlers, entrypoint.IS_AUTHORIZED, instances, true);
   }
 
   /** A utility function that can be used to prepare accumulate executor */

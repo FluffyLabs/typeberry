@@ -1,4 +1,4 @@
-import { type Gas, type IPvmInterpreter, Status } from "@typeberry/pvm-interface";
+import { type Gas, type IPvmInterpreter, type RunProgramAsyncOptions, Status } from "@typeberry/pvm-interface";
 import { assertNever, check, safeAllocUint8Array } from "@typeberry/utils";
 import { EcalliTraceLogger } from "./ecalli-trace-logger.js";
 import { PvmExecution, tryAsHostCallIndex } from "./host-call-handler.js";
@@ -34,6 +34,11 @@ export type ReturnValue<TGas = Gas> = {
       status: ReturnStatus.OOG | ReturnStatus.PANIC;
     }
 );
+
+export type HostCallsRunOptions = RunProgramAsyncOptions & {
+  /** Run PVM execution off the event loop via `runProgramAsync()` when supported by the backend. */
+  async?: boolean;
+};
 
 export class HostCallsExecutor {
   static new(
@@ -87,7 +92,7 @@ export class HostCallsExecutor {
     return { consumedGas, status: ReturnStatus.PANIC };
   }
 
-  private async execute(pvmInstance: IPvmInterpreter, initialPc: number) {
+  private async execute(pvmInstance: IPvmInterpreter, initialPc: number, options?: HostCallsRunOptions) {
     const ioTracker = this.ioTracer?.tracker() ?? null;
     const registers = HostCallRegisters.fromRaw(pvmInstance.registers.getAllEncoded());
     registers.ioTracker = ioTracker;
@@ -95,13 +100,18 @@ export class HostCallsExecutor {
     memory.ioTracker = ioTracker;
 
     const gas = pvmInstance.gas;
+    const useAsync = options?.async === true && pvmInstance.runProgramAsync !== undefined;
 
     // log start of execution (note the PVM initialisation should be logged already)
     this.ioTracer?.logStart(initialPc, pvmInstance.gas.get(), registers);
 
     for (;;) {
       // execute program as much as we can
-      pvmInstance.runProgram();
+      if (useAsync) {
+        await pvmInstance.runProgramAsync?.(options);
+      } else {
+        pvmInstance.runProgram();
+      }
       // and update the PVM state
       registers.setEncoded(pvmInstance.registers.getAllEncoded());
       const status = pvmInstance.getStatus();
@@ -169,13 +179,19 @@ export class HostCallsExecutor {
     }
   }
 
-  async runProgram(program: Uint8Array, args: Uint8Array, initialPc: number, initialGas: Gas): Promise<ReturnValue> {
+  async runProgram(
+    program: Uint8Array,
+    args: Uint8Array,
+    initialPc: number,
+    initialGas: Gas,
+    options?: HostCallsRunOptions,
+  ): Promise<ReturnValue> {
     const pvmInstance = await this.pvmInstanceManager.getInstance();
     pvmInstance.resetJam(program, args, initialPc, initialGas);
 
     try {
       this.ioTracer?.logProgram(program, args);
-      return await this.execute(pvmInstance, initialPc);
+      return await this.execute(pvmInstance, initialPc, options);
     } finally {
       this.pvmInstanceManager.releaseInstance(pvmInstance);
     }

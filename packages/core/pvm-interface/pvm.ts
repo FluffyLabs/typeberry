@@ -4,6 +4,15 @@ import type { IMemory } from "./memory.js";
 import type { IRegisters } from "./registers.js";
 import type { Status } from "./status.js";
 
+export type RunProgramAsyncOptions = {
+  /** Optional AbortSignal to cancel execution before or during runProgramAsync(). */
+  signal?: AbortSignal;
+  /** Time-slice budget in milliseconds (used by cooperative WASM fallback). */
+  sliceMs?: number;
+  /** Step chunk size per slice (used by cooperative WASM fallback). */
+  stepSlice?: number;
+};
+
 export interface IPvmInterpreter {
   /** Manipulate gas. */
   readonly gas: IGasCounter;
@@ -20,8 +29,14 @@ export interface IPvmInterpreter {
   /** Prepare a generic (non-SPI) program to be executed. */
   resetGeneric(rawProgram: Uint8Array, pc: number, gas: Gas): void;
 
-  /** Execute loaded program. */
+  /** Execute loaded program synchronously. */
   runProgram(): void;
+
+  /**
+   * Execute loaded program without blocking the JS event loop (libuv worker thread
+   * for native JIT, cooperative time-slicing for WASM fallback).
+   */
+  runProgramAsync?(options?: RunProgramAsyncOptions): Promise<void>;
 
   /** Get current Status. */
   getStatus(): Status;
