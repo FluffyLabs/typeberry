@@ -2,9 +2,9 @@ import assert, { deepEqual } from "node:assert";
 import { before, describe, it } from "node:test";
 import { setTimeout } from "node:timers/promises";
 import { Block, Header, type HeaderHash, type StateRootHash, type TimeSlot, tryAsTimeSlot } from "@typeberry/block";
-import { testBlockView } from "@typeberry/block/test-helpers.js";
+import { testBlock } from "@typeberry/block/test-helpers.js";
 import { Bytes } from "@typeberry/bytes";
-import { Decoder, Encoder } from "@typeberry/codec";
+import { Encoder } from "@typeberry/codec";
 import { tinyChainSpec } from "@typeberry/config";
 import { Blake2b, HASH_SIZE, WithHash } from "@typeberry/crypto";
 import { InMemoryBlocks } from "@typeberry/database";
@@ -25,18 +25,6 @@ before(async () => {
   blake2b = await Blake2b.createHasher();
 });
 
-const toBlockView = (block: Block): Block => {
-  const encodedBlock = Encoder.encodeObject(Block.Codec, block, spec);
-  const blockView = Decoder.decodeObject(Block.Codec, encodedBlock, spec);
-  return blockView;
-};
-
-const toHeaderView = (header: Header): Header => {
-  const encodedHeader = Encoder.encodeObject(Header.Codec, header, spec);
-  const headerView = Decoder.decodeObject(Header.Codec, encodedHeader, spec);
-  return headerView;
-};
-
 describe("SyncTask", () => {
   async function init(name: string, ourBlocks: WithHash<HeaderHash, Block>[] = []) {
     const network = new MockNetwork(name);
@@ -45,7 +33,7 @@ describe("SyncTask", () => {
     const blocksDb = await setupTestDatabase(ourBlocks);
     const receivedBlocks: Block[][] = [];
     const onNewBlocks = (blocks: Block[]) => {
-      receivedBlocks.push(blocks.map((view) => view));
+      receivedBlocks.push(blocks);
     };
 
     const syncTask = SyncTask.start(spec, blake2b, streamManager, connections, blocksDb, onNewBlocks);
@@ -201,7 +189,7 @@ describe("SyncTask", () => {
     }
 
     // Send broadcast
-    self.syncTask.broadcastHeader(WithHash.new(newBlock.hash, toHeaderView(newBlock.data.header)));
+    self.syncTask.broadcastHeader(WithHash.new(newBlock.hash, newBlock.data.header));
     await tick();
 
     for (const p of peers) {
@@ -242,7 +230,7 @@ function blocksSeq({ start, end = start }: { start: number; end?: number }) {
 function createTestBlock(
   options: { parentHash?: HeaderHash; timeSlot?: TimeSlot; stateRoot?: StateRootHash } = {},
 ): WithHash<HeaderHash, Block> {
-  const baseBlock = testBlockView();
+  const baseBlock = testBlock();
   const header = Header.create({
     ...baseBlock.header,
     parentHeaderHash: options.parentHash ?? baseBlock.header.parentHeaderHash,
@@ -250,8 +238,7 @@ function createTestBlock(
     priorStateRoot: options.stateRoot ?? baseBlock.header.priorStateRoot,
   });
   const block = Block.create({ ...baseBlock, header });
-  const view = toBlockView(block);
-  const headerHash = blake2b.hashBytes(Encoder.encodeObject(Header.Codec, view.header, spec));
+  const headerHash = blake2b.hashBytes(Encoder.encodeObject(Header.Codec, block.header, spec));
   return WithHash.new(headerHash.asOpaque<HeaderHash>(), block);
 }
 
@@ -268,9 +255,7 @@ async function setupTestDatabase(inBlocks: WithHash<HeaderHash, Block>[] = []): 
   // Insert blocks and set the last one as best
   for (let i = 0; i < blocks.length; i++) {
     const block = blocks[i];
-    const blockView = toBlockView(block.data);
-
-    await db.insertBlock(WithHash.new(block.hash, blockView));
+    await db.insertBlock(WithHash.new(block.hash, block.data));
   }
 
   // Set the last block as best

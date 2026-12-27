@@ -47,10 +47,8 @@ describe("Safrole Seal verification", () => {
         BANDERSNATCH_VRF_SIGNATURE_BYTES,
       ).asOpaque(),
     });
-    const headerView = header;
-
     const safroleSeal = new SafroleSeal(tinyChainSpec);
-    const result = await safroleSeal.verifyHeaderSeal(headerView, {
+    const result = await safroleSeal.verifyHeaderSeal(header, {
       currentValidatorData: TEST_VALIDATOR_DATA,
       sealingKeySeries: SEALING_KEYS,
       currentEntropy: Bytes.parseBytes(
@@ -92,10 +90,8 @@ describe("Safrole Seal verification", () => {
         BANDERSNATCH_VRF_SIGNATURE_BYTES,
       ).asOpaque(),
     });
-    const headerView = header;
-
     const safroleSeal = new SafroleSeal(tinyChainSpec);
-    const result = await safroleSeal.verifyHeaderSeal(headerView, {
+    const result = await safroleSeal.verifyHeaderSeal(header, {
       currentValidatorData: TEST_VALIDATOR_DATA,
       sealingKeySeries: SEALING_KEYS,
       currentEntropy: Bytes.parseBytes(

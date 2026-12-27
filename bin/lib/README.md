@@ -60,7 +60,7 @@ The following modules are available as subpath imports (e.g., `@typeberry/lib/bl
 - `state-merkleization` - State key encoding, serialization, and merkleization
 - `state-vectors` - State transition test vector types and codecs
 - `transition` - State transition functions, Safrole, MMR, and shuffling
-- `utils` - General utilities (numeric types, logging, comparator, JSON parser, listener)
+- `utils` - General utilities (numeric types, logging, comparator, JSON parser)
 
 ### Browser-safe crypto metadata
 

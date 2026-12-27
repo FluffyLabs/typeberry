@@ -12,7 +12,7 @@ import { Logger, Result, tryAsU32, version } from "@typeberry/utils";
 import { getChainSpec } from "./common.js";
 import { logHostEnvironment } from "./host-environment.js";
 import type { JamConfig } from "./jam-config.js";
-import { mainImporter, type NodeApi, type StateBackend } from "./main.js";
+import { main, type NodeApi, type StateBackend } from "./main.js";
 
 type Closer = () => Promise<void>;
 
@@ -147,7 +147,7 @@ export async function mainFuzz(fuzzConfig: FuzzConfig, withRelPath: (v: string) 
 
       const buildNode = (databaseBasePath: string | undefined) => {
         const isPersistent = databaseBasePath !== undefined;
-        return mainImporter(
+        return main(
           {
             ...config,
             isAuthoring: false,

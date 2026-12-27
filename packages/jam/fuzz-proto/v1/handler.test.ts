@@ -1,7 +1,7 @@
 import assert from "node:assert";
 import { describe, it, type Mock, mock } from "node:test";
 import { type Block, type HeaderHash, type StateRootHash, tryAsTimeSlot } from "@typeberry/block";
-import { testBlockView } from "@typeberry/block/test-helpers.js";
+import { testBlock } from "@typeberry/block/test-helpers.js";
 import { Bytes, BytesBlob } from "@typeberry/bytes";
 import { Decoder, Encoder } from "@typeberry/codec";
 import { tinyChainSpec } from "@typeberry/config";
@@ -117,7 +117,7 @@ describe("FuzzV1Target Handler", () => {
       // Complete handshake first
       await completeHandshake(mockMessageHandler, mockSender);
 
-      const header = testBlockView().header;
+      const header = testBlock().header;
       const keyvals = [
         KeyValue.create({
           key: Bytes.fill(31, 0x01),
@@ -174,12 +174,12 @@ describe("FuzzV1Target Handler", () => {
       const mockMessageHandler = new MockV1MessageHandler();
       const mockSender = new MockSender();
 
-      const testBlock = testBlockView();
+      const block = testBlock();
       const expectedStateRoot = Bytes.fill(32, 0xef).asOpaque<StateRootHash>();
 
       const incomingMessage: Message = {
         type: MessageType.ImportBlock,
-        value: testBlock,
+        value: block,
       };
 
       const expectedResponse: Message = {
@@ -209,12 +209,12 @@ describe("FuzzV1Target Handler", () => {
       const mockMessageHandler = new MockV1MessageHandler();
       const mockSender = new MockSender();
 
-      const testBlock = testBlockView();
+      const block = testBlock();
       const expectedError = ErrorMessage.create({ message: "test error" });
 
       const incomingMessage: Message = {
         type: MessageType.ImportBlock,
-        value: testBlock,
+        value: block,
       };
 
       const expectedResponse: Message = {

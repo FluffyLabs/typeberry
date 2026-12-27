@@ -179,12 +179,11 @@ export class OnChain {
   }
 
   async transition(block: Block, headerHash: HeaderHash): Promise<Result<Ok, StfError>> {
-    const headerView = block.header;
     const header = block.header;
     const timeSlot = header.timeSlotIndex;
 
     // reset the epoch cache state
-    if (headerView.epochMarker !== null) {
+    if (header.epochMarker !== null) {
       this.isReadyForNextEpoch = Promise.resolve(false);
     }
 
@@ -218,8 +217,8 @@ export class OnChain {
       entropy: newEntropyHash,
       extrinsic: block.extrinsic.tickets,
       punishSet: disputesRecords.punishSet,
-      epochMarker: headerView.epochMarker,
-      ticketsMarker: headerView.ticketsMarker,
+      epochMarker: header.epochMarker,
+      ticketsMarker: header.ticketsMarker,
     });
     if (safroleResult.isError) {
       return stfError(StfErrorKind.Safrole, safroleResult);

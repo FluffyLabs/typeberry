@@ -34,9 +34,9 @@ export class SafroleSeal {
    * Note the verification needs to be done AFTER the state transition,
    * hence the state is passed as an argument for more control.
    */
-  async verifyHeaderSeal(headerView: Header, state: SafroleSealState): Promise<Result<EntropyHash, SafroleSealError>> {
+  async verifyHeaderSeal(header: Header, state: SafroleSealState): Promise<Result<EntropyHash, SafroleSealError>> {
     // we use transitioned keys already
-    const validatorIndex = headerView.bandersnatchBlockAuthorIndex;
+    const validatorIndex = header.bandersnatchBlockAuthorIndex;
     const authorKeys = state.currentValidatorData.at(validatorIndex);
 
     if (authorKeys === undefined) {
@@ -46,15 +46,15 @@ export class SafroleSeal {
       );
     }
 
-    const timeSlot = headerView.timeSlotIndex;
+    const timeSlot = header.timeSlotIndex;
     const sealingKeys = state.sealingKeySeries;
     const entropy = state.currentEntropy;
 
     if (sealingKeys.kind === SafroleSealingKeysKind.Tickets) {
-      return await this.verifySealWithTicket(sealingKeys.tickets, timeSlot, entropy, authorKeys, headerView);
+      return await this.verifySealWithTicket(sealingKeys.tickets, timeSlot, entropy, authorKeys, header);
     }
 
-    return await this.verifySealWithKeys(sealingKeys.keys, timeSlot, entropy, authorKeys, headerView);
+    return await this.verifySealWithKeys(sealingKeys.keys, timeSlot, entropy, authorKeys, header);
   }
 
   /** Regular (non-fallback) mode of Safrole. */
@@ -63,7 +63,7 @@ export class SafroleSeal {
     timeSlot: TimeSlot,
     entropy: EntropyHash,
     validatorData: ValidatorData,
-    headerView: Header,
+    header: Header,
   ): Promise<Result<EntropyHash, SafroleSealError>> {
     const index = timeSlot % tickets.length;
     const ticket = tickets.at(index);
@@ -76,10 +76,10 @@ export class SafroleSeal {
     const authorKey = validatorData.bandersnatch;
     const result = await bandersnatchVrf.verifyHeaderSeals(
       authorKey ?? BANDERSNATCH_ZERO_KEY,
-      headerView.seal,
+      header.seal,
       payload,
-      encodeUnsealedHeader(headerView, this.chainSpec),
-      headerView.entropySource,
+      encodeUnsealedHeader(header, this.chainSpec),
+      header.entropySource,
       BytesBlob.blobFrom(JAM_ENTROPY),
     );
 
@@ -104,7 +104,7 @@ export class SafroleSeal {
     timeSlot: TimeSlot,
     entropy: EntropyHash,
     authorKey: ValidatorData,
-    headerView: Header,
+    header: Header,
   ): Promise<Result<EntropyHash, SafroleSealError>> {
     const index = timeSlot % keys.length;
     const sealingKey = keys.at(index);
@@ -120,10 +120,10 @@ export class SafroleSeal {
     const payload = BytesBlob.blobFromParts(JAM_FALLBACK_SEAL, entropy.raw);
     const result = await bandersnatchVrf.verifyHeaderSeals(
       authorBandersnatchKey,
-      headerView.seal,
+      header.seal,
       payload,
-      encodeUnsealedHeader(headerView, this.chainSpec),
-      headerView.entropySource,
+      encodeUnsealedHeader(header, this.chainSpec),
+      header.entropySource,
       BytesBlob.blobFrom(JAM_ENTROPY),
     );
 

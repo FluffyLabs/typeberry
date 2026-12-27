@@ -8,9 +8,8 @@ import {
   type TimeSlot,
   tryAsTimeSlot,
 } from "@typeberry/block";
-import { testBlockView } from "@typeberry/block/test-helpers.js";
+import { testBlock } from "@typeberry/block/test-helpers.js";
 import { Bytes } from "@typeberry/bytes";
-import { Decoder, Encoder } from "@typeberry/codec";
 import { tinyChainSpec } from "@typeberry/config";
 import { Blake2b, HASH_SIZE, keccak, WithHash } from "@typeberry/crypto";
 import { InMemoryBlocks } from "@typeberry/database";
@@ -28,12 +27,6 @@ describe("Block Verifier", async () => {
   const spec = tinyChainSpec;
   const hasher = TransitionHasher.new(await keccak.KeccakHasher.create(), await Blake2b.createHasher());
 
-  const toBlockView = (block: Block): Block => {
-    const encodedBlock = Encoder.encodeObject(Block.Codec, block, spec);
-    const blockView = Decoder.decodeObject(Block.Codec, encodedBlock, spec);
-    return blockView;
-  };
-
   const prepareBlocksDb = (
     db: InMemoryBlocks,
     {
@@ -48,14 +41,13 @@ describe("Block Verifier", async () => {
       prepareStateRoot?: boolean;
     } = {},
   ) => {
-    const baseBlock = testBlockView();
+    const baseBlock = testBlock();
     const timeSlotIndex = timeSlot ?? DEFAULT_TIME_SLOT;
     const header = Header.create({ ...baseBlock.header, timeSlotIndex });
     const block = Block.create({ ...baseBlock, header });
-    const blockView = toBlockView(block);
     const headerHashOrDefault = headerHash ?? DEFAULT_HEADER_HASH;
     const stateRoot = stateRootHash ?? DEFAULT_STATE_ROOT;
-    db.insertBlock(WithHash.new(headerHashOrDefault, blockView));
+    db.insertBlock(WithHash.new(headerHashOrDefault, block));
     if (prepareStateRoot) {
       db.setPostStateRoot(headerHashOrDefault, stateRoot);
     }
@@ -73,10 +65,10 @@ describe("Block Verifier", async () => {
     priorStateRootHash?: StateRootHash;
     correctExtrinsic?: boolean;
   } = {}) => {
-    const block = testBlockView();
+    const block = testBlock();
 
     const extrinsicHash = correctExtrinsic
-      ? hasher.extrinsic(testBlockView().extrinsic, spec).hash
+      ? hasher.extrinsic(testBlock().extrinsic, spec).hash
       : DEFAULT_EXTRINSIC_HASH;
 
     const header = Header.create({
@@ -96,7 +88,7 @@ describe("Block Verifier", async () => {
     const blockVerifier = BlockVerifier.new(hasher, blocksDb, spec);
     const block = prepareBlock({ parentHash: Bytes.fill(HASH_SIZE, 8).asOpaque() });
 
-    const result = await blockVerifier.verifyBlock(toBlockView(block));
+    const result = await blockVerifier.verifyBlock(block);
 
     deepEqual(
       result,
@@ -114,7 +106,7 @@ describe("Block Verifier", async () => {
     const blockVerifier = BlockVerifier.new(hasher, blocksDb, spec);
     const block = prepareBlock({ timeSlot: tryAsTimeSlot(timeSlot - 2) });
 
-    const result = await blockVerifier.verifyBlock(toBlockView(block));
+    const result = await blockVerifier.verifyBlock(block);
 
     deepEqual(
       result,
@@ -128,7 +120,7 @@ describe("Block Verifier", async () => {
     const blockVerifier = BlockVerifier.new(hasher, blocksDb, spec);
     const block = prepareBlock({ correctExtrinsic: false });
 
-    const result = await blockVerifier.verifyBlock(toBlockView(block));
+    const result = await blockVerifier.verifyBlock(block);
 
     deepEqual(
       result,
@@ -153,7 +145,7 @@ describe("Block Verifier", async () => {
       correctExtrinsic: true,
     });
 
-    const result = await blockVerifier.verifyBlock(toBlockView(block));
+    const result = await blockVerifier.verifyBlock(block);
 
     deepEqual(
       result,
@@ -177,7 +169,7 @@ describe("Block Verifier", async () => {
       correctExtrinsic: true,
     });
 
-    const result = await blockVerifier.verifyBlock(toBlockView(block));
+    const result = await blockVerifier.verifyBlock(block);
 
     deepEqual(
       result,
@@ -198,7 +190,7 @@ describe("Block Verifier", async () => {
       correctExtrinsic: true,
     });
 
-    const result = await blockVerifier.verifyBlock(toBlockView(block));
+    const result = await blockVerifier.verifyBlock(block);
 
     const expectedResult = "0x81201f77f6a370731846cae2cbe3cf462c05feacebc3c546347fa4e442fd4fad";
     deepEqual(result, Result.ok(Bytes.parseBytes(expectedResult, HASH_SIZE).asOpaque()));

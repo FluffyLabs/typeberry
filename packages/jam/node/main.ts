@@ -259,6 +259,3 @@ export async function main(
     },
   };
 }
-
-/** Alias used by fuzz target (always runs without networking or authorship). */
-export const mainImporter = main;

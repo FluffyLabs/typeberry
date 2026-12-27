@@ -3,7 +3,10 @@ import { SignedTicket } from "@typeberry/block/tickets.js";
 import { Bytes } from "@typeberry/bytes";
 import { BANDERSNATCH_PROOF_BYTES } from "@typeberry/crypto/browser.js";
 import type { WithHash } from "@typeberry/crypto/hash.js";
-import { Listener, Logger } from "@typeberry/utils";
+import { Logger } from "@typeberry/utils";
+import { Listener } from "./listener.js";
+
+export { Listener } from "./listener.js";
 
 const logger = Logger.new(import.meta.filename, "networking-offline");
 

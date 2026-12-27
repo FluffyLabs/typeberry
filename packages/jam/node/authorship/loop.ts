@@ -146,13 +146,9 @@ export async function startAuthorship(params: {
 
         logger.log`${logPrefix} Creating block using ${logId} (valIdx: ${validatorIndex})`;
         const currentEpochTickets = verifiedPool.getForEpoch(epochData.epoch);
-        const newBlock = await generator.nextBlockView(
-          validatorIndex,
-          key.bandersnatchSecret,
-          sealPayload,
-          newTimeSlot,
-          [...currentEpochTickets],
-        );
+        const newBlock = await generator.nextBlock(validatorIndex, key.bandersnatchSecret, sealPayload, newTimeSlot, [
+          ...currentEpochTickets,
+        ]);
         if (abortController.signal.aborted) {
           break;
         }

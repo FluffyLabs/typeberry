@@ -76,17 +76,6 @@ export class BlockGenerator {
     };
   }
 
-  async nextBlockView(
-    validatorIndex: ValidatorIndex,
-    bandersnatchSecret: BandersnatchSecretSeed,
-    sealPayload: BlockSealInput,
-    timeSlot: TimeSlot,
-    pendingTickets: { ticket: SignedTicket; id: EntropyHash }[] = [],
-  ): Promise<Block> {
-    const newBlock = await this.nextBlock(validatorIndex, bandersnatchSecret, sealPayload, timeSlot, pendingTickets);
-    return newBlock;
-  }
-
   /**
    * Returns y(H_S) part of the VRF signature.
    *

@@ -2,7 +2,7 @@ import assert from "node:assert";
 import * as fs from "node:fs";
 import { afterEach, before, beforeEach, describe, it } from "node:test";
 import { Header } from "@typeberry/block";
-import { testBlockView } from "@typeberry/block/test-helpers.js";
+import { testBlock } from "@typeberry/block/test-helpers.js";
 import { Bytes } from "@typeberry/bytes";
 import { Encoder } from "@typeberry/codec";
 import { tinyChainSpec } from "@typeberry/config";
@@ -64,7 +64,7 @@ describe("Fjall blocks database", () => {
     const root = await FjallRoot.open(tmpDir, { ephemeral: true });
     const blocks = await FjallBlocks.open(tinyChainSpec, root);
     try {
-      const block = testBlockView();
+      const block = testBlock();
       const headerHash = blake2b.hashBytes(Encoder.encodeObject(Header.Codec, block.header, tinyChainSpec)).asOpaque();
       await blocks.insertBlock(WithHash.new(headerHash, block));
 

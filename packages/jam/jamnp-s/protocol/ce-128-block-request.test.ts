@@ -1,7 +1,7 @@
 import assert from "node:assert";
 import { before, describe, it } from "node:test";
 import { Block, type HeaderHash } from "@typeberry/block";
-import { testBlockView } from "@typeberry/block/test-helpers.js";
+import { testBlock } from "@typeberry/block/test-helpers.js";
 import { Encoder } from "@typeberry/codec";
 import { tinyChainSpec } from "@typeberry/config";
 import { Blake2b } from "@typeberry/crypto";
@@ -18,7 +18,7 @@ before(async () => {
 });
 
 const MAX_BLOCKS = tryAsU32(10);
-const TEST_BLOCK_VIEW = testBlockView();
+const TEST_BLOCK = testBlock();
 
 describe("CE 128: Block Request", () => {
   it("sends a block request and receives a sequence of blocks", async () => {
@@ -39,11 +39,11 @@ describe("CE 128: Block Request", () => {
 
     assert.deepStrictEqual(
       `${receivedData.map((x) => Encoder.encodeObject(Block.Codec, x, tinyChainSpec))}`,
-      `${[TEST_BLOCK_VIEW, TEST_BLOCK_VIEW].map((x) => Encoder.encodeObject(Block.Codec, x, tinyChainSpec))}`,
+      `${[TEST_BLOCK, TEST_BLOCK].map((x) => Encoder.encodeObject(Block.Codec, x, tinyChainSpec))}`,
     );
   });
 });
 
 const getBlockSequence = (_streamId: StreamId, _hash: HeaderHash, _direction: Direction, _maxBlocks: U32): Block[] => {
-  return [TEST_BLOCK_VIEW, TEST_BLOCK_VIEW];
+  return [TEST_BLOCK, TEST_BLOCK];
 };

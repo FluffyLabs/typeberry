@@ -1,7 +1,6 @@
 export * from "./comparator.js";
 export * from "./debug.js";
 export * from "./json-parser/index.js";
-export * from "./listener.js";
 export * from "./logger.js";
 export * from "./logger-options.js";
 export * from "./numbers.js";

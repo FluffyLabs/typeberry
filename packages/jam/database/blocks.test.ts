@@ -1,7 +1,7 @@
 import assert from "node:assert";
 import { before, describe, it } from "node:test";
 import { Header } from "@typeberry/block";
-import { testBlockView } from "@typeberry/block/test-helpers.js";
+import { testBlock } from "@typeberry/block/test-helpers.js";
 import { Bytes } from "@typeberry/bytes";
 import { Encoder } from "@typeberry/codec";
 import { tinyChainSpec } from "@typeberry/config";
@@ -40,7 +40,7 @@ describe("InMemoryDatabase", () => {
 
   it("should store and retrieve a block", () => {
     const db = InMemoryBlocks.new();
-    const block = testBlockView();
+    const block = testBlock();
     const headerHash = blake2b.hashBytes(Encoder.encodeObject(Header.Codec, block.header, tinyChainSpec)).asOpaque();
     db.insertBlock(WithHash.new(headerHash, block));
 
