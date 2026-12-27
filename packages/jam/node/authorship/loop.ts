@@ -16,7 +16,7 @@ import type { ValidatorData } from "@typeberry/state";
 import { Logger, tryAsU64, type U32 } from "@typeberry/utils";
 import { BlockGenerator } from "./block-generator.js";
 import { type EpochData, EpochTracker } from "./epoch-tracker.js";
-import { TicketGenerator } from "./ticket-generator/index.js";
+import { TicketGenerator } from "./ticket-generator.js";
 import { BandersnatchTicketValidator } from "./ticket-validator.js";
 
 const logger = Logger.new(import.meta.filename, "author");
@@ -178,7 +178,7 @@ export async function startAuthorship(params: {
     ticketValidator: sharedValidator,
     async stop() {
       abortController.abort();
-      await ticketGenerator.destroy();
+      ticketGenerator.destroy();
       await loop;
       logger.info`🎁 Block Authorship finished.`;
     },

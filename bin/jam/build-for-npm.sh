@@ -1,8 +1,7 @@
 #!/bin/bash
 set -ex
 
-# Compiles Typeberry into ./dist/jam using @vercel/ncc (plus the single
-# ticket-generator worker_threads bundle).
+# Compiles Typeberry into ./dist/jam using @vercel/ncc.
 
 VERSION=$(node -p "require('./package.json').version")
 DESCRIPTION=$(node -p "require('./package.json').description")
@@ -32,20 +31,13 @@ if [ -n "$VERSION_SHA" ]; then
   npm pkg set version="$VERSION" -w packages/core/utils
 fi
 
-BUILD="npx @vercel/ncc build -a -s -e @matrixai/quic -e @fjall-js/fjall -e tsx/esm/api"
+BUILD="npx @vercel/ncc build -a -s -e @matrixai/quic -e @fjall-js/fjall"
 $BUILD ./bin/jam/index.ts -o $DIST_FOLDER
-$BUILD ./packages/jam/node/authorship/ticket-generator/bootstrap-main.ts -o $DIST_FOLDER/ticket-generator
 
 cp ./LICENSE $DIST_FOLDER/
 cp ./README.md $DIST_FOLDER/
 
 cd $DIST_FOLDER
-mv ticket-generator/index.js ./bootstrap-ticket-generator.mjs
-mv ticket-generator/index.js.map ./bootstrap-ticket-generator.mjs.map
-sed "\$ s|sourceMappingURL=index.js.map|sourceMappingURL=bootstrap-ticket-generator.mjs.map|" ./bootstrap-ticket-generator.mjs > ./bootstrap-ticket-generator.mjs.tmp && mv ./bootstrap-ticket-generator.mjs.tmp ./bootstrap-ticket-generator.mjs
-rm -f ticket-generator/*.mjs
-tar cf - -C ticket-generator . | tar xf -
-rm -rf ./ticket-generator
 
 cp **/*.wasm ./ || true
 

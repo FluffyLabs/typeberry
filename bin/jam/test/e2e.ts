@@ -66,7 +66,7 @@ test("JAM Node network connection", { timeout: TEST_TIMEOUT }, async () => {
   }
 });
 
-test("JAM Node ticket distribution with Fjall and worker threads", { timeout: 120_000 }, async () => {
+test("JAM Node ticket distribution with Fjall", { timeout: 120_000 }, async () => {
   const VALIDATOR_COUNT = tinyChainSpec.validatorsCount;
   const TICKETS_PER_VALIDATOR = tinyChainSpec.ticketsPerValidator;
   const TICKET_TEST_TIMEOUT = 110_000; // Shorter than test timeout (120s) to allow cleanup
@@ -74,7 +74,7 @@ test("JAM Node ticket distribution with Fjall and worker threads", { timeout: 12
   const testDbParentPath = "./test-db-e2e-ticket-distribution";
 
   try {
-    // Start 6 individual validator nodes, each with its own persistent fjall database and worker threads.
+    // Start 6 individual validator nodes, each with its own persistent fjall database.
     for (let i = 0; i < VALIDATOR_COUNT; i++) {
       const dbPath = `${testDbParentPath}/validator-${i}`;
       const proc = await start({

@@ -8,10 +8,6 @@ const toGiB = (bytes: number) => `${(bytes / 1024 ** 3).toFixed(1)} GiB`;
 /**
  * Log details about the host the node is running on (cpu, memory, platform)
  * and the memory limits that apply to the process.
- *
- * Call this once from the main thread. Worker threads share the same OS process,
- * so the host/cgroup/ulimit values are identical for them; use `logHeapLimit`
- * to log the per-isolate V8 heap limit instead.
  */
 export function logHostEnvironment(logger: Logger): void {
   const cpus = os.cpus();
@@ -33,33 +29,6 @@ export function logHostEnvironment(logger: Logger): void {
   if (addressSpaceLimit !== null) {
     logger.info`🚧 Address space limit (ulimit -v): ${toGiB(addressSpaceLimit)}.`;
   }
-}
-
-/**
- * Log just this isolate's V8 heap limit, labelled with the worker name.
- *
- * Worker threads get their own V8 isolate, so this can differ from the main
- * thread. Everything else (cpu, host/cgroup/ulimit memory) is process-wide and
- * already logged by `logHostEnvironment` on the main thread.
- */
-export function logHeapLimit(logger: Logger, workerName: string): void {
-  logger.info`📦 V8 heap limit (${workerName}): ${toGiB(v8.getHeapStatistics().heap_size_limit)}.`;
-}
-
-/**
- * `resourceLimits` to pass to `new Worker(...)` so the worker isolate gets the
- * same heap budget as the main thread.
- *
- * Worker threads run in their own V8 isolate and do not reliably inherit the
- * main thread's `--max-old-space-size` (set via NODE_OPTIONS). Without this they
- * fall back to V8's default (~2 GiB) and abort with SIGABRT (exit code 134) once
- * they outgrow it. Call this on the main thread at spawn time so we propagate
- * whatever limit the process was actually started with.
- */
-export function workerResourceLimits(): { maxOldGenerationSizeMb: number } {
-  return {
-    maxOldGenerationSizeMb: Math.floor(v8.getHeapStatistics().heap_size_limit / 1024 ** 2),
-  };
 }
 
 /** Read the cgroup (v2, then v1) memory limit in bytes, or null if unlimited / unavailable. */

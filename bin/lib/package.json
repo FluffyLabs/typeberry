@@ -33,7 +33,7 @@
     "@fluffylabs/anan-as": "^1.4.0",
     "@noble/ed25519": "3.3.0",
     "hash-wasm": "4.13.0",
-    "@typeberry/native": "0.6.1",
+    "@typeberry/native": "0.6.1-7daf2ef",
     "@typeberry/block": "*",
     "@typeberry/bytes": "*",
     "@typeberry/codec": "*",

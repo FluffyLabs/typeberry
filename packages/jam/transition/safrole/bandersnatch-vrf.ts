@@ -101,6 +101,7 @@ async function verifyTickets(
   epochRoot: BandersnatchRingRoot,
   tickets: readonly SignedTicket[],
   entropy: EntropyHash,
+  options?: { maxThreads?: number; signal?: AbortSignal },
 ): Promise<{ isValid: boolean; tickets: EntropyHash[] }> {
   const contextLength = entropy.length + JAM_TICKET_SEAL.length + 1;
 
@@ -112,11 +113,12 @@ async function verifyTickets(
     ),
   ).raw;
 
-  const verificationResult = bandersnatchWasm.batchVerifyTickets(
+  const verificationResult = await bandersnatchWasm.batchVerifyTicketsAsync(
     numberOfValidators,
     epochRoot.raw,
     ticketsData,
     contextLength,
+    options,
   );
   const isValid = verificationResult[RESULT_INDEX] === ResultValues.Ok;
   const chunks = BytesBlob.blobFrom(verificationResult.subarray(1)).chunks(HASH_SIZE);
@@ -166,6 +168,7 @@ async function generateTickets(
   secrets: readonly BandersnatchSecretSeed[],
   entropy: EntropyHash,
   ticketsPerValidator: number,
+  options?: { maxThreads?: number; signal?: AbortSignal },
 ): Promise<Result<SignedTicket[][], null>> {
   if (proverKeyIndices.length !== secrets.length) {
     return Result.error(null, () => "proverKeyIndices and secrets must have the same length");
@@ -178,19 +181,20 @@ async function generateTickets(
   const ringKeysData = BytesBlob.blobFromParts(ringKeys.map((k) => k.raw)).raw;
   const secretSeedsData = BytesBlob.blobFromParts(secrets.map((s) => s.raw)).raw;
 
-  const result = bandersnatchWasm.batchGenerateRingVrfForValidators(
+  const result = await bandersnatchWasm.batchGenerateRingVrfForValidatorsAsync(
     ringKeysData,
     Uint32Array.from(proverKeyIndices),
     secretSeedsData,
     SEED_SIZE,
     inputsData,
     vrfInputDataLen,
+    options,
   );
 
   return parseTicketsBatchOutput(result, proverKeyIndices.length, ticketsPerValidator);
 }
 
-export function buildTicketVrfInputs(
+function buildTicketVrfInputs(
   entropy: EntropyHash,
   ticketsPerValidator: number,
 ): { inputsData: Uint8Array; vrfInputDataLen: number } {
@@ -204,7 +208,7 @@ export function buildTicketVrfInputs(
   };
 }
 
-export function parseTicketsBatchOutput(
+function parseTicketsBatchOutput(
   result: Uint8Array,
   numValidators: number,
   ticketsPerValidator: number,

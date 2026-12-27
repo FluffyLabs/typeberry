@@ -313,9 +313,26 @@ describe("Bandersnatch verification", () => {
         commitment.ok,
         genResult.ok[0],
         entropy,
+        { maxThreads: 2 },
       );
 
       assert.ok(verifyResult.isValid, "Generated tickets should pass verification");
+    });
+
+    it("should respect AbortSignal cancellation", async () => {
+      const secrets = [0, 1, 2].map((i) => Bytes.fill(SEED_SIZE, i).asOpaque());
+      const ringKeys = secrets.map((secret) => deriveBandersnatchPublicKey(secret));
+      const entropy = Bytes.fill(HASH_SIZE, 123).asOpaque();
+      const controller = new AbortController();
+      controller.abort();
+
+      await assert.rejects(
+        bandersnatchVrf.generateTickets(ringKeys, [0], [secrets[0]], entropy, 1, {
+          maxThreads: 1,
+          signal: controller.signal,
+        }),
+        { name: "AbortError" },
+      );
     });
   });
 });
