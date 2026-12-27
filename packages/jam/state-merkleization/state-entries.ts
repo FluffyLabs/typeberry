@@ -92,6 +92,8 @@ export class StateEntries {
   }
 
   private wasmTrie: IncrementalStateTrie | null = null;
+  private cachedRootHash: StateRootHash | null = null;
+  private rootComputedCount = 0;
 
   private constructor(private readonly dictionary: TruncatedHashDictionary<StateKey, BytesBlob>) {}
 
@@ -138,14 +140,19 @@ export class StateEntries {
 
   /** Modify underlying entries dictionary with given update. */
   applyUpdate(stateEntriesUpdate: Iterable<StateEntryUpdate>) {
+    this.cachedRootHash = null;
     const ops: TrieBatchOp[] | null = this.wasmTrie !== null ? [] : null;
     for (const [action, key, value] of stateEntriesUpdate) {
       if (action === StateEntryUpdateAction.Insert) {
         this.dictionary.set(key, value);
-        if (ops !== null) ops.push({ op: 1, key: key.raw, value: value.raw });
+        if (ops !== null) {
+          ops.push({ op: 1, key: key.raw, value: value.raw });
+        }
       } else if (action === StateEntryUpdateAction.Remove) {
         this.dictionary.delete(key);
-        if (ops !== null) ops.push({ op: 0, key: key.raw });
+        if (ops !== null) {
+          ops.push({ op: 0, key: key.raw });
+        }
       } else {
         assertNever(action);
       }
@@ -157,19 +164,39 @@ export class StateEntries {
 
   /** https://graypaper.fluffylabs.dev/#/68eaa1f/391600391600?v=0.6.4 */
   getRootHash(_blake2b: Blake2b): StateRootHash {
-    if (this.wasmTrie === null) {
-      const trie = getTrieEngineSync().createTrie();
-      const ops: TrieBatchOp[] = [];
-      for (const [key, value] of this) {
-        ops.push({ op: 1, key: key.raw, value: value.raw });
-      }
-      if (ops.length > 0) {
-        trie.applyBatch(ops);
-      }
-      this.wasmTrie = trie;
+    if (this.cachedRootHash !== null) {
+      return this.cachedRootHash;
     }
 
-    return Bytes.fromBlob(this.wasmTrie.rootHash(), HASH_SIZE).asOpaque();
+    if (this.wasmTrie !== null) {
+      this.cachedRootHash = Bytes.fromBlob(this.wasmTrie.rootHash(), HASH_SIZE).asOpaque();
+      return this.cachedRootHash;
+    }
+
+    if (this.rootComputedCount < 2) {
+      // One-shot fast path: avoids allocating a persistent WASM trie handle
+      // for short-lived StateEntries (e.g. test vectors pre/post state, genesis, snapshots).
+      const entries: [Uint8Array, Uint8Array][] = [];
+      for (const [key, value] of this) {
+        entries.push([key.raw, value.raw]);
+      }
+      this.rootComputedCount += 1;
+      this.cachedRootHash = Bytes.fromBlob(getTrieEngineSync().computeStateRoot(entries), HASH_SIZE).asOpaque();
+      return this.cachedRootHash;
+    }
+
+    // Mutated after initial root computation: promote to persistent incremental WASM trie.
+    const trie = getTrieEngineSync().createTrie();
+    const ops: TrieBatchOp[] = [];
+    for (const [key, value] of this) {
+      ops.push({ op: 1, key: key.raw, value: value.raw });
+    }
+    if (ops.length > 0) {
+      trie.applyBatch(ops);
+    }
+    this.wasmTrie = trie;
+    this.cachedRootHash = Bytes.fromBlob(trie.rootHash(), HASH_SIZE).asOpaque();
+    return this.cachedRootHash;
   }
 }
 
