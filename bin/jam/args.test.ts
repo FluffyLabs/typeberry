@@ -1,6 +1,6 @@
 import assert from "node:assert";
 import { describe, it } from "node:test";
-import { NODE_DEFAULTS } from "@typeberry/config/node/index.js";
+import { KnownChainSpec, NODE_DEFAULTS } from "@typeberry/config/node/index.js";
 import { tryAsU16 } from "@typeberry/utils";
 import { deepEqual } from "@typeberry/utils/test.js";
 import { Command, parseArgs, type SharedOptions } from "./args.js";
@@ -75,6 +75,61 @@ describe("CLI", () => {
       args: {
         ...defaultOptions,
         dbPath: "/tmp/jam-db",
+      },
+    });
+  });
+
+  it("should parse in-memory option", () => {
+    const args = parse(["--in-memory"]);
+    deepEqual(args, {
+      command: Command.Run,
+      args: {
+        ...defaultOptions,
+        inMemory: true,
+      },
+    });
+  });
+
+  it("should reject combining db-path and in-memory", () => {
+    assert.throws(
+      () => {
+        parse(["--db-path=/tmp/jam-db", "--in-memory"]);
+      },
+      {
+        message: "Cannot specify both --db-path and --in-memory.",
+      },
+    );
+  });
+
+  it("should parse flavor option", () => {
+    const args = parse(["--flavor=full"]);
+    deepEqual(args, {
+      command: Command.Run,
+      args: {
+        ...defaultOptions,
+        flavor: KnownChainSpec.Full,
+      },
+    });
+  });
+
+  it("should reject invalid flavor option", () => {
+    assert.throws(
+      () => {
+        parse(["--flavor=huge"]);
+      },
+      {
+        message: "Invalid flavor: 'huge', expected 'tiny' or 'full'.",
+      },
+    );
+  });
+
+  it("should parse chain-spec option with rel path", () => {
+    const args = parse(["--chain-spec=./chain-spec.json"]);
+    deepEqual(args, {
+      command: Command.Run,
+      args: {
+        ...defaultOptions,
+        chainSpec: ".././chain-spec.json",
       },
     });
   });

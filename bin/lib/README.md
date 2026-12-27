@@ -43,19 +43,24 @@ const keypair = await ed25519.generateKeypair();
 
 The following modules are available as subpath imports (e.g., `@typeberry/lib/block`):
 
-- `block` - Block structures, types, and JSON serialization
-- `bytes` - Byte array utilities
+- `block` - Block structures and types
+- `block-json` - JSON serialization and deserialization for JAM block structures
+- `bytes` - Byte and bit-vector utilities
 - `codec` - JAM/GP codec implementation
-- `config` - Chain specification and configuration types
-- `crypto` - Cryptographic primitives (Blake2b, Keccak, Ed25519, Bandersnatch, BLS)
+- `collections` - Fixed-size arrays, sorted arrays/sets, and hash dictionaries/sets
+- `config` - Chain specification, JIP-4 chain spec (`JipChainSpec`), and network types
+- `crypto` - Cryptographic primitives (Blake2b, Keccak, Ed25519, Bandersnatch, BLS, trie)
 - `crypto-browser` - Browser-safe cryptographic sizes and opaque data types
 - `database` - In-memory database abstractions
 - `fuzz-proto` - Fuzzing protocol codec and types
 - `networking-offline` - Programmatically controlled offline JAM networking implementation
 - `pvm` - PVM interface, host calls, and Ananas interpreter
-- `state` - State management, merkleization, JSON serialization, and test vector types
+- `state` - State management and data structures
+- `state-json` - JSON serialization and deserialization for JAM state dumps
+- `state-merkleization` - State key encoding, serialization, and merkleization
+- `state-vectors` - State transition test vector types and codecs
 - `transition` - State transition functions, Safrole, MMR, and shuffling
-- `utils` - General utilities (numeric types, logging, collections, ordering, JSON parser)
+- `utils` - General utilities (numeric types, logging, comparator, JSON parser, listener)
 
 ### Browser-safe crypto metadata
 

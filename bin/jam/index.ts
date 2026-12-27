@@ -1,7 +1,7 @@
 // biome-ignore-all lint/suspicious/noConsole: bin file
 
 import { Bootnode } from "@typeberry/config";
-import { KnownChainSpec, loadConfig, workspacePathFix } from "@typeberry/config/node/index.js";
+import { KnownChainSpec, loadChainSpec, loadConfig, workspacePathFix } from "@typeberry/config/node/index.js";
 import { Blake2b, ed25519 } from "@typeberry/crypto";
 import { deriveEd25519SecretKey } from "@typeberry/crypto/key-derivation.js";
 import { altNameRaw } from "@typeberry/jamnp-s";
@@ -78,8 +78,16 @@ async function prepareConfigFile(
 ): Promise<JamConfig> {
   const { nodeName: defaultNodeName } = args.args;
   const loadedConfig = loadConfig(args.args.config, withRelPath);
-  const nodeConfig =
-    args.args.dbPath !== undefined ? { ...loadedConfig, databaseBasePath: args.args.dbPath } : loadedConfig;
+  const nodeConfig = {
+    ...loadedConfig,
+    ...(args.args.flavor !== undefined ? { flavor: args.args.flavor } : {}),
+    ...(args.args.chainSpec !== undefined ? { chainSpec: loadChainSpec(args.args.chainSpec) } : {}),
+    ...(args.args.inMemory === true
+      ? { databaseBasePath: undefined }
+      : args.args.dbPath !== undefined
+        ? { databaseBasePath: args.args.dbPath }
+        : {}),
+  };
   const nodeName = args.command === Command.Dev ? devNodeName(defaultNodeName, args.args.index) : defaultNodeName;
 
   const devPortShift = getPortShift(args);

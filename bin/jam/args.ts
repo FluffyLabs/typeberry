@@ -1,12 +1,15 @@
 import { parseArgs as parseCliArgs } from "node:util";
-import { DEFAULT_CONFIG, DEV_TINY_CONFIG, NODE_DEFAULTS } from "@typeberry/config/node/index.js";
+import { DEFAULT_CONFIG, DEV_TINY_CONFIG, KnownChainSpec, NODE_DEFAULTS } from "@typeberry/config/node/index.js";
 import { logger } from "@typeberry/node";
 import { isU16, type U16, version } from "@typeberry/utils";
 
 export const ARGS = {
   NAME: "name",
   CONFIG: "config",
+  FLAVOR: "flavor",
+  CHAIN_SPEC: "chain-spec",
   DB_PATH: "db-path",
+  IN_MEMORY: "in-memory",
   FAST_FORWARD: "fast-forward",
   INIT_GENESIS_FROM_ANCESTRY: "init-genesis-from-ancestry",
 } as const;
@@ -27,7 +30,10 @@ Options:
   --${ARGS.CONFIG}              Configuration directives. If specified more than once, they are evaluated and merged from left to right.
                         A directive can be a path to a config file, an inline JSON object, or one of predefined configs ['${DEV_TINY_CONFIG}', '${DEFAULT_CONFIG}'].
                         [default: ${NODE_DEFAULTS.config}]
+  --${ARGS.FLAVOR}              Override chain spec flavor ('${KnownChainSpec.Tiny}' or '${KnownChainSpec.Full}').
+  --${ARGS.CHAIN_SPEC}          Override JIP-4 chain spec from a JSON file.
   --${ARGS.DB_PATH}             Override database base directory.
+  --${ARGS.IN_MEMORY}           Use an in-memory database (disables persistent storage).
   --${ARGS.FAST_FORWARD}        (dev mode only) Generate blocks as fast as possible without waiting for real time.
   --${ARGS.INIT_GENESIS_FROM_ANCESTRY}  (fuzz-target only) Skip parent hash and state root verification.
 `;
@@ -49,7 +55,10 @@ export enum Command {
 export type SharedOptions = {
   nodeName: string;
   config: string[];
+  flavor?: KnownChainSpec;
+  chainSpec?: string;
   dbPath?: string;
+  inMemory?: boolean;
 };
 
 export type Arguments =
@@ -94,7 +103,10 @@ export function parseArgs(input: string[], withRelPath: (v: string) => string): 
       help: { type: "boolean", short: "h" },
       [ARGS.NAME]: { type: "string" },
       [ARGS.CONFIG]: { type: "string", multiple: true },
+      [ARGS.FLAVOR]: { type: "string" },
+      [ARGS.CHAIN_SPEC]: { type: "string" },
       [ARGS.DB_PATH]: { type: "string" },
+      [ARGS.IN_MEMORY]: { type: "boolean" },
       [ARGS.FAST_FORWARD]: { type: "boolean" },
       [ARGS.INIT_GENESIS_FROM_ANCESTRY]: { type: "boolean" },
     },
@@ -110,13 +122,35 @@ export function parseArgs(input: string[], withRelPath: (v: string) => string): 
   const isFastForward = values[ARGS.FAST_FORWARD];
   const initGenesisFromAncestry = values[ARGS.INIT_GENESIS_FROM_ANCESTRY];
 
+  const parseFlavor = (): KnownChainSpec | undefined => {
+    const raw = values[ARGS.FLAVOR];
+    if (raw === undefined || raw === "") {
+      return undefined;
+    }
+    if (raw === KnownChainSpec.Tiny || raw === KnownChainSpec.Full) {
+      return raw;
+    }
+    throw new Error(`Invalid flavor: '${raw}', expected '${KnownChainSpec.Tiny}' or '${KnownChainSpec.Full}'.`);
+  };
+
   const shared = (defaultConfig: string[] = NODE_DEFAULTS.config): SharedOptions => {
     const configVals = values[ARGS.CONFIG]?.filter((v) => v !== "") ?? [];
-    const dbPath = values[ARGS.DB_PATH];
+    const flavor = parseFlavor();
+    const rawChainSpec = values[ARGS.CHAIN_SPEC];
+    const chainSpec = rawChainSpec !== undefined && rawChainSpec !== "" ? withRelPath(rawChainSpec) : undefined;
+    const rawDbPath = values[ARGS.DB_PATH];
+    const dbPath = rawDbPath !== undefined && rawDbPath !== "" ? rawDbPath : undefined;
+    const inMemory = values[ARGS.IN_MEMORY] === true;
+    if (inMemory && dbPath !== undefined) {
+      throw new Error(`Cannot specify both --${ARGS.DB_PATH} and --${ARGS.IN_MEMORY}.`);
+    }
     return {
       nodeName: values[ARGS.NAME] ?? NODE_DEFAULTS.name,
       config: configVals.length > 0 ? configVals : defaultConfig,
-      ...(dbPath !== undefined && dbPath !== "" ? { dbPath } : {}),
+      ...(flavor !== undefined ? { flavor } : {}),
+      ...(chainSpec !== undefined ? { chainSpec } : {}),
+      ...(dbPath !== undefined ? { dbPath } : {}),
+      ...(inMemory ? { inMemory: true } : {}),
     };
   };
 

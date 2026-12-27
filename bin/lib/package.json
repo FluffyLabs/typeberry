@@ -10,8 +10,10 @@
   "exports": {
     ".": "./index.ts",
     "./block": "./exports/block.js",
+    "./block-json": "./exports/block-json.js",
     "./bytes": "./exports/bytes.js",
     "./codec": "./exports/codec.js",
+    "./collections": "./exports/collections.js",
     "./config": "./exports/config.js",
     "./crypto": "./exports/crypto.js",
     "./crypto-browser": "./exports/crypto-browser.js",
@@ -21,6 +23,9 @@
     "./package.json": "./package.json",
     "./pvm": "./exports/pvm.js",
     "./state": "./exports/state.js",
+    "./state-json": "./exports/state-json.js",
+    "./state-merkleization": "./exports/state-merkleization.js",
+    "./state-vectors": "./exports/state-vectors.js",
     "./transition": "./exports/transition.js",
     "./utils": "./exports/utils.js"
   },
@@ -32,6 +37,7 @@
     "@typeberry/block": "*",
     "@typeberry/bytes": "*",
     "@typeberry/codec": "*",
+    "@typeberry/collections": "*",
     "@typeberry/config": "*",
     "@typeberry/crypto": "*",
     "@typeberry/database": "*",

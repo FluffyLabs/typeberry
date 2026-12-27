@@ -1,8 +1,8 @@
 import fs from "node:fs";
 import os from "node:os";
 import { type FromJson, json, Logger, parseFromJson } from "@typeberry/utils";
+import { JipChainSpec } from "../jip-chain-spec.js";
 import { getDefaultConfig, getDevTinyConfig } from "./configs.js";
-import { JipChainSpec } from "./jip-chain-spec.js";
 import { RpcOptions } from "./rpc.js";
 
 const logger = Logger.new(import.meta.filename, "config");
@@ -122,6 +122,22 @@ export function loadConfig(config: string[], withRelPath: (p: string) => string)
     return parsed;
   } catch (e) {
     throw new Error(`Unable to parse config: ${e}`);
+  }
+}
+
+export function loadChainSpec(filePath: string): JipChainSpec {
+  let rawJson: unknown;
+  try {
+    const content = fs.readFileSync(filePath, "utf8");
+    rawJson = JSON.parse(content);
+  } catch (e) {
+    throw new Error(`Unable to load chain spec from ${filePath}: ${e}`);
+  }
+
+  try {
+    return parseFromJson(rawJson, JipChainSpec.fromJson);
+  } catch (e) {
+    throw new Error(`Unable to parse chain spec from ${filePath}: ${e}`);
   }
 }
 

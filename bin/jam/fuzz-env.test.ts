@@ -167,7 +167,7 @@ describe("readFuzzEnv", () => {
 });
 
 describe("synthesizeFuzzArgs", () => {
-  it("builds a FuzzTarget Arguments value with tiny flavor override", () => {
+  it("builds a FuzzTarget Arguments value with tiny flavor override and in-memory db", () => {
     const args = synthesizeFuzzArgs({
       spec: KnownChainSpec.Tiny,
       socketPath: "/tmp/jam.sock",
@@ -179,7 +179,9 @@ describe("synthesizeFuzzArgs", () => {
       command: Command.FuzzTarget,
       args: {
         nodeName: NODE_DEFAULTS.name,
-        config: [...NODE_DEFAULTS.config, '{"flavor":"tiny"}'],
+        config: NODE_DEFAULTS.config,
+        flavor: KnownChainSpec.Tiny,
+        inMemory: true,
         socket: "/tmp/jam.sock",
         version: 1,
         initGenesisFromAncestry: false,
@@ -197,7 +199,8 @@ describe("synthesizeFuzzArgs", () => {
     if (args.command !== Command.FuzzTarget) {
       throw new Error("expected FuzzTarget command");
     }
-    assert.deepStrictEqual(args.args.config, [...NODE_DEFAULTS.config, '{"flavor":"full"}']);
+    assert.strictEqual(args.args.flavor, KnownChainSpec.Full);
+    assert.strictEqual(args.args.inMemory, true);
   });
 
   it("sets dbPath when a real data path is given", () => {
@@ -210,8 +213,9 @@ describe("synthesizeFuzzArgs", () => {
     if (args.command !== Command.FuzzTarget) {
       throw new Error("expected FuzzTarget command");
     }
-    assert.deepStrictEqual(args.args.config, [...NODE_DEFAULTS.config, '{"flavor":"tiny"}']);
+    assert.strictEqual(args.args.flavor, KnownChainSpec.Tiny);
     assert.strictEqual(args.args.dbPath, "/tmp/jam-data");
+    assert.strictEqual(args.args.inMemory, undefined);
   });
 });
 

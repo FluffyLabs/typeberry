@@ -1,6 +1,6 @@
 import { Bytes, BytesBlob } from "@typeberry/bytes";
 import { asOpaqueType, isU16, json, WithDebug } from "@typeberry/utils";
-import { Bootnode } from "../network.js";
+import { Bootnode } from "./network.js";
 
 export function parseBootnode(v: string): Bootnode {
   const [name, ipPort] = v.split("@");

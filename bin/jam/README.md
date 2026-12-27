@@ -6,10 +6,10 @@ Command-line interface for running a Typeberry JAM node.
 
 ```bash
 jam [options]
-jam [options] dev <dev-validator-index>
+jam [options] dev <dev-validator-index> [--fast-forward]
 jam [options] import <bin-or-json-blocks>
 jam [options] export <output-directory-or-file>
-jam [options] [--version=1] fuzz-target [socket-path=/tmp/jam_target.sock]
+jam [options] fuzz-target [--init-genesis-from-ancestry] [socket-path=/tmp/jam_target.sock]
 ```
 
 ## Commands
@@ -60,7 +60,7 @@ jam export ./exported-blocks
 Run the node as a fuzzing target, listening on the specified Unix socket path (defaults to `/tmp/jam_target.sock`).
 
 ```bash
-jam --version=1 fuzz-target /tmp/custom_socket.sock
+jam fuzz-target /tmp/custom_socket.sock
 ```
 
 ## Options
@@ -83,7 +83,6 @@ A configuration directive can be:
 
 - A path to a config file
 - An inline JSON object
-- A pseudo-jq query (subset of jq syntax for modifying config)
 - One of the predefined configs: `dev`, `default`
 
 Default: `default`
@@ -94,33 +93,39 @@ Default: `default`
 # Use dev configuration
 jam --config=dev
 
-# Modify bootnodes in dev config (merge)
-jam --config=dev --config=.chain_spec+={"bootnodes": []}
-
-# Replace entire chain spec property
-jam --config=dev --config=.chain_spec={"bootnodes": []}
-
-# Merge JSON file onto chain spec
-jam --config=dev --config=.chain_spec+=bootnodes.json
-
 # Merge JSON object onto dev config
-jam --config=dev --config={"chain_spec": {"bootnodes": []}}
+jam --config=dev --config='{"chain_spec": {"bootnodes": []}}'
 
 # Merge contents of JSON file onto dev config
-jam --config=dev --config=bootnodes.json
+jam --config=dev --config=override.json
 
 # Use custom config file
 jam --config=custom-config.json
 ```
 
-### `--pvm`
+### `--flavor`
 
-Select the PVM (Polkavm) backend to use. Available options: `wasmtime`, `interpreter`, `ananas`.
-
-Default: `ananas`
+Override chain spec flavor (`tiny` or `full`).
 
 ```bash
-jam --pvm=wasmtime
+jam --flavor=full
+```
+
+### `--chain-spec`
+
+Override the JIP-4 chain spec from a JSON file.
+
+```bash
+jam --config=dev --chain-spec=/path/to/chain-spec.json
+```
+
+### `--db-path` / `--in-memory`
+
+Override the database base directory with `--db-path=<dir>`, or disable persistent storage with `--in-memory`.
+
+```bash
+jam --db-path=/tmp/jam-db
+jam --in-memory
 ```
 
 ## Environment Variables
@@ -172,35 +177,6 @@ docker run --rm \
   -v /tmp:/tmp \
   typeberry:latest
 ```
-
-### OpenTelemetry Variables
-
-| Variable                      | Description                                            | Default                             |
-| ----------------------------- | ------------------------------------------------------ | ----------------------------------- |
-| `OTEL_ENABLED`                | Enable/disable OpenTelemetry (set to `true` to enable) | `false`                             |
-| `OTEL_EXPORTER_OTLP_ENDPOINT` | URL to push metrics to                                 | `http://localhost:9090/api/v1/otlp` |
-
-**Example:**
-
-```bash
-# Telemetry is off by default.
-jam dev 1
-
-# Enable telemetry: metrics will be pushed to local prometheus with OTLP receiver.
-OTEL_ENABLED=true jam dev 1
-```
-
-### Local Prometheus via Docker
-
-To inspect metrics pushed over OTLP, start a Prometheus container with the OTLP receiver enabled:
-
-```bash
-docker run -d -p 9090:9090 --name=prometheus prom/prometheus \
-  --config.file=/etc/prometheus/prometheus.yml \
-  --web.enable-otlp-receiver
-```
-
-The default `OTEL_EXPORTER_OTLP_ENDPOINT` already points to the local instance, so run the node and open `http://localhost:9090` to explore the collected telemetry.
 
 ## Development
 

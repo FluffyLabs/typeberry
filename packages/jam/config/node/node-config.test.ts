@@ -2,9 +2,10 @@ import assert from "node:assert";
 import fs from "node:fs";
 import { beforeEach, describe, it, mock } from "node:test";
 import { parseFromJson } from "@typeberry/utils";
+import { JipChainSpec } from "../jip-chain-spec.js";
 import { getDefaultConfig, getDevTinyConfig } from "./configs.js";
 import { workspacePathFix } from "./dev.js";
-import { KnownChainSpec, loadConfig, NodeConfiguration } from "./node-config.js";
+import { KnownChainSpec, loadChainSpec, loadConfig, NodeConfiguration } from "./node-config.js";
 import { RpcOptions } from "./rpc.js";
 
 const withRelPath = workspacePathFix(`${import.meta.dirname}/../..`);
@@ -179,5 +180,27 @@ describe("loadConfig", () => {
         "Unable to parse config: Error: [<root>] Error while parsing the value: Error: [<root>.chain_spec] Error while parsing the value: Error: [<root>.chain_spec] Expected complex type but got number",
       ),
     );
+  });
+});
+
+describe("loadChainSpec", () => {
+  beforeEach(() => {
+    mock.restoreAll();
+  });
+
+  it("should load and parse a JIP-4 chain spec file", () => {
+    mock.method(fs, "readFileSync", (src: string) => {
+      if (src === "/tmp/spec.json") {
+        return JSON.stringify(NODE_CONFIG_TEST.chain_spec);
+      }
+      throw new Error(`File ${src} not found`);
+    });
+    const spec = loadChainSpec("/tmp/spec.json");
+    assert.deepStrictEqual(spec, parseFromJson(NODE_CONFIG_TEST.chain_spec, JipChainSpec.fromJson));
+  });
+
+  it("should throw on invalid chain spec JSON", () => {
+    mock.method(fs, "readFileSync", () => '{"id": 123}');
+    assert.throws(() => loadChainSpec("/tmp/bad-spec.json"), /Unable to parse chain spec from \/tmp\/bad-spec\.json/);
   });
 });

@@ -90,14 +90,14 @@ export function fuzzDatabaseBasePath(dataPath: string): string | undefined {
 }
 
 export function synthesizeFuzzArgs(env: FuzzEnv): Arguments {
-  const config = [...NODE_DEFAULTS.config, JSON.stringify({ flavor: env.spec })];
   const dbPath = fuzzDatabaseBasePath(env.dataPath);
   return {
     command: Command.FuzzTarget,
     args: {
       nodeName: NODE_DEFAULTS.name,
-      config,
-      ...(dbPath !== undefined ? { dbPath } : {}),
+      config: NODE_DEFAULTS.config,
+      flavor: env.spec,
+      ...(dbPath !== undefined ? { dbPath } : { inMemory: true }),
       socket: env.socketPath,
       version: 1,
       initGenesisFromAncestry: false,
