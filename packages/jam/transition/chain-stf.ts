@@ -1,7 +1,7 @@
 import type { Block, CoreIndex, HeaderHash, TimeSlot } from "@typeberry/block";
 import type { GuaranteesExtrinsic } from "@typeberry/block/guarantees.js";
 import type { AuthorizerHash } from "@typeberry/block/refine-context.js";
-import { asKnownSize, HashSet } from "@typeberry/bytes";
+import { asKnownSize, HashSet } from "@typeberry/collections";
 import type { ChainSpec } from "@typeberry/config";
 import type { Ed25519Key } from "@typeberry/crypto";
 import type { BlocksDb } from "@typeberry/database";

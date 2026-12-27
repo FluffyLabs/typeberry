@@ -4,7 +4,8 @@ import { RefineContext, type WorkPackageHash, WorkPackageInfo } from "@typeberry
 import { tryAsWorkItemsCount } from "@typeberry/block/work-package.js";
 import { WorkPackageSpec, WorkReport } from "@typeberry/block/work-report.js";
 import { WorkExecResult, WorkRefineLoad, WorkResult } from "@typeberry/block/work-result.js";
-import { asKnownSize, Bytes, BytesBlob, FixedSizeArray, HashSet } from "@typeberry/bytes";
+import { Bytes, BytesBlob } from "@typeberry/bytes";
+import { asKnownSize, FixedSizeArray, HashSet } from "@typeberry/collections";
 import { tinyChainSpec } from "@typeberry/config";
 import { HASH_SIZE } from "@typeberry/crypto";
 import { InMemoryState, NotYetAccumulatedReport, PrivilegedServices, tryAsPerCore } from "@typeberry/state";

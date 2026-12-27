@@ -1,8 +1,8 @@
 import type { WorkReportHash } from "@typeberry/block";
 import type { DisputesExtrinsic } from "@typeberry/block/disputes.js";
 import { WorkReport } from "@typeberry/block/work-report.js";
-import { HashDictionary, HashSet, SortedArray, SortedSet } from "@typeberry/bytes";
 import { Encoder } from "@typeberry/codec";
+import { HashDictionary, HashSet, SortedArray, SortedSet } from "@typeberry/collections";
 import type { ChainSpec } from "@typeberry/config";
 import { Compatibility, GpVersion } from "@typeberry/config";
 import type { Blake2b, Ed25519Key } from "@typeberry/crypto";

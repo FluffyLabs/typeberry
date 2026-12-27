@@ -3,7 +3,8 @@ import { type RefineContext, type WorkPackageHash, WorkPackageInfo } from "@type
 import type { WorkItemExtrinsic } from "@typeberry/block/work-item.js";
 import type { WorkPackage } from "@typeberry/block/work-package.js";
 import { WorkPackageSpec, WorkReport } from "@typeberry/block/work-report.js";
-import { asKnownSize, Bytes, FixedSizeArray } from "@typeberry/bytes";
+import { Bytes } from "@typeberry/bytes";
+import { asKnownSize, FixedSizeArray } from "@typeberry/collections";
 import type { ChainSpec } from "@typeberry/config";
 import type { Blake2b, WithHash } from "@typeberry/crypto";
 import { HASH_SIZE } from "@typeberry/crypto";

@@ -11,6 +11,7 @@
     "bin/lib/exports/**/*.ts",
     "packages/core/utils/**/*.ts",
     "packages/core/bytes/**/*.ts",
+    "packages/core/collections/**/*.ts",
     "packages/core/codec/**/*.ts",
     "packages/core/crypto/**/*.ts",
     "packages/jam/config/**/*.ts",

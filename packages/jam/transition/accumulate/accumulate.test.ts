@@ -17,7 +17,8 @@ import { RefineContext, type WorkPackageHash } from "@typeberry/block/refine-con
 import { tryAsWorkItemsCount } from "@typeberry/block/work-package.js";
 import { WorkPackageSpec, WorkReport } from "@typeberry/block/work-report.js";
 import { WorkExecResult, WorkRefineLoad, WorkResult } from "@typeberry/block/work-result.js";
-import { asKnownSize, Bytes, BytesBlob, FixedSizeArray, HashDictionary, HashSet } from "@typeberry/bytes";
+import { Bytes, BytesBlob } from "@typeberry/bytes";
+import { asKnownSize, FixedSizeArray, HashDictionary, HashSet } from "@typeberry/collections";
 import { type ChainSpec, tinyChainSpec } from "@typeberry/config";
 import { Blake2b, HASH_SIZE, type OpaqueHash } from "@typeberry/crypto";
 import {

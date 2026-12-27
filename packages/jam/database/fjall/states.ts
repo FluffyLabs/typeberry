@@ -1,5 +1,6 @@
 import type { HeaderHash, StateRootHash } from "@typeberry/block";
-import { BytesBlob, SortedSet } from "@typeberry/bytes";
+import { BytesBlob } from "@typeberry/bytes";
+import { SortedSet } from "@typeberry/collections";
 import type { ChainSpec } from "@typeberry/config";
 import type { Blake2b, TruncatedHash } from "@typeberry/crypto";
 import { type LeafNode, leafComparator, type ValueHash } from "@typeberry/crypto";

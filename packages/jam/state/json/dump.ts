@@ -1,7 +1,8 @@
 import { type EntropyHash, type PerEpochBlock, tryAsPerEpochBlock, tryAsServiceGas } from "@typeberry/block";
 import { fromJson } from "@typeberry/block/json/index.js";
 import type { AuthorizerHash, WorkPackageHash } from "@typeberry/block/refine-context.js";
-import { asKnownSize, Bytes, HashSet, SortedArray } from "@typeberry/bytes";
+import { Bytes } from "@typeberry/bytes";
+import { asKnownSize, HashSet, SortedArray } from "@typeberry/collections";
 import type { ChainSpec } from "@typeberry/config";
 import { BANDERSNATCH_RING_ROOT_BYTES } from "@typeberry/crypto/bandersnatch.js";
 import { json } from "@typeberry/utils";

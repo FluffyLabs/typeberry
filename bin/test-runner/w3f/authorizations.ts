@@ -1,7 +1,7 @@
 import type { CoreIndex, TimeSlot } from "@typeberry/block";
 import { fromJson } from "@typeberry/block/json/index.js";
 import type { AuthorizerHash } from "@typeberry/block/refine-context.js";
-import { HashSet } from "@typeberry/bytes";
+import { HashSet } from "@typeberry/collections";
 import {
   Authorization,
   type AuthorizationInput,

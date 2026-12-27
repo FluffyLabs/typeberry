@@ -10,8 +10,9 @@ import {
   ValidatorKeys,
 } from "@typeberry/block";
 import { type SignedTicket, Ticket, type TicketsExtrinsic, tryAsTicketAttempt } from "@typeberry/block/tickets.js";
-import { asKnownSize, Bytes, FixedSizeArray, SortedSet } from "@typeberry/bytes";
+import { Bytes } from "@typeberry/bytes";
 import { Decoder, Encoder } from "@typeberry/codec";
+import { asKnownSize, FixedSizeArray, SortedSet } from "@typeberry/collections";
 import { tinyChainSpec } from "@typeberry/config";
 import {
   BANDERSNATCH_KEY_BYTES,

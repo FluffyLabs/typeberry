@@ -1,5 +1,6 @@
 import type { Block, Extrinsic, Header, HeaderHash, StateRootHash } from "@typeberry/block";
-import { Bytes, HashDictionary } from "@typeberry/bytes";
+import { Bytes } from "@typeberry/bytes";
+import { HashDictionary } from "@typeberry/collections";
 import { HASH_SIZE, type WithHash } from "@typeberry/crypto";
 
 /**

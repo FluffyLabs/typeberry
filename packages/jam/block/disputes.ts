@@ -1,5 +1,5 @@
-import { asKnownSize, type KnownSizeArray } from "@typeberry/bytes";
 import { type CodecRecord, codec } from "@typeberry/codec";
+import { asKnownSize, type KnownSizeArray } from "@typeberry/collections";
 import { Compatibility, GpVersion } from "@typeberry/config";
 import {
   ED25519_KEY_BYTES,

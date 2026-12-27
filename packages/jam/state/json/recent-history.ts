@@ -1,7 +1,7 @@
 import type { HeaderHash, StateRootHash } from "@typeberry/block";
 import { fromJson } from "@typeberry/block/json/index.js";
 import { type ExportsRootHash, type WorkPackageHash, WorkPackageInfo } from "@typeberry/block/refine-context.js";
-import { HashDictionary } from "@typeberry/bytes";
+import { HashDictionary } from "@typeberry/collections";
 import type { KeccakHash } from "@typeberry/crypto";
 import { json } from "@typeberry/utils";
 import { BlockState, type BlocksState, RecentBlocks } from "../index.js";

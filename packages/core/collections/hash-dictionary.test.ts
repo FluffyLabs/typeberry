@@ -1,6 +1,6 @@
 import assert from "node:assert";
 import { describe, it } from "node:test";
-import { Bytes, BytesBlob } from "./bytes.js";
+import { Bytes, BytesBlob } from "@typeberry/bytes";
 import { BlobDictionary, HashDictionary, TruncatedHashDictionary } from "./hash-dictionary.js";
 import { HashSet } from "./hash-set.js";
 

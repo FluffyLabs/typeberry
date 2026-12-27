@@ -17,7 +17,7 @@ import {
   tryAsCoreIndex,
   tryAsTimeSlot,
 } from "@typeberry/block";
-import { asKnownSize } from "@typeberry/bytes";
+import { asKnownSize } from "@typeberry/collections";
 import type { ChainSpec } from "@typeberry/config";
 import type { Blake2b } from "@typeberry/crypto";
 import { asOpaqueType, type Opaque } from "@typeberry/utils";

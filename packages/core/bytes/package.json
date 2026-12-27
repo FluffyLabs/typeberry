@@ -1,7 +1,7 @@
 {
   "name": "@typeberry/bytes",
   "version": "0.11.0",
-  "description": "Byte-related utilities, fixed-size arrays, and hash collections.",
+  "description": "Byte and bit-vector utilities.",
   "main": "index.ts",
   "dependencies": {
     "@typeberry/utils": "*"

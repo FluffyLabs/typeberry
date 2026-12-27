@@ -9,8 +9,9 @@ import {
 } from "@typeberry/block";
 import { fromJson } from "@typeberry/block/json/index.js";
 import type { SignedTicket, Ticket, TicketsExtrinsic } from "@typeberry/block/tickets.js";
-import { asKnownSize, Bytes, FixedSizeArray, SortedSet } from "@typeberry/bytes";
+import { Bytes } from "@typeberry/bytes";
 import { Decoder, Encoder } from "@typeberry/codec";
+import { asKnownSize, FixedSizeArray, SortedSet } from "@typeberry/collections";
 import type { ChainSpec } from "@typeberry/config";
 import { BANDERSNATCH_KEY_BYTES, Blake2b, ED25519_KEY_BYTES, type Ed25519Key } from "@typeberry/crypto";
 import {

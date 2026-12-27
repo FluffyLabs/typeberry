@@ -9,7 +9,8 @@ import {
 } from "@typeberry/block";
 import { fromJson } from "@typeberry/block/json/index.js";
 import type { PreimageHash } from "@typeberry/block/preimage.js";
-import { BytesBlob, HashDictionary } from "@typeberry/bytes";
+import { BytesBlob } from "@typeberry/bytes";
+import { HashDictionary } from "@typeberry/collections";
 import { asOpaqueType, json, tryAsU32, tryAsU64, type U32, type U64 } from "@typeberry/utils";
 import {
   InMemoryService,

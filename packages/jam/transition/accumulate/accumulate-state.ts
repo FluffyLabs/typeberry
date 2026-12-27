@@ -1,7 +1,7 @@
 import type { EntropyHash, ServiceId, TimeSlot } from "@typeberry/block";
 import { GAS_TO_INVOKE_WORK_REPORT } from "@typeberry/block/gp-constants.js";
 import type { WorkReport } from "@typeberry/block/work-report.js";
-import type { SortedArray } from "@typeberry/bytes";
+import type { SortedArray } from "@typeberry/collections";
 import type { OpaqueHash } from "@typeberry/crypto";
 import type { ServiceStateUpdate } from "@typeberry/pvm";
 import type { AccumulationOutput, State } from "@typeberry/state";

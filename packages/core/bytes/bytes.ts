@@ -1,7 +1,6 @@
-import { asOpaqueType, check, type Opaque, safeAllocUint8Array, type TokenOf } from "@typeberry/utils";
+import { asOpaqueType, type Comparator, check, type Opaque, safeAllocUint8Array, type TokenOf } from "@typeberry/utils";
 
-/** Standard JS comparator returning negative, zero, or positive. */
-export type Comparator<V> = (a: V, b: V) => number;
+export type { Comparator };
 
 const BYTE_TO_HEX = Array.from({ length: 256 }, (_, i) => i.toString(16).padStart(2, "0"));
 

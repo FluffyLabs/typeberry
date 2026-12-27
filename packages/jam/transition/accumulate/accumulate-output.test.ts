@@ -1,6 +1,7 @@
 import { describe, it } from "node:test";
 import { tryAsServiceId } from "@typeberry/block";
-import { Bytes, SortedArray } from "@typeberry/bytes";
+import { Bytes } from "@typeberry/bytes";
+import { SortedArray } from "@typeberry/collections";
 import { HASH_SIZE, keccak } from "@typeberry/crypto";
 import { AccumulationOutput, accumulationOutputComparator } from "@typeberry/state";
 import { deepEqual } from "@typeberry/utils/test.js";

@@ -1,8 +1,8 @@
 import { type ServiceId, tryAsTimeSlot } from "@typeberry/block";
 import type { PreimageHash } from "@typeberry/block/preimage.js";
 import type { BytesBlob } from "@typeberry/bytes";
-import { HashDictionary } from "@typeberry/bytes";
 import { type Decode, Decoder } from "@typeberry/codec";
+import { HashDictionary } from "@typeberry/collections";
 import type { ChainSpec } from "@typeberry/config";
 import type { Blake2b } from "@typeberry/crypto";
 import { TEST_COMPARE_USING, type U32 } from "@typeberry/utils";

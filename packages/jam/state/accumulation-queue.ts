@@ -3,8 +3,8 @@ import { codecKnownSizeArray } from "@typeberry/block/codec-utils.js";
 import { MAX_REPORT_DEPENDENCIES } from "@typeberry/block/gp-constants.js";
 import type { WorkPackageHash } from "@typeberry/block/refine-context.js";
 import { WorkReport } from "@typeberry/block/work-report.js";
-import type { KnownSizeArray } from "@typeberry/bytes";
 import { type CodecRecord, codec } from "@typeberry/codec";
+import type { KnownSizeArray } from "@typeberry/collections";
 import { HASH_SIZE } from "@typeberry/crypto";
 import { WithDebug } from "@typeberry/utils";
 

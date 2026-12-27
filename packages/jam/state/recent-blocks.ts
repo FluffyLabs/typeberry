@@ -1,8 +1,8 @@
 import type { HeaderHash, StateRootHash } from "@typeberry/block";
 import { codecHashDictionary, codecKnownSizeArray } from "@typeberry/block/codec-utils.js";
 import { type WorkPackageHash, WorkPackageInfo } from "@typeberry/block/refine-context.js";
-import { asKnownSize, type HashDictionary, type KnownSizeArray } from "@typeberry/bytes";
 import { type CodecRecord, codec } from "@typeberry/codec";
+import { asKnownSize, type HashDictionary, type KnownSizeArray } from "@typeberry/collections";
 import type { OpaqueHash } from "@typeberry/crypto";
 import { HASH_SIZE, type KeccakHash } from "@typeberry/crypto";
 import { WithDebug } from "@typeberry/utils";

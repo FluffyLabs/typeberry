@@ -3,8 +3,9 @@ import { G_I, MAX_REPORT_DEPENDENCIES, O, Q, T, W_B, W_C, W_T } from "@typeberry
 import type { WorkItemExtrinsic } from "@typeberry/block/work-item.js";
 import { MAX_NUMBER_OF_WORK_ITEMS, WorkPackage } from "@typeberry/block/work-package.js";
 import { WorkReport } from "@typeberry/block/work-report.js";
-import { asKnownSize, Bytes, BytesBlob } from "@typeberry/bytes";
+import { Bytes, BytesBlob } from "@typeberry/bytes";
 import { Decoder, Encoder } from "@typeberry/codec";
+import { asKnownSize } from "@typeberry/collections";
 import { HASH_SIZE, WithHash } from "@typeberry/crypto";
 import { type ImportedSegment, InCore } from "@typeberry/in-core";
 import {

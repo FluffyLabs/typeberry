@@ -6,7 +6,7 @@ import {
   tryAsSegmentIndex,
 } from "@typeberry/block";
 import type { BytesBlob } from "@typeberry/bytes";
-import { SortedArray } from "@typeberry/bytes";
+import { SortedArray } from "@typeberry/collections";
 import type { Blake2bHash } from "@typeberry/crypto";
 import {
   type AnanasInterpreter,

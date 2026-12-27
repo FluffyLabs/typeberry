@@ -1,7 +1,8 @@
 import type { HeaderHash, TimeSlot } from "@typeberry/block";
 import type { AssurancesExtrinsic } from "@typeberry/block/assurances.js";
 import type { WorkReport } from "@typeberry/block/work-report.js";
-import { asKnownSize, BytesBlob, FixedSizeArray } from "@typeberry/bytes";
+import { BytesBlob } from "@typeberry/bytes";
+import { asKnownSize, FixedSizeArray } from "@typeberry/collections";
 import type { ChainSpec } from "@typeberry/config";
 import type { Blake2b } from "@typeberry/crypto";
 import { ed25519 } from "@typeberry/crypto";

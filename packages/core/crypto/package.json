@@ -9,6 +9,7 @@
   "dependencies": {
     "@noble/ed25519": "3.3.0",
     "@typeberry/bytes": "*",
+    "@typeberry/collections": "*",
     "@typeberry/native": "0.6.1",
     "@typeberry/utils": "*",
     "hash-wasm": "4.13.0"

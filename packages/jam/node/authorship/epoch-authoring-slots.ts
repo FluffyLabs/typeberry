@@ -1,5 +1,6 @@
 import type { EntropyHash } from "@typeberry/block";
-import { BytesBlob, HashDictionary } from "@typeberry/bytes";
+import { BytesBlob } from "@typeberry/bytes";
+import { HashDictionary } from "@typeberry/collections";
 import type { ChainSpec } from "@typeberry/config";
 import type { BandersnatchKey, BandersnatchSecretSeed, Ed25519Key, Ed25519SecretSeed } from "@typeberry/crypto";
 import { deriveBandersnatchPublicKey, deriveEd25519PublicKey } from "@typeberry/crypto/key-derivation.js";

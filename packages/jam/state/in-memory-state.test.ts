@@ -1,7 +1,8 @@
 import assert from "node:assert";
 import { before, describe, it } from "node:test";
 import { tryAsServiceGas, tryAsServiceId, tryAsTimeSlot } from "@typeberry/block";
-import { Bytes, BytesBlob, HashDictionary } from "@typeberry/bytes";
+import { Bytes, BytesBlob } from "@typeberry/bytes";
+import { HashDictionary } from "@typeberry/collections";
 import { tinyChainSpec } from "@typeberry/config";
 import { Blake2b, HASH_SIZE } from "@typeberry/crypto";
 import { asOpaqueType, OK, Result, tryAsU32, tryAsU64 } from "@typeberry/utils";

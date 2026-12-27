@@ -1,6 +1,7 @@
 import { tryAsEpoch, tryAsPerValidator, tryAsValidatorIndex } from "@typeberry/block";
 import { Culprit, Fault, Judgement, Verdict } from "@typeberry/block/disputes.js";
-import { asKnownSize, Bytes } from "@typeberry/bytes";
+import { Bytes } from "@typeberry/bytes";
+import { asKnownSize } from "@typeberry/collections";
 import { tinyChainSpec } from "@typeberry/config";
 import {
   BANDERSNATCH_KEY_BYTES,

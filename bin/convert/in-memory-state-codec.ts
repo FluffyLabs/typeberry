@@ -2,8 +2,8 @@ import { codecPerValidator, type ServiceId, type TimeSlot } from "@typeberry/blo
 import { type CodecHashDictionaryOptions, codecHashDictionary } from "@typeberry/block/codec-utils.js";
 import type { PreimageHash } from "@typeberry/block/preimage.js";
 import { Ticket } from "@typeberry/block/tickets.js";
-import { asKnownSize, HashDictionary } from "@typeberry/bytes";
 import { type CodecRecord, codec, Descriptor } from "@typeberry/codec";
+import { asKnownSize, HashDictionary } from "@typeberry/collections";
 import type { ChainSpec } from "@typeberry/config";
 import { HASH_SIZE } from "@typeberry/crypto";
 import { BANDERSNATCH_RING_ROOT_BYTES, type BandersnatchRingRoot } from "@typeberry/crypto/bandersnatch.js";

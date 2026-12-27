@@ -9,7 +9,8 @@ import {
 import { Extrinsic } from "@typeberry/block/block.js";
 import { DisputesExtrinsic } from "@typeberry/block/disputes.js";
 import type { SignedTicket } from "@typeberry/block/tickets.js";
-import { Bytes, BytesBlob, HashSet } from "@typeberry/bytes";
+import { Bytes, BytesBlob } from "@typeberry/bytes";
+import { HashSet } from "@typeberry/collections";
 import type { ChainSpec } from "@typeberry/config";
 import type { Blake2b, keccak } from "@typeberry/crypto";
 import { BANDERSNATCH_VRF_SIGNATURE_BYTES, type BandersnatchSecretSeed } from "@typeberry/crypto";

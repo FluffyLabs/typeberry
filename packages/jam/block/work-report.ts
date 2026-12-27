@@ -1,6 +1,6 @@
 import type { BytesBlob } from "@typeberry/bytes";
-import { FixedSizeArray } from "@typeberry/bytes";
 import { type CodecRecord, codec } from "@typeberry/codec";
+import { FixedSizeArray } from "@typeberry/collections";
 import { Compatibility, GpVersion } from "@typeberry/config";
 import { HASH_SIZE, type OpaqueHash } from "@typeberry/crypto/hash.js";
 import { isU16, tryAsU16, tryAsU32, type U16, type U32, WithDebug } from "@typeberry/utils";

@@ -1,6 +1,7 @@
 import assert from "node:assert";
 import { before, describe, it } from "node:test";
-import { Bytes, BytesBlob, SortedSet } from "@typeberry/bytes";
+import { Bytes, BytesBlob } from "@typeberry/bytes";
+import { SortedSet } from "@typeberry/collections";
 import { Blake2b } from "./blake2b.js";
 import { HASH_SIZE } from "./hash.js";
 import {

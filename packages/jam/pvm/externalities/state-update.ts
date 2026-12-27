@@ -2,7 +2,7 @@ import type { CoreIndex, PerValidator, ServiceId, TimeSlot } from "@typeberry/bl
 import type { PreimageHash } from "@typeberry/block/preimage.js";
 import type { AuthorizerHash } from "@typeberry/block/refine-context.js";
 import type { BytesBlob } from "@typeberry/bytes";
-import { asKnownSize, type FixedSizeArray } from "@typeberry/bytes";
+import { asKnownSize, type FixedSizeArray } from "@typeberry/collections";
 import type { OpaqueHash } from "@typeberry/crypto";
 import {
   type AUTHORIZATION_QUEUE_SIZE,

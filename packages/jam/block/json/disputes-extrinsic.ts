@@ -1,4 +1,4 @@
-import { asKnownSize } from "@typeberry/bytes";
+import { asKnownSize } from "@typeberry/collections";
 import type { Ed25519Key, Ed25519Signature } from "@typeberry/crypto";
 import { json } from "@typeberry/utils";
 import { Culprit, DisputesExtrinsic, Fault, Judgement, Verdict } from "../disputes.js";

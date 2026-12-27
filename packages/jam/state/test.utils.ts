@@ -9,17 +9,9 @@ import {
 } from "@typeberry/block";
 import type { AuthorizerHash } from "@typeberry/block/refine-context.js";
 import { Ticket, tryAsTicketAttempt } from "@typeberry/block/tickets.js";
-import {
-  asKnownSize,
-  Bytes,
-  BytesBlob,
-  FixedSizeArray,
-  HashDictionary,
-  HashSet,
-  SortedArray,
-  SortedSet,
-} from "@typeberry/bytes";
+import { Bytes, BytesBlob } from "@typeberry/bytes";
 import { Decoder } from "@typeberry/codec";
+import { asKnownSize, FixedSizeArray, HashDictionary, HashSet, SortedArray, SortedSet } from "@typeberry/collections";
 import { tinyChainSpec } from "@typeberry/config";
 import type { Ed25519Key } from "@typeberry/crypto";
 import { HASH_SIZE } from "@typeberry/crypto";

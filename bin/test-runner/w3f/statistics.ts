@@ -7,7 +7,8 @@ import {
   type ValidatorIndex,
 } from "@typeberry/block";
 import { getExtrinsicFromJson } from "@typeberry/block/json/index.js";
-import { asKnownSize, bytesBlobComparator, SortedSet } from "@typeberry/bytes";
+import { bytesBlobComparator } from "@typeberry/bytes";
+import { asKnownSize, SortedSet } from "@typeberry/collections";
 import type { ChainSpec } from "@typeberry/config";
 import {
   CoreStatistics,

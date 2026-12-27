@@ -9,7 +9,8 @@ import {
   tryAsTimeSlot,
 } from "@typeberry/block";
 import type { PreimageHash } from "@typeberry/block/preimage.js";
-import { asKnownSize, Bytes, BytesBlob, FixedSizeArray, HashDictionary } from "@typeberry/bytes";
+import { Bytes, BytesBlob } from "@typeberry/bytes";
+import { asKnownSize, FixedSizeArray, HashDictionary } from "@typeberry/collections";
 import { tinyChainSpec } from "@typeberry/config";
 import { BANDERSNATCH_KEY_BYTES, BLS_KEY_BYTES, Blake2b, ED25519_KEY_BYTES, HASH_SIZE } from "@typeberry/crypto";
 import {

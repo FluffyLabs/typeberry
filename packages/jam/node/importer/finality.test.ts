@@ -1,9 +1,8 @@
 import assert from "node:assert";
 import { before, describe, it } from "node:test";
 import { Block, DisputesExtrinsic, Extrinsic, Header, type HeaderHash, tryAsTimeSlot } from "@typeberry/block";
-
-import { asKnownSize } from "@typeberry/bytes";
 import { Encoder } from "@typeberry/codec";
+import { asKnownSize } from "@typeberry/collections";
 import { tinyChainSpec } from "@typeberry/config";
 import { Blake2b, WithHash } from "@typeberry/crypto";
 import { InMemoryBlocks } from "@typeberry/database";

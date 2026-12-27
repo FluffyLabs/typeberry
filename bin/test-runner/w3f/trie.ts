@@ -1,6 +1,7 @@
 import assert from "node:assert";
 import { test } from "node:test";
-import { Bytes, BytesBlob, SortedSet } from "@typeberry/bytes";
+import { Bytes, BytesBlob } from "@typeberry/bytes";
+import { SortedSet } from "@typeberry/collections";
 import {
   Blake2b,
   computeStateRoot,

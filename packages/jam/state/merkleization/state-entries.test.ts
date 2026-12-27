@@ -1,6 +1,7 @@
 import assert, { deepEqual } from "node:assert";
 import { before, describe, it } from "node:test";
-import { asKnownSize, Bytes } from "@typeberry/bytes";
+import { Bytes } from "@typeberry/bytes";
+import { asKnownSize } from "@typeberry/collections";
 import { tinyChainSpec } from "@typeberry/config";
 import { Blake2b, HASH_SIZE, TRUNCATED_HASH_SIZE } from "@typeberry/crypto";
 import { tryAsPerCore } from "../common.js";

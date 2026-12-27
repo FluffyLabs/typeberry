@@ -1,5 +1,4 @@
-import { check } from "@typeberry/utils";
-import type { Comparator } from "./bytes.js";
+import { type Comparator, check } from "@typeberry/utils";
 
 export interface ImmutableSortedArray<V> extends Iterable<V> {
   get array(): readonly V[];

@@ -1,6 +1,6 @@
 import type { BytesBlob } from "@typeberry/bytes";
-import { FixedSizeArray } from "@typeberry/bytes";
 import { type CodecRecord, codec } from "@typeberry/codec";
+import { FixedSizeArray } from "@typeberry/collections";
 import { HASH_SIZE } from "@typeberry/crypto/hash.js";
 import { tryAsU8, type U8, WithDebug } from "@typeberry/utils";
 import type { ServiceId } from "./common.js";

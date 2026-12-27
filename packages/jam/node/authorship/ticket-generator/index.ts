@@ -1,6 +1,6 @@
 import os from "node:os";
 import { type SignedTicket, tryAsEpoch } from "@typeberry/block";
-import { HashSet } from "@typeberry/bytes";
+import { HashSet } from "@typeberry/collections";
 import type { ChainSpec } from "@typeberry/config";
 import type { State } from "@typeberry/state";
 import { Logger, measure } from "@typeberry/utils";

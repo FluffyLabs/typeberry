@@ -1,6 +1,7 @@
 import type { HeaderHash, StateRootHash } from "@typeberry/block";
 import type { WorkPackageHash, WorkPackageInfo } from "@typeberry/block/refine-context.js";
-import { asKnownSize, Bytes, type HashDictionary } from "@typeberry/bytes";
+import { Bytes } from "@typeberry/bytes";
+import { asKnownSize, type HashDictionary } from "@typeberry/collections";
 import { HASH_SIZE, type KeccakHash } from "@typeberry/crypto";
 import { BlockState, MAX_RECENT_HISTORY, RecentBlocks, type State } from "@typeberry/state";
 import type { AccumulateRoot } from "./accumulate/accumulate-state.js";

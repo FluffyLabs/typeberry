@@ -1,8 +1,9 @@
 import type { EntropyHash, ServiceId, TimeSlot } from "@typeberry/block";
 import { codecFixedSizeArray } from "@typeberry/block/codec-utils.js";
 import type { PreimageHash } from "@typeberry/block/preimage.js";
-import { Bytes, BytesBlob, SortedArray } from "@typeberry/bytes";
+import { Bytes, BytesBlob } from "@typeberry/bytes";
 import { codec, Descriptor } from "@typeberry/codec";
+import { SortedArray } from "@typeberry/collections";
 import { type Blake2b, HASH_SIZE } from "@typeberry/crypto";
 import type { U32 } from "@typeberry/utils";
 import { AccumulationOutput, accumulationOutputComparator } from "../accumulation-output.js";

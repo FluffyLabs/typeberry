@@ -1,5 +1,5 @@
-import type { SortedArray } from "@typeberry/bytes";
 import { BytesBlob } from "@typeberry/bytes";
+import type { SortedArray } from "@typeberry/collections";
 import { binaryMerkleization, getKeccakTrieHasher, type keccak } from "@typeberry/crypto";
 import type { AccumulationOutput } from "@typeberry/state";
 import { u32AsLeBytes } from "@typeberry/utils";

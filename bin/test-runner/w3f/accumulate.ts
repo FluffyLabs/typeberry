@@ -11,7 +11,7 @@ import {
 import { fromJson, workReportFromJson } from "@typeberry/block/json/index.js";
 import type { WorkPackageHash } from "@typeberry/block/refine-context.js";
 import type { WorkReport } from "@typeberry/block/work-report.js";
-import { asKnownSize, HashSet } from "@typeberry/bytes";
+import { asKnownSize, HashSet } from "@typeberry/collections";
 import type { ChainSpec } from "@typeberry/config";
 import { Blake2b, keccak } from "@typeberry/crypto";
 import {

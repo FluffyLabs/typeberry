@@ -1,7 +1,7 @@
 import type { Segment, SegmentIndex } from "@typeberry/block";
 import type { WorkItemExtrinsic } from "@typeberry/block/work-item.js";
-import type { KnownSizeArray } from "@typeberry/bytes";
 import { Bytes, type BytesBlob } from "@typeberry/bytes";
+import type { KnownSizeArray } from "@typeberry/collections";
 import type { ChainSpec } from "@typeberry/config";
 import { HASH_SIZE } from "@typeberry/crypto";
 import { general } from "@typeberry/pvm";

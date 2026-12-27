@@ -1,4 +1,5 @@
-import { Bytes, BytesBlob, type SortedSet } from "@typeberry/bytes";
+import { Bytes, BytesBlob } from "@typeberry/bytes";
+import type { SortedSet } from "@typeberry/collections";
 import { check, type Opaque, safeAllocUint8Array } from "@typeberry/utils";
 import type { Blake2b } from "./blake2b.js";
 import { HASH_SIZE, type OpaqueHash, TRUNCATED_HASH_SIZE } from "./hash.js";

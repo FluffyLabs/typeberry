@@ -1,6 +1,6 @@
 import type { HeaderHash, TimeSlot } from "@typeberry/block";
 import type { GuaranteesExtrinsic } from "@typeberry/block/guarantees.js";
-import type { HashSet } from "@typeberry/bytes";
+import type { HashSet } from "@typeberry/collections";
 import type { Ed25519Key } from "@typeberry/crypto";
 import type { AssurancesStateUpdate } from "../assurances.js";
 import type { RecentHistoryStateUpdate } from "../recent-history.js";

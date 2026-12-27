@@ -1,6 +1,7 @@
 import assert from "node:assert";
 import { before, describe, it } from "node:test";
-import { Bytes, BytesBlob, SortedSet } from "@typeberry/bytes";
+import { Bytes, BytesBlob } from "@typeberry/bytes";
+import { SortedSet } from "@typeberry/collections";
 import { Blake2b, HASH_SIZE, type LeafNode, leafComparator } from "@typeberry/crypto";
 import { StateEntryUpdateAction, type StateKey } from "@typeberry/state/merkleization/index.js";
 import { updateLeafs } from "./leaf-db-update.js";

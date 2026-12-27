@@ -1,3 +1,4 @@
+export * from "./comparator.js";
 export * from "./debug.js";
 export * from "./json-parser/index.js";
 export * from "./listener.js";

@@ -1,5 +1,5 @@
-import type { SortedSet } from "@typeberry/bytes";
 import { BytesBlob } from "@typeberry/bytes";
+import type { SortedSet } from "@typeberry/collections";
 import type { Blake2b, TruncatedHash } from "@typeberry/crypto";
 import { constructLeaf, getBlake2bTrieHasher, type LeafNode, type ValueHash } from "@typeberry/crypto";
 import { StateEntryUpdateAction, type StateKey } from "@typeberry/state/merkleization/index.js";

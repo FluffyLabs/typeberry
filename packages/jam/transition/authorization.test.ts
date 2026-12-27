@@ -1,7 +1,8 @@
 import { describe, it } from "node:test";
 import { tryAsTimeSlot } from "@typeberry/block";
 import type { AuthorizerHash } from "@typeberry/block/refine-context.js";
-import { asKnownSize, Bytes, HashSet } from "@typeberry/bytes";
+import { Bytes } from "@typeberry/bytes";
+import { asKnownSize, HashSet } from "@typeberry/collections";
 import { tinyChainSpec } from "@typeberry/config";
 import { HASH_SIZE } from "@typeberry/crypto";
 import { MAX_AUTH_POOL_SIZE, tryAsPerCore } from "@typeberry/state";

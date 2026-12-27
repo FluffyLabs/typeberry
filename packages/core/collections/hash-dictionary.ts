@@ -1,5 +1,5 @@
-import { TEST_COMPARE_USING } from "@typeberry/utils";
-import { Bytes, type BytesBlob, bytesToHexRaw, type Comparator } from "./bytes.js";
+import { Bytes, type BytesBlob, bytesToHexRaw } from "@typeberry/bytes";
+import { type Comparator, TEST_COMPARE_USING } from "@typeberry/utils";
 
 const TRUNCATED_KEY_BYTES = 31;
 

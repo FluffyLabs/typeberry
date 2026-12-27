@@ -1,4 +1,5 @@
-import { BytesBlob, FixedSizeArray } from "@typeberry/bytes";
+import { BytesBlob } from "@typeberry/bytes";
+import { FixedSizeArray } from "@typeberry/collections";
 import { json } from "@typeberry/utils";
 import type { CodeHash, ServiceId } from "../index.js";
 import type { RefineContext } from "../refine-context.js";

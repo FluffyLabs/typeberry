@@ -8,7 +8,8 @@ import {
   tryAsValidatorIndex,
   ValidatorKeys,
 } from "@typeberry/block";
-import { asKnownSize, Bytes } from "@typeberry/bytes";
+import { Bytes } from "@typeberry/bytes";
+import { asKnownSize } from "@typeberry/collections";
 import { tinyChainSpec } from "@typeberry/config";
 import { BANDERSNATCH_KEY_BYTES, BLS_KEY_BYTES, ED25519_KEY_BYTES, HASH_SIZE } from "@typeberry/crypto";
 import { BANDERSNATCH_VRF_SIGNATURE_BYTES } from "@typeberry/crypto/bandersnatch.js";

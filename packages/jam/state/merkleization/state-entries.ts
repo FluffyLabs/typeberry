@@ -1,7 +1,7 @@
 import type { StateRootHash } from "@typeberry/block";
 import type { BytesBlob } from "@typeberry/bytes";
-import { SortedSet, TruncatedHashDictionary } from "@typeberry/bytes";
 import { codec, Encoder } from "@typeberry/codec";
+import { SortedSet, TruncatedHashDictionary } from "@typeberry/collections";
 import type { ChainSpec } from "@typeberry/config";
 import {
   type Blake2b,

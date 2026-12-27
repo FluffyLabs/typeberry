@@ -1,5 +1,6 @@
 import type { StateRootHash } from "@typeberry/block";
-import { BytesBlob, SortedSet, TruncatedHashDictionary } from "@typeberry/bytes";
+import { BytesBlob } from "@typeberry/bytes";
+import { SortedSet, TruncatedHashDictionary } from "@typeberry/collections";
 import type { Blake2b } from "@typeberry/crypto";
 import {
   computeStateRoot,

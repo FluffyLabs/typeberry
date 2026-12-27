@@ -5,7 +5,7 @@ import {
   type WorkPackageHash,
   WorkPackageInfo,
 } from "@typeberry/block/refine-context.js";
-import { HashDictionary, HashSet } from "@typeberry/bytes";
+import { HashDictionary, HashSet } from "@typeberry/collections";
 import type { State } from "@typeberry/state";
 import type { BlockState } from "@typeberry/state/recent-blocks.js";
 import type { U32 } from "@typeberry/utils";

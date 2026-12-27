@@ -9,7 +9,7 @@ import {
 import type { GuaranteesExtrinsic } from "@typeberry/block/guarantees.js";
 import { fromJson, guaranteesExtrinsicFromJson, segmentRootLookupItemFromJson } from "@typeberry/block/json/index.js";
 import type { AuthorizerHash, WorkPackageHash, WorkPackageInfo } from "@typeberry/block/refine-context.js";
-import { asKnownSize, FixedSizeArray, HashDictionary, HashSet } from "@typeberry/bytes";
+import { asKnownSize, FixedSizeArray, HashDictionary, HashSet } from "@typeberry/collections";
 import type { ChainSpec } from "@typeberry/config";
 import type { Ed25519Key } from "@typeberry/crypto";
 import { Blake2b } from "@typeberry/crypto";

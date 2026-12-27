@@ -8,8 +8,9 @@ import {
 } from "@typeberry/block";
 import { W_C } from "@typeberry/block/gp-constants.js";
 import type { WorkReport } from "@typeberry/block/work-report.js";
-import { Bytes, HashSet, SortedArray } from "@typeberry/bytes";
+import { Bytes } from "@typeberry/bytes";
 import { codec, Encoder } from "@typeberry/codec";
+import { HashSet, SortedArray } from "@typeberry/collections";
 import type { ChainSpec } from "@typeberry/config";
 import { type Blake2b, HASH_SIZE, type OpaqueHash } from "@typeberry/crypto";
 import type { PendingTransfer } from "@typeberry/pvm";

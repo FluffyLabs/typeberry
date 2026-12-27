@@ -7,8 +7,9 @@
 import "json-bigint-patch";
 import fs from "node:fs";
 import { start as startRepl } from "node:repl";
-import { Bytes, BytesBlob, HashDictionary } from "@typeberry/bytes";
+import { Bytes, BytesBlob } from "@typeberry/bytes";
 import { Decoder, Encoder } from "@typeberry/codec";
+import { HashDictionary } from "@typeberry/collections";
 import { type ChainSpec, fullChainSpec, tinyChainSpec } from "@typeberry/config";
 import { Blake2b } from "@typeberry/crypto";
 import { assertNever, inspect, parseFromJson } from "@typeberry/utils";

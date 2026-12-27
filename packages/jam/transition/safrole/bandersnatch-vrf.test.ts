@@ -3,7 +3,8 @@ import { before, describe, it } from "node:test";
 
 import { tryAsValidatorIndex } from "@typeberry/block";
 import { type SignedTicket, tryAsTicketAttempt } from "@typeberry/block/tickets.js";
-import { asKnownSize, Bytes, BytesBlob } from "@typeberry/bytes";
+import { Bytes, BytesBlob } from "@typeberry/bytes";
+import { asKnownSize } from "@typeberry/collections";
 import {
   BANDERSNATCH_KEY_BYTES,
   bandersnatchWasm as bandersnatchWasmCrypto,

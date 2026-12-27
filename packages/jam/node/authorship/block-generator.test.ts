@@ -14,7 +14,8 @@ import {
   ValidatorKeys,
 } from "@typeberry/block";
 import { SignedTicket, Ticket, tryAsTicketAttempt } from "@typeberry/block/tickets.js";
-import { asKnownSize, Bytes, BytesBlob, FixedSizeArray } from "@typeberry/bytes";
+import { Bytes, BytesBlob } from "@typeberry/bytes";
+import { asKnownSize, FixedSizeArray } from "@typeberry/collections";
 import { tinyChainSpec } from "@typeberry/config";
 import {
   BANDERSNATCH_KEY_BYTES,

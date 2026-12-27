@@ -1,0 +1,16 @@
+{
+  "name": "@typeberry/collections",
+  "version": "0.11.0",
+  "description": "Typed collections: fixed-size arrays, sorted arrays/sets, and hash dictionaries/sets.",
+  "main": "index.ts",
+  "dependencies": {
+    "@typeberry/bytes": "*",
+    "@typeberry/utils": "*"
+  },
+  "scripts": {
+    "test": "tsx --test $(find . -type f -name '*.test.ts' | tr '\\n' ' ')"
+  },
+  "author": "Fluffy Labs",
+  "license": "MPL-2.0",
+  "type": "module"
+}

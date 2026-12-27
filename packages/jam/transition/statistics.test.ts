@@ -17,8 +17,9 @@ import type { PreimagesExtrinsic } from "@typeberry/block/preimage.js";
 import { testWorkReportHex } from "@typeberry/block/test-helpers.js";
 import type { TicketsExtrinsic } from "@typeberry/block/tickets.js";
 import { WorkReport } from "@typeberry/block/work-report.js";
-import { asKnownSize, BitVec, Bytes, BytesBlob, FixedSizeArray } from "@typeberry/bytes";
+import { BitVec, Bytes, BytesBlob } from "@typeberry/bytes";
 import { Decoder } from "@typeberry/codec";
+import { asKnownSize, FixedSizeArray } from "@typeberry/collections";
 import { EC_SEGMENT_SIZE, tinyChainSpec } from "@typeberry/config";
 import {
   BANDERSNATCH_KEY_BYTES,

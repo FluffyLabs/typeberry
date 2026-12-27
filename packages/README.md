@@ -8,10 +8,11 @@ This directory contains the modular packages that make up the Typeberry project.
 
 Fundamental packages providing low-level, browser-safe primitives:
 
-- **bytes** - Byte manipulation utilities
+- **bytes** - Byte and bit-vector utilities
 - **codec** - JAM/GP encoding/decoding and message framing
+- **collections** - Fixed-size arrays, sorted arrays/sets, and hash dictionaries/sets
 - **crypto** - Cryptographic primitives (Blake2b, Keccak, Ed25519, Bandersnatch, BLS, trie, binary merkleization)
-- **utils** - General utilities (numeric types, collections, ordering, logging, JSON parser, shutdown)
+- **utils** - General utilities (numeric types, comparator, logging, JSON parser, listener)
 
 ### `jam/`
 

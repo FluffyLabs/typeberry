@@ -12,7 +12,8 @@ import {
 import { MIN_PUBLIC_SERVICE_INDEX } from "@typeberry/block/gp-constants.js";
 import type { PreimageHash } from "@typeberry/block/preimage.js";
 import type { AuthorizerHash } from "@typeberry/block/refine-context.js";
-import { asKnownSize, Bytes, type BytesBlob, type FixedSizeArray } from "@typeberry/bytes";
+import { Bytes, type BytesBlob } from "@typeberry/bytes";
+import { asKnownSize, type FixedSizeArray } from "@typeberry/collections";
 import type { ChainSpec } from "@typeberry/config";
 import { type Blake2b, HASH_SIZE, type OpaqueHash } from "@typeberry/crypto";
 import {

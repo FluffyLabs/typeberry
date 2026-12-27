@@ -1,4 +1,4 @@
-import type { BytesBlob } from "./bytes.js";
+import type { BytesBlob } from "@typeberry/bytes";
 import { HashDictionary } from "./hash-dictionary.js";
 
 export interface ImmutableHashSet<V extends BytesBlob> extends Iterable<V> {

@@ -1,6 +1,6 @@
 import type { Comparator } from "@typeberry/bytes";
-import { asKnownSize, FixedSizeArray, HashDictionary, type KnownSizeArray } from "@typeberry/bytes";
 import { codec, Descriptor, type SequenceVarLenOptions } from "@typeberry/codec";
+import { asKnownSize, FixedSizeArray, HashDictionary, type KnownSizeArray } from "@typeberry/collections";
 import { ChainSpec, fullChainSpec } from "@typeberry/config";
 import type { OpaqueHash } from "@typeberry/crypto";
 import { seeThrough, tryAsU32 } from "@typeberry/utils";

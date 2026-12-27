@@ -9,15 +9,9 @@ import {
   ValidatorKeys,
 } from "@typeberry/block";
 import type { SignedTicket, Ticket, TicketsExtrinsic } from "@typeberry/block/tickets.js";
-import {
-  asKnownSize,
-  Bytes,
-  bytesBlobComparator,
-  FixedSizeArray,
-  type ImmutableSortedSet,
-  SortedSet,
-} from "@typeberry/bytes";
+import { Bytes, bytesBlobComparator } from "@typeberry/bytes";
 import { type Codec, Decoder, Encoder } from "@typeberry/codec";
+import { asKnownSize, FixedSizeArray, type ImmutableSortedSet, SortedSet } from "@typeberry/collections";
 import type { ChainSpec } from "@typeberry/config";
 import { Compatibility, GpVersion } from "@typeberry/config";
 import type { Blake2b } from "@typeberry/crypto";

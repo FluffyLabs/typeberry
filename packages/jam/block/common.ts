@@ -1,5 +1,5 @@
-import { asKnownSize, type KnownSizeArray } from "@typeberry/bytes";
 import type { Descriptor } from "@typeberry/codec";
+import { asKnownSize, type KnownSizeArray } from "@typeberry/collections";
 import type { ChainSpec } from "@typeberry/config";
 import { Compatibility, GpVersion } from "@typeberry/config";
 import type { Blake2bHash, OpaqueHash } from "@typeberry/crypto";

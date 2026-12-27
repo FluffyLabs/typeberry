@@ -6,6 +6,7 @@
   "dependencies": {
     "@typeberry/bytes": "*",
     "@typeberry/codec": "*",
+    "@typeberry/collections": "*",
     "@typeberry/config": "*",
     "@typeberry/crypto": "*",
     "@typeberry/utils": "*"

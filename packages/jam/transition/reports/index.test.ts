@@ -1,7 +1,7 @@
 import { describe, it } from "node:test";
 import { tryAsPerValidator, tryAsTimeSlot } from "@typeberry/block";
 import type { WorkPackageHash, WorkPackageInfo } from "@typeberry/block/refine-context.js";
-import { asKnownSize, HashDictionary, HashSet } from "@typeberry/bytes";
+import { asKnownSize, HashDictionary, HashSet } from "@typeberry/collections";
 import { tinyChainSpec } from "@typeberry/config";
 import type { Ed25519Key } from "@typeberry/crypto";
 import { deepEqual } from "@typeberry/utils/test.js";

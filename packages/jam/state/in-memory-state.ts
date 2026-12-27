@@ -12,17 +12,16 @@ import {
 import type { PreimageHash } from "@typeberry/block/preimage.js";
 import type { AuthorizerHash } from "@typeberry/block/refine-context.js";
 import type { Ticket } from "@typeberry/block/tickets.js";
+import { Bytes, type BytesBlob } from "@typeberry/bytes";
 import {
   asKnownSize,
-  Bytes,
-  type BytesBlob,
   FixedSizeArray,
   HashDictionary,
   HashSet,
   type KnownSizeArray,
   SortedArray,
   SortedSet,
-} from "@typeberry/bytes";
+} from "@typeberry/collections";
 import type { ChainSpec } from "@typeberry/config";
 import {
   BANDERSNATCH_KEY_BYTES,

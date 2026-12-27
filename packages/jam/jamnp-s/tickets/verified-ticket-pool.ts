@@ -1,5 +1,5 @@
 import type { Epoch } from "@typeberry/block";
-import { HashSet } from "@typeberry/bytes";
+import { HashSet } from "@typeberry/collections";
 import type { VerifiedTicket } from "./ticket-validator.js";
 
 /**

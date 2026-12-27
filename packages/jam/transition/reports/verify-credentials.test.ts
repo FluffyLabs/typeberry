@@ -1,7 +1,8 @@
 import { describe, it } from "node:test";
 import { tryAsPerValidator, tryAsTimeSlot } from "@typeberry/block";
 import { ReportGuarantee } from "@typeberry/block/guarantees.js";
-import { Bytes, BytesBlob, HashSet } from "@typeberry/bytes";
+import { Bytes, BytesBlob } from "@typeberry/bytes";
+import { HashSet } from "@typeberry/collections";
 import { tinyChainSpec } from "@typeberry/config";
 import { Blake2b, ED25519_SIGNATURE_BYTES, type Ed25519Key } from "@typeberry/crypto";
 import { asOpaqueType } from "@typeberry/utils";

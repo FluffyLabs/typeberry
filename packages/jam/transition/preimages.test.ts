@@ -3,7 +3,8 @@ import { describe, it } from "node:test";
 import type { ServiceId } from "@typeberry/block";
 import { tryAsServiceGas, tryAsServiceId, tryAsTimeSlot } from "@typeberry/block";
 import type { PreimagesExtrinsic } from "@typeberry/block/preimage.js";
-import { Bytes, BytesBlob, HashDictionary } from "@typeberry/bytes";
+import { Bytes, BytesBlob } from "@typeberry/bytes";
+import { HashDictionary } from "@typeberry/collections";
 import { tinyChainSpec } from "@typeberry/config";
 import { Blake2b, HASH_SIZE } from "@typeberry/crypto";
 import {
