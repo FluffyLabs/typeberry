@@ -139,11 +139,9 @@ export class HostCallsExecutor {
   async runProgram(program: Uint8Array, args: Uint8Array, initialPc: number, initialGas: Gas): Promise<ReturnValue> {
     const pvmInstance = await acquireAnanas();
     pvmInstance.resetJam(program, args, initialPc, initialGas);
-    try {
-      this.ioTracer?.logProgram(program, args);
-      return await this.execute(pvmInstance, initialPc);
-    } finally {
-      releaseAnanas(pvmInstance);
-    }
+    this.ioTracer?.logProgram(program, args);
+    const result = await this.execute(pvmInstance, initialPc);
+    releaseAnanas(pvmInstance);
+    return result;
   }
 }

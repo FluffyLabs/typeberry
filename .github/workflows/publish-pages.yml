@@ -36,7 +36,8 @@ jobs:
         run: npm run reader-notes
       - name: Copy configs & schemas
         run: |
-          cp ./packages/jam/config/node/*.json ./web/configs/
+          mkdir -p ./web/configs ./web/schemas
+          find ./packages/jam/config/node -maxdepth 1 -type f -name '*.json' ! -name '*.schema.json' -exec cp {} ./web/configs/ +
           cp ./packages/jam/config/node/*.schema.json ./packages/jam/config/node/specs/*.schema.json ./web/schemas/
       - name: Setup Pages
         uses: actions/configure-pages@v6

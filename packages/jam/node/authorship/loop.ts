@@ -180,6 +180,7 @@ export async function startAuthorship(params: {
       abortController.abort();
       ticketGenerator.destroy();
       await loop;
+      await ticketGeneratorDone;
       logger.info`🎁 Block Authorship finished.`;
     },
   };
