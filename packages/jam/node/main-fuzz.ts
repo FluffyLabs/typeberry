@@ -58,6 +58,7 @@ export function getFuzzDetails() {
 export async function mainFuzz(fuzzConfig: FuzzConfig, withRelPath: (v: string) => string): Promise<{ close: Closer }> {
   logger.info`💨 Fuzzer V${fuzzConfig.version} starting up.`;
   logHostEnvironment(logger);
+  logger.info`🖥️ PVM Backend: Ananas.`;
 
   const { jamNodeConfig: config } = fuzzConfig;
   const fuzzDbBase = resolveFuzzDbBase(config.node.databaseBasePath);

@@ -52,6 +52,7 @@ export async function main(
   logger.info`🫐 Typeberry ${version}. GP: ${CURRENT_VERSION}`;
   logger.info`🎸 Starting node: ${config.nodeName}.`;
   logHostEnvironment(logger);
+  logger.info`🖥️ PVM Backend: Ananas.`;
 
   const chainSpec = getChainSpec(config.node.flavor);
   const blake2b = await Blake2b.createHasher();

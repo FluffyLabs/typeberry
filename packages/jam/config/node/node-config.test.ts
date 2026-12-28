@@ -166,6 +166,22 @@ describe("loadConfig", () => {
     );
   });
 
+  it("should apply dotted .key=val and .key+=file.json directives", () => {
+    mock.method(fs, "readFileSync", (src: string) => {
+      if (src === withRelPath("/spec.json")) {
+        return JSON.stringify(NODE_CONFIG_TEST.chain_spec);
+      }
+      throw new Error(`File ${src} not found`);
+    });
+    const config = loadConfig(
+      ["default", '.flavor="full"', '.database_base_path="undefined"', ".chain_spec=/spec.json"],
+      withRelPath,
+    );
+    assert.strictEqual(config.flavor, KnownChainSpec.Full);
+    assert.strictEqual(config.databaseBasePath, undefined);
+    assert.strictEqual(config.chainSpec.id, "testnet");
+  });
+
   it("should throw an error on unrecognized config directives", () => {
     assert.throws(
       () => loadConfig(["invalid config"], withRelPath),

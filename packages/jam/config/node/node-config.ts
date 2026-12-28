@@ -102,6 +102,11 @@ export function loadConfig(config: string[], withRelPath: (p: string) => string)
       continue;
     } catch {}
 
+    if (entry.startsWith(".")) {
+      applyDottedDirective(mergedJson, entry, withRelPath);
+      continue;
+    }
+
     if (entry.endsWith(".json")) {
       try {
         const configFile = fs.readFileSync(withRelPath(entry), "utf8");
@@ -138,6 +143,42 @@ export function loadChainSpec(filePath: string): JipChainSpec {
     return parseFromJson(rawJson, JipChainSpec.fromJson);
   } catch (e) {
     throw new Error(`Unable to parse chain spec from ${filePath}: ${e}`);
+  }
+}
+
+function applyDottedDirective(target: AnyJsonObject, entry: string, withRelPath: (p: string) => string): void {
+  const match = /^\.([a-zA-Z0-9_]+)(\+?=)(.+)$/.exec(entry);
+  if (match === null) {
+    throw new Error(`Error while processing '${entry}': Unrecognized config directive.`);
+  }
+  const [, key, op, rawValue] = match;
+  if (op === "=" && (rawValue === "undefined" || rawValue === '"undefined"')) {
+    delete target[key];
+    return;
+  }
+
+  let value: JsonValue;
+  if (rawValue.endsWith(".json")) {
+    try {
+      value = JSON.parse(fs.readFileSync(withRelPath(rawValue), "utf8")) as JsonValue;
+    } catch (e) {
+      throw new Error(`Unable to load config from ${rawValue}: ${e}`);
+    }
+  } else {
+    try {
+      value = JSON.parse(rawValue) as JsonValue;
+    } catch (e) {
+      throw new Error(`Error while processing '${entry}': ${e}`);
+    }
+  }
+
+  if (op === "+=" && isJsonObject(value)) {
+    if (!isJsonObject(target[key])) {
+      target[key] = {};
+    }
+    deepMerge(target[key], value);
+  } else {
+    target[key] = value;
   }
 }
 

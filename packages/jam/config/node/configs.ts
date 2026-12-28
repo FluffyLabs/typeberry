@@ -1,22 +1,10 @@
-import fs from "node:fs";
-import path from "node:path";
+import devTinyJson from "./typeberry-dev-tiny.json" with { type: "json" };
 
-const CONFIG_DIR = import.meta.dirname;
 const DEFAULT_ADDITIONAL_BOOTNODE = "e3r2oc62zwfj3crnuifuvsxvbtlzetk4o5qyhetkhagsc2fgl2oka@127.0.0.1:40000";
 
-let cachedDevTiny: Record<string, unknown> | null = null;
-
-function loadDevTiny(): Record<string, unknown> {
-  if (cachedDevTiny === null) {
-    const raw = fs.readFileSync(path.join(CONFIG_DIR, "typeberry-dev-tiny.json"), "utf8");
-    cachedDevTiny = JSON.parse(raw) as Record<string, unknown>;
-  }
-  return structuredClone(cachedDevTiny);
-}
-
-/** Lazily load the default config, derived from `typeberry-dev-tiny.json`. */
+/** Return a fresh copy of the default config, derived from `typeberry-dev-tiny.json`. */
 export function getDefaultConfig(): Record<string, unknown> {
-  const base = loadDevTiny();
+  const base = structuredClone(devTinyJson) as Record<string, unknown>;
   const chainSpec = base.chain_spec as Record<string, unknown>;
   const bootnodes = Array.isArray(chainSpec.bootnodes) ? (chainSpec.bootnodes as string[]) : [];
   return {
@@ -30,7 +18,7 @@ export function getDefaultConfig(): Record<string, unknown> {
   };
 }
 
-/** Lazily load the tiny dev config. */
+/** Return a fresh copy of the tiny dev config. */
 export function getDevTinyConfig(): Record<string, unknown> {
-  return loadDevTiny();
+  return structuredClone(devTinyJson) as Record<string, unknown>;
 }
