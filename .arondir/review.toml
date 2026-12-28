@@ -13,8 +13,7 @@ pass = "default"
 severity = "blocking"
 
 [rules.consistency]
-pass = "conventions"
-severity = "advisory"
+enabled = false
 
 [rules.alternatives]
 pass = "design"

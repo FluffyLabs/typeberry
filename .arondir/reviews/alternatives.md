@@ -3,7 +3,7 @@ id: alternatives
 title: Alternative approaches
 enabled: true
 severity: advisory
-scope: diff
+scope: pr
 paths:
   - "**"
 exclude: []
@@ -20,6 +20,7 @@ Check for:
 - Linear scans where an existing structure (`SortedArray` + binary search) fits.
 - Two-way request/response worker protocols replaceable by one-way state ownership announcements (and removing redundant consumer-side validators).
 - Debug- or test-only CLI flags exposed on production node entrypoints (`bin/jam/`) instead of test tooling (`bin/test-runner/`).
+- Split sources of truth (passing two overlapping representations of the same payload that can silently diverge).
 
 Anchor line-specific suggestions in `findings` and broader ones in `pr_findings`.
 Present concise trade-offs only when the alternative is clearly better; avoid pure stylistic rewrites on clean code.
