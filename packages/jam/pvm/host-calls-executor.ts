@@ -1,4 +1,4 @@
-import { assertNever, check, safeAllocUint8Array } from "@typeberry/utils";
+import { assertNever, check, tryAsU64 } from "@typeberry/utils";
 import { acquireAnanas, releaseAnanas } from "./ananas.js";
 import { EcalliTraceLogger } from "./ecalli-trace-logger.js";
 import { PvmExecution, tryAsHostCallIndex } from "./host-call-handler.js";
@@ -53,13 +53,12 @@ export class HostCallsExecutor {
     if (status === Status.HALT) {
       this.ioTracer?.logHalt(pc, gas, registers);
       const address = registers.get(7);
-      const length = Number(registers.get(8) & 0xffff_ffffn);
-      const result = safeAllocUint8Array(length);
-      const loadResult = memory.loadInto(result, address);
+      const length = tryAsU64(registers.get(8) & 0xffff_ffffn);
+      const loadResult = memory.readBytes(address, length);
       if (loadResult.isError) {
         return { consumedGas, status: ReturnStatus.OK, memorySlice: new Uint8Array() };
       }
-      return { consumedGas, status: ReturnStatus.OK, memorySlice: result };
+      return { consumedGas, status: ReturnStatus.OK, memorySlice: loadResult.ok };
     }
 
     this.ioTracer?.logPanic(pvmInstance.getExitParam() ?? 0, pc, gas, registers);

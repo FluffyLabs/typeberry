@@ -20,6 +20,14 @@ class FakeMemory implements IMemory {
       () => `Page fault: attempted to access reserved page ${pageStart}`,
     );
   }
+
+  readSlice(address: U32, length: U32): Result<Uint8Array, PageFault> {
+    const pageStart = getPageStartAddress(tryAsU32((address + length) % 2 ** 32));
+    return Result.error(
+      { address: tryAsU32(pageStart) },
+      () => `Page fault: attempted to access reserved page ${pageStart}`,
+    );
+  }
 }
 
 describe("HostCallMemory", () => {
@@ -122,6 +130,23 @@ describe("HostCallMemory", () => {
         res,
         Result.error({ address: tryAsU32(0) }, () => "Page fault: attempted to access reserved page 0"),
       );
+    });
+  });
+
+  describe("readBytes", () => {
+    it("should allow 0-length reads without touching memory", () => {
+      const res = hostCallMemory.readBytes(tryAsU64(2 ** 40), tryAsU64(0));
+      deepEqual(res, Result.ok(new Uint8Array(0)));
+    });
+
+    it("should fault cleanly on >2GB lengths without allocating", () => {
+      const res = hostCallMemory.readBytes(tryAsU64(0), tryAsU64(3_140_286_318));
+      deepEqual(res.isError, true);
+    });
+
+    it("should fault cleanly on lengths exceeding 32-bit address space", () => {
+      const res = hostCallMemory.readBytes(tryAsU64(0), tryAsU64(2n ** 40n));
+      deepEqual(res.isError, true);
     });
   });
 });

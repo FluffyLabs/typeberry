@@ -75,6 +75,17 @@ class AnanasMemory implements IMemory {
     result.set(newResult, 0);
     return Result.ok(OK);
   }
+
+  readSlice(address: U32, length: U32): Result<Uint8Array, PageFault> {
+    if (length === 0) {
+      return Result.ok(new Uint8Array(0));
+    }
+    const newResult = this.instance.getMemory(address, length);
+    if (newResult === null) {
+      return Result.error({ address: getPageStartAddress(address) }, () => "Memory is inaccessible!");
+    }
+    return Result.ok(newResult);
+  }
 }
 
 class AnanasGasCounter implements IGasCounter {

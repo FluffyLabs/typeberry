@@ -1,7 +1,7 @@
 import { SEGMENT_BYTES, type Segment } from "@typeberry/block";
 import { Bytes, BytesBlob } from "@typeberry/bytes";
 import { codec, Decoder, Encoder, tryAsExactBytes } from "@typeberry/codec";
-import { assertNever, check, minU64, resultToString, safeAllocUint8Array, tryAsU64 } from "@typeberry/utils";
+import { assertNever, check, minU64, resultToString, tryAsU64 } from "@typeberry/utils";
 import {
   PagesError,
   PeekPokeError,
@@ -15,7 +15,7 @@ import { HostCallRegisters } from "../host-call-registers.js";
 import { NO_OF_REGISTERS, REGISTER_BYTE_SIZE, Status, tryAsBigGas } from "../interface.js";
 import { logger } from "../logger.js";
 import { HostCallResult } from "./results.js";
-import { CURRENT_SERVICE_ID, clampU64ToU32, getServiceIdOrCurrent, readHash, writeSliceToMemory } from "./utils.js";
+import { CURRENT_SERVICE_ID, getServiceIdOrCurrent, readHash, writeSliceToMemory } from "./utils.js";
 
 const IN_OUT_REG = 7;
 
@@ -54,10 +54,11 @@ export function exportHostCall(refine: RefineExternalities): HostCallHandler {
 
 export function machineHostCall(refine: RefineExternalities): HostCallHandler {
   return defineHostCall("Machine", 8, CURRENT_SERVICE_ID, [7, 8, 9], async (_gas, regs, memory) => {
-    const code = BytesBlob.blobFrom(safeAllocUint8Array(clampU64ToU32(regs.get(8))));
-    if (memory.loadInto(code.raw, regs.get(IN_OUT_REG)).isError) {
+    const codeBytes = memory.readBytes(regs.get(IN_OUT_REG), regs.get(8));
+    if (codeBytes.isError) {
       return PvmExecution.Panic;
     }
+    const code = BytesBlob.blobFrom(codeBytes.ok);
     const entrypoint = tryAsProgramCounter(regs.get(9));
     const res = await refine.machineInit(code, entrypoint);
     regs.set(IN_OUT_REG, res.isError ? HostCallResult.HUH : res.ok);

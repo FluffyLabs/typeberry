@@ -28,7 +28,7 @@ import { defineHostCall, type HostCallHandler, PvmExecution } from "../host-call
 import { tryAsGas } from "../interface.js";
 import { logger } from "../logger.js";
 import { HostCallResult } from "./results.js";
-import { clampU64ToU32, getServiceId, getServiceIdOrCurrent, readHash } from "./utils.js";
+import { getServiceId, getServiceIdOrCurrent, readHash } from "./utils.js";
 
 const IN_OUT_REG = 7;
 const UPPER_BITS_SHIFT = 32n;
@@ -367,10 +367,11 @@ export function yieldHostCall(currentServiceId: ServiceId, partialState: Partial
 export function provideHostCall(currentServiceId: ServiceId, partialState: PartialState): HostCallHandler {
   return defineHostCall("Provide", 26, currentServiceId, [7, 8, 9], (_gas, regs, memory) => {
     const serviceId = getServiceIdOrCurrent(IN_OUT_REG, regs, currentServiceId);
-    const preimage = BytesBlob.blobFrom(safeAllocUint8Array(clampU64ToU32(regs.get(9))));
-    if (memory.loadInto(preimage.raw, regs.get(8)).isError) {
+    const preimageBytes = memory.readBytes(regs.get(8), regs.get(9));
+    if (preimageBytes.isError) {
       return PvmExecution.Panic;
     }
+    const preimage = BytesBlob.blobFrom(preimageBytes.ok);
     const result = partialState.providePreimage(serviceId, preimage);
     if (result.isOk) {
       regs.set(IN_OUT_REG, HostCallResult.OK);

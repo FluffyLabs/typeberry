@@ -72,6 +72,26 @@ export class TestMemory implements IMemory {
     return Result.ok(OK);
   }
 
+  readSlice(address: U32, length: U32): Result<Uint8Array, PageFault> {
+    if (length === 0) {
+      return Result.ok(new Uint8Array(0));
+    }
+    const pagesToCheck = Math.ceil(length / PAGE_SIZE);
+    for (let p = 0; p < pagesToCheck; p++) {
+      const pageAddr = getPageStartAddress(tryAsU32((address + p * PAGE_SIZE) >>> 0));
+      if (!this.pages.has(pageAddr)) {
+        return Result.error({ address: pageAddr }, () => "Memory is inaccessible!");
+      }
+    }
+    const endPageAddr = getPageStartAddress(tryAsU32((address + length - 1) >>> 0));
+    if (!this.pages.has(endPageAddr)) {
+      return Result.error({ address: endPageAddr }, () => "Memory is inaccessible!");
+    }
+    const out = new Uint8Array(length);
+    const res = this.read(address, out);
+    return res.isError ? res : Result.ok(out);
+  }
+
   toHostCallMemory(): HostCallMemory {
     return HostCallMemory.new(this);
   }

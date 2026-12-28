@@ -3,15 +3,7 @@ import { BytesBlob } from "@typeberry/bytes";
 import { codec, Encoder } from "@typeberry/codec";
 import { type Blake2bHash, HASH_SIZE } from "@typeberry/crypto";
 import { ServiceAccountInfo, type StorageKey } from "@typeberry/state";
-import {
-  asOpaqueType,
-  type Result,
-  resultToString,
-  safeAllocUint8Array,
-  tryAsU64,
-  type U32,
-  type U64,
-} from "@typeberry/utils";
+import { asOpaqueType, type Result, resultToString, tryAsU64, type U32, type U64 } from "@typeberry/utils";
 import { defineHostCall, type HostCallHandler, PvmExecution } from "../host-call-handler.js";
 import type { HostCallMemory } from "../host-call-memory.js";
 import type { HostCallRegisters } from "../host-call-registers.js";
@@ -202,11 +194,12 @@ export function lookupHostCall(currentServiceId: ServiceId, account: AccountsLoo
 export function readHostCall(currentServiceId: ServiceId, account: AccountsRead): HostCallHandler {
   return defineHostCall("Read", 3, currentServiceId, [7, 8, 9, 10, 11, 12], (_gas, regs, memory) => {
     const serviceId = getServiceIdOrCurrent(IN_OUT_REG, regs, currentServiceId);
-    const rawKey = BytesBlob.blobFrom(safeAllocUint8Array(clampU64ToU32(regs.get(9))));
-    if (memory.loadInto(rawKey.raw, regs.get(8)).isError) {
-      logger.trace`READ(${serviceId}, ${rawKey}) <- PANIC`;
+    const rawKeyBytes = memory.readBytes(regs.get(8), regs.get(9));
+    if (rawKeyBytes.isError) {
+      logger.trace`READ(${serviceId}) <- PANIC`;
       return PvmExecution.Panic;
     }
+    const rawKey = BytesBlob.blobFrom(rawKeyBytes.ok);
     const value = account.read(serviceId, rawKey);
     const res = writeSliceToMemory(regs, memory, IN_OUT_REG, regs.get(10), 11, 12, value?.raw ?? null);
     if (res === PvmExecution.Panic) {
@@ -224,19 +217,19 @@ export function readHostCall(currentServiceId: ServiceId, account: AccountsRead)
 
 export function writeHostCall(currentServiceId: ServiceId, account: AccountsWrite): HostCallHandler {
   return defineHostCall("Write", 4, currentServiceId, [7, 8, 9, 10], (_gas, regs, memory) => {
-    const rawStorageKey = safeAllocUint8Array(clampU64ToU32(regs.get(8)));
-    if (memory.loadInto(rawStorageKey, regs.get(IN_OUT_REG)).isError) {
+    const rawStorageKey = memory.readBytes(regs.get(IN_OUT_REG), regs.get(8));
+    if (rawStorageKey.isError) {
       logger.trace`[${currentServiceId}] WRITE() <- PANIC`;
       return PvmExecution.Panic;
     }
-    const storageKey: StorageKey = asOpaqueType(BytesBlob.blobFrom(rawStorageKey));
+    const storageKey: StorageKey = asOpaqueType(BytesBlob.blobFrom(rawStorageKey.ok));
     const valueLength = regs.get(10);
-    const value = safeAllocUint8Array(clampU64ToU32(valueLength));
-    if (memory.loadInto(value, regs.get(9)).isError) {
+    const value = memory.readBytes(regs.get(9), valueLength);
+    if (value.isError) {
       logger.trace`[${currentServiceId}] WRITE(${storageKey}) <- PANIC`;
       return PvmExecution.Panic;
     }
-    const maybeValue = valueLength === 0n ? null : BytesBlob.blobFrom(value);
+    const maybeValue = valueLength === 0n ? null : BytesBlob.blobFrom(value.ok);
     const result = account.write(storageKey, maybeValue);
     logger.trace`[${currentServiceId}] WRITE(${storageKey}, ${maybeValue?.toStringTruncated() ?? "remove"}) <- ${resultToString(result)}`;
     logger.insane`[${currentServiceId}] WRITE(${storageKey}, ${maybeValue ?? "remove"}) <- ${resultToString(result)}`;
@@ -286,12 +279,10 @@ export function logHostCall(currentServiceId: ServiceId): HostCallHandler {
   return defineHostCall("Log", 100, currentServiceId, [], (_gas, regs: HostCallRegisters, memory: HostCallMemory) => {
     const lvl = regs.get(7);
     const targetStart = regs.get(8);
-    const target = safeAllocUint8Array(clampU64ToU32(regs.get(9)));
-    const message = safeAllocUint8Array(clampU64ToU32(regs.get(11)));
-    if (targetStart !== 0n) {
-      memory.loadInto(target, targetStart);
-    }
-    memory.loadInto(message, regs.get(10));
+    const targetRes = targetStart !== 0n ? memory.readBytes(targetStart, regs.get(9)) : null;
+    const messageRes = memory.readBytes(regs.get(10), regs.get(11));
+    const target = targetRes?.isOk ? targetRes.ok : new Uint8Array(0);
+    const message = messageRes.isOk ? messageRes.ok : new Uint8Array(0);
     const level = clampU64ToU32(lvl);
     logger.trace`[${currentServiceId}] LOG(${currentServiceId}, ${level < LogLevels.UNKNOWN ? LogLevels[level] : LogLevels[LogLevels.UNKNOWN]}(${lvl}), ${decoder.decode(target)}, ${decoder.decode(message)})`;
     regs.set(IN_OUT_REG, HostCallResult.WHAT);

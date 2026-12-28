@@ -69,6 +69,8 @@ export interface IRegisters {
 export interface IMemory {
   store(address: U32, bytes: Uint8Array): Result<OK, PageFault>;
   read(address: U32, result: Uint8Array): Result<OK, PageFault>;
+  /** Check page readability first, then allocate and return the requested slice. */
+  readSlice(address: U32, length: U32): Result<Uint8Array, PageFault>;
 }
 
 export interface IPvmInterpreter {
