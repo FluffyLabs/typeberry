@@ -46,7 +46,7 @@ export type Input = {
   /**
    * `κ' kappa_prime`: Posterior active validators
    *
-   * https://graypaper.fluffylabs.dev/#/68eaa1f/187103187103?v=0.6.4
+   * https://graypaper.fluffylabs.dev/#/b7044ad/1bdb001b4402?v=0.8.1
    */
   currentValidatorData: State["currentValidatorData"];
 };
@@ -56,7 +56,7 @@ export type CountAndGasUsed = {
   gasUsed: ServiceGas;
 };
 
-/** https://graypaper.fluffylabs.dev/#/68eaa1f/18f60118f601?v=0.6.4 */
+/** https://graypaper.fluffylabs.dev/#/b7044ad/1b81001b8100?v=0.8.1 */
 export type StatisticsState = Pick<State, "timeslot" | "statistics">;
 
 /** Update to the statistics state. */
@@ -69,7 +69,7 @@ export class Statistics {
   ) {}
 
   private getStatistics(slot: TimeSlot, posteriorValidatorsCount: number): StatisticsData {
-    /** https://graypaper.fluffylabs.dev/#/68eaa1f/186402186402?v=0.6.4 */
+    /** https://graypaper.fluffylabs.dev/#/b7044ad/1bdb001b4402?v=0.8.1 */
     const currentEpoch = Math.floor(this.state.timeslot / this.chainSpec.epochLength);
     const nextEpoch = Math.floor(slot / this.chainSpec.epochLength);
 
@@ -206,7 +206,7 @@ export class Statistics {
   }
 
   /**
-   * https://graypaper.fluffylabs.dev/#/68eaa1f/188903188903?v=0.6.4
+   * https://graypaper.fluffylabs.dev/#/b7044ad/1bdb001b4402?v=0.8.1
    * https://graypaper.fluffylabs.dev/#/68eaa1f/19fc0019fc00?v=0.6.4
    * https://graypaper.fluffylabs.dev/#/68eaa1f/199002199002?v=0.6.4
    */
@@ -216,6 +216,8 @@ export class Statistics {
     /**
      * Since GP 0.8.0 assurances are counted before the epoch change,
      * because the assurers are validators of the prior set.
+     *
+     * https://graypaper.fluffylabs.dev/#/b7044ad/1bdb001b4402?v=0.8.1
      */
     const countAssurancesBeforeEpochChange = Compatibility.isGreaterOrEqual(GpVersion.V0_8_0);
     if (countAssurancesBeforeEpochChange) {

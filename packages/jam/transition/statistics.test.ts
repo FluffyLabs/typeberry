@@ -40,7 +40,7 @@ import {
   ValidatorData,
   ValidatorStatistics,
 } from "@typeberry/state";
-import { Compatibility, GpVersion } from "@typeberry/utils";
+import { asOpaqueType, Compatibility, GpVersion } from "@typeberry/utils";
 import { MAX_WORK_REPORT_SIZE_BYTES } from "./reports/verify-basic.js";
 import { Statistics, type StatisticsState } from "./statistics.js";
 import { copyAndUpdateState } from "./test.utils.js";
@@ -147,6 +147,31 @@ describe("Statistics", () => {
 
       assert.strictEqual(update.statistics.current.length, currentValidatorData.length);
       assert.strictEqual(update.statistics.current[5].blocks, 1);
+    });
+
+    itPost080("should count assurances for the prior validator set when the posterior one is smaller", () => {
+      const { statistics, reporters } = prepareData({ previousSlot: 0, currentSlot: 12 });
+      const assurance = AvailabilityAssurance.create({
+        anchor: Bytes.zero(HASH_SIZE).asOpaque(),
+        bitfield: BitVec.empty(tinyChainSpec.coresCount),
+        validatorIndex: tryAsValidatorIndex(5),
+        signature: Bytes.zero(ED25519_SIGNATURE_BYTES).asOpaque(),
+      });
+
+      const update = statistics.transition({
+        slot: tryAsTimeSlot(12),
+        authorIndex: tryAsValidatorIndex(2),
+        extrinsic: getExtrinsic({ assurances: asOpaqueType([assurance]) }),
+        incomingReports: [],
+        availableReports: [],
+        accumulationStatistics: new Map(),
+        reporters,
+        currentValidatorData: tryAsPerValidator(currentValidatorData.slice(0, 3), tinyChainSpec),
+      });
+
+      assert.strictEqual(update.statistics.current.length, 3);
+      assert.strictEqual(update.statistics.current[2].blocks, 1);
+      assert.strictEqual(update.statistics.previous[5].assurances, 1);
     });
 
     it("should keep the same 'current' and 'last' statistics if epoch is not changed", () => {

@@ -4,6 +4,7 @@ import type { Blake2b } from "@typeberry/hash";
 import type { Logger } from "@typeberry/logger";
 import { Safrole } from "@typeberry/safrole";
 import type { BandernsatchWasm } from "@typeberry/safrole/bandersnatch-wasm.js";
+import { getTicketsPerValidator } from "@typeberry/safrole/ring.js";
 import { type SafroleSealingKeys, SafroleSealingKeysKind, type State } from "@typeberry/state";
 import { Result } from "@typeberry/utils";
 import { EpochAuthoringSlots, type SlotSealData } from "./epoch-authoring-slots.js";
@@ -25,7 +26,7 @@ export class EpochTracker {
     blake2bHasher: Blake2b,
     keys: readonly ValidatorSecrets[],
   ) {
-    const epochSlots = await EpochAuthoringSlots.new(chainSpec, bandersnatch, keys);
+    const epochSlots = await EpochAuthoringSlots.new(bandersnatch, keys);
     return new EpochTracker(chainSpec, blake2bHasher, epochSlots);
   }
 
@@ -57,11 +58,14 @@ export class EpochTracker {
     // even when the first authored block of an epoch isn't exactly at slot E·L.
     const isNewEpoch = this.isEpochChanged(state.timeslot, newTimeSlot);
     const entropy = isNewEpoch ? state.entropy[2] : state.entropy[3];
+    // Tickets sealing this epoch were submitted by the validators which are active now.
+    const validators = isNewEpoch ? state.nextValidatorData : state.currentValidatorData;
+    const ticketsPerValidator = getTicketsPerValidator(validators, this.chainSpec);
 
     const epoch = tryAsEpoch(Math.floor(newTimeSlot / epochLength));
     logger.log`[E${epoch}] is using ${SafroleSealingKeysKind[sealingKeySeries.kind]}`;
     logger.trace`[E${epoch}] ${sealingKeySeries}`;
-    const slots = await this.authoring.getOurSlotsInKeySeries(sealingKeySeries, entropy);
+    const slots = await this.authoring.getOurSlotsInKeySeries(sealingKeySeries, entropy, ticketsPerValidator);
     this.logEpochAuthorshipInfo(logger, epoch, slots);
 
     return Result.ok({

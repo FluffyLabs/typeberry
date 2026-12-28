@@ -28,9 +28,10 @@ import { Logger } from "@typeberry/logger";
 import { tryAsU32, u32AsLeBytes } from "@typeberry/numbers";
 import { type State, ValidatorData } from "@typeberry/state";
 import { type SafroleSealingKeys, SafroleSealingKeysData } from "@typeberry/state/safrole-data.js";
-import { asOpaqueType, Compatibility, GpVersion, OK, Result } from "@typeberry/utils";
+import { asOpaqueType, OK, Result } from "@typeberry/utils";
 import bandersnatchVrf from "./bandersnatch-vrf.js";
 import { BandernsatchWasm } from "./bandersnatch-wasm.js";
+import { getRingKeys, getTicketsPerValidator } from "./ring.js";
 import type { SafroleSealState } from "./safrole-seal.js";
 
 export const logger = Logger.new(import.meta.filename, "safrole");
@@ -217,7 +218,7 @@ export class Safrole {
         /**
          * Keys of validators that belongs to offenders are replaced with null keys (including metadata)
          *
-         * https://graypaper.fluffylabs.dev/#/5f542d7/0ea2000ea200
+         * https://graypaper.fluffylabs.dev/#/b7044ad/0ea5010ea501?v=0.8.1
          */
         if (isOffender) {
           return ValidatorData.create({
@@ -235,7 +236,7 @@ export class Safrole {
     const { nextValidatorData, currentValidatorData } = this.state;
     const epochRootResult = await bandersnatchVrf.getRingCommitment(
       await this.bandersnatch,
-      this.getRingKeys(newNextValidators),
+      getRingKeys(newNextValidators, this.chainSpec),
     );
 
     if (epochRootResult.isOk) {
@@ -375,7 +376,7 @@ export class Safrole {
    * If the epoch is not changed, it extends the accumulator with tickets from the extrinsic.
    * Otherwise, returns a new accumulator consisting only of tickets from the extrinsic.
    *
-   * https://graypaper.fluffylabs.dev/#/5f542d7/0f03010f0301
+   * https://graypaper.fluffylabs.dev/#/b7044ad/0f41020f4502?v=0.8.1
    */
   private async getNewTicketAccumulator(
     timeslot: TimeSlot,
@@ -386,7 +387,7 @@ export class Safrole {
     /**
      * Verify ticket proof of validity
      *
-     * https://graypaper.fluffylabs.dev/#/5f542d7/0f59000f5900
+     * https://graypaper.fluffylabs.dev/#/b7044ad/0f8b010f8b01?v=0.8.1
      */
     // TODO [ToDr] Verify that ticket attempt is in correct range.
     const verificationResult =
@@ -413,7 +414,7 @@ export class Safrole {
     /**
      * Verify if tickets are sorted and unique
      *
-     * https://graypaper.fluffylabs.dev/#/5f542d7/0fe4000fe400
+     * https://graypaper.fluffylabs.dev/#/b7044ad/0f03020f0402?v=0.8.1
      */
     const ticketsVerifcationResult = this.verifyTickets(tickets);
     if (ticketsVerifcationResult.isError) {
@@ -438,7 +439,7 @@ export class Safrole {
     /**
      * Remove tickets if size of accumulator exceeds E (epoch length).
      *
-     * https://graypaper.fluffylabs.dev/#/5f542d7/0f89010f8901
+     * https://graypaper.fluffylabs.dev/#/b7044ad/0f41020f4502?v=0.8.1
      */
     return Result.ok(mergedTickets.array.slice(0, this.chainSpec.epochLength));
   }
@@ -481,39 +482,6 @@ export class Safrole {
     }
 
     return extrinsic.length === 0;
-  }
-
-  /**
-   * Bandersnatch keys of the ring.
-   *
-   * The ring size is given by the chain spec, so in case the validator set is smaller
-   * the remaining keys are filled with null keys, which are replaced with the padding point.
-   *
-   * https://graypaper.fluffylabs.dev/#/b7044ad/0daa010daa01?v=0.8.1
-   */
-  private getRingKeys(validators: readonly ValidatorData[]) {
-    const keys = validators.map((x) => x.bandersnatch);
-    while (keys.length < this.chainSpec.validatorsCount) {
-      keys.push(Bytes.zero(BANDERSNATCH_KEY_BYTES).asOpaque());
-    }
-    return keys;
-  }
-
-  /**
-   * Number of tickets a single validator is allowed to submit.
-   *
-   * Constrained by `N = 2` (pre GP 0.8.0):
-   * https://graypaper.fluffylabs.dev/#/ab2cdbd/446900446900?v=0.7.2
-   *
-   * Constrained by `ceil(2E / |gamma_k'|)` (post GP 0.7.2).
-   * https://graypaper.fluffylabs.dev/#/b7044ad/0f70010f7f01?v=0.8.1
-   */
-  private getTicketsPerValidator(nextValidatorData: readonly ValidatorData[]) {
-    if (Compatibility.isGreaterOrEqual(GpVersion.V0_8_0)) {
-      return Math.ceil((2 * this.chainSpec.epochLength) / nextValidatorData.length);
-    }
-
-    return this.chainSpec.ticketsPerValidator;
   }
 
   /**
@@ -597,7 +565,7 @@ export class Safrole {
 
     const { nextValidatorData, currentValidatorData, previousValidatorData, epochRoot } = validatorKeysResult.ok;
 
-    if (!this.areTicketAttemptsValid(input.extrinsic, this.getTicketsPerValidator(nextValidatorData))) {
+    if (!this.areTicketAttemptsValid(input.extrinsic, getTicketsPerValidator(nextValidatorData, this.chainSpec))) {
       return Result.error(SafroleErrorCode.BadTicketAttempt, () => "Safrole: bad ticket attempt value in extrinsic");
     }
 
