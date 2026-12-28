@@ -1,4 +1,4 @@
-import { instantiate } from "@fluffylabs/anan-as/release-stub-inline";
+import { instantiate } from "@fluffylabs/anan-as/release-inline";
 import { check, OK, Result, tryAsU32, type U32 } from "@typeberry/utils";
 import {
   type Gas,
@@ -20,6 +20,7 @@ const INF_STEPS = 2 ** 32 - 1;
 const USE_BLOCK_GAS = false;
 const PAGES_TO_PREALLOCATE = 192;
 const MAX_POOL_SIZE = 8;
+const MAX_POOLED_MEMORY_BYTES = 128 * 1024 * 1024;
 
 const ananasPool: AnanasInterpreter[] = [];
 
@@ -32,9 +33,9 @@ export async function acquireAnanas(): Promise<AnanasInterpreter> {
   return await AnanasInterpreter.new();
 }
 
-/** Return an Ananas instance to the pool for reuse. */
+/** Return an Ananas instance to the pool for reuse unless its WASM heap grew too large. */
 export function releaseAnanas(instance: AnanasInterpreter): void {
-  if (ananasPool.length < MAX_POOL_SIZE) {
+  if (ananasPool.length < MAX_POOL_SIZE && instance.getWasmMemoryBytes() <= MAX_POOLED_MEMORY_BYTES) {
     ananasPool.push(instance);
   }
 }
@@ -197,6 +198,10 @@ export class AnanasInterpreter implements IPvmInterpreter {
 
   getExitParam(): U32 | null {
     return tryAsU32(this.instance.getExitArg());
+  }
+
+  getWasmMemoryBytes(): number {
+    return this.instance.memory.buffer.byteLength;
   }
 }
 
