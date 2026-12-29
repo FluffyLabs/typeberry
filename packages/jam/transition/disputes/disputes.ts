@@ -69,7 +69,7 @@ export class Disputes {
     allValidatorKeys: HashSet<Ed25519Key>,
   ): Result<Ok, DisputesErrorCode> {
     // check if culprits are sorted by key
-    // https://graypaper.fluffylabs.dev/#/579bd12/12c50112c601
+    // https://graypaper.fluffylabs.dev/#/b7044ad/13820213a902?v=0.8.1
     if (!isUniqueSortedBy(disputes.culprits, "key")) {
       return Result.error(DisputesErrorCode.CulpritsNotSortedUnique, () => "Culprits are not uniquely sorted by key");
     }
@@ -78,7 +78,7 @@ export class Disputes {
     for (let i = 0; i < culpritsLength; i++) {
       const { key, workReportHash } = disputes.culprits[i];
       // check if some offenders weren't reported earlier
-      // https://graypaper.fluffylabs.dev/#/579bd12/125501125501
+      // https://graypaper.fluffylabs.dev/#/b7044ad/134702135a02?v=0.8.1
       const isInPunishSet = this.state.disputesRecords.asDictionaries().punishSet.has(key);
       if (isInPunishSet) {
         return Result.error(
@@ -88,13 +88,13 @@ export class Disputes {
       }
 
       // check if the guarantor key is correct
-      // https://graypaper.fluffylabs.dev/#/85129da/125501125501?v=0.6.3
+      // https://graypaper.fluffylabs.dev/#/b7044ad/134702135a02?v=0.8.1
       if (!allValidatorKeys.has(key)) {
         return Result.error(DisputesErrorCode.BadGuarantorKey, () => `Bad guarantor key: culprit ${i}, key=${key}`);
       }
 
       // verify if the culprit will be in new bad set
-      // https://graypaper.fluffylabs.dev/#/579bd12/124601124601
+      // https://graypaper.fluffylabs.dev/#/b7044ad/13c60113c801?v=0.8.1
       const isInNewBadSet = newItems.asDictionaries().badSet.has(workReportHash);
       if (!isInNewBadSet) {
         return Result.error(
@@ -104,7 +104,7 @@ export class Disputes {
       }
 
       // verify culprit signature
-      // https://graypaper.fluffylabs.dev/#/579bd12/125c01125c01
+      // https://graypaper.fluffylabs.dev/#/b7044ad/13dc0113e401?v=0.8.1
       const result = verificationResult.culprits[i];
       if (!result?.isValid) {
         return Result.error(DisputesErrorCode.BadSignature, () => `Invalid signature for culprit: ${i}`);
@@ -121,7 +121,7 @@ export class Disputes {
     allValidatorKeys: HashSet<Ed25519Key>,
   ): Result<Ok, DisputesErrorCode> {
     // check if faults are sorted by key
-    // https://graypaper.fluffylabs.dev/#/579bd12/12c50112c601
+    // https://graypaper.fluffylabs.dev/#/b7044ad/13820213a902?v=0.8.1
     if (!isUniqueSortedBy(disputes.faults, "key")) {
       return Result.error(DisputesErrorCode.FaultsNotSortedUnique, () => "Faults are not uniquely sorted by key");
     }
@@ -130,7 +130,7 @@ export class Disputes {
     for (let i = 0; i < faultsLength; i++) {
       const { key, workReportHash, wasConsideredValid } = disputes.faults[i];
       // check if some offenders weren't reported earlier
-      // https://graypaper.fluffylabs.dev/#/579bd12/12a20112a201
+      // https://graypaper.fluffylabs.dev/#/b7044ad/134702135a02?v=0.8.1
       const isInPunishSet = this.state.disputesRecords.asDictionaries().punishSet.has(key);
 
       if (isInPunishSet) {
@@ -141,7 +141,7 @@ export class Disputes {
       }
 
       // check if the auditor key is correct
-      // https://graypaper.fluffylabs.dev/#/85129da/12a20112a201?v=0.6.3
+      // https://graypaper.fluffylabs.dev/#/b7044ad/134702135a02?v=0.8.1
       if (!allValidatorKeys.has(key)) {
         return Result.error(DisputesErrorCode.BadAuditorKey, () => `Bad auditor key: fault ${i}, key=${key}`);
       }
@@ -150,7 +150,7 @@ export class Disputes {
       // it may be not correct as in GP there is "iff" what means it should be rather
       // if (!wasConsideredValid || isInNewGoodSet || !isInNewBadSet) return DisputesErrorCode.FaultVerdictWrong;
       // but it does not pass the tests
-      // https://graypaper.fluffylabs.dev/#/579bd12/128a01129601
+      // https://graypaper.fluffylabs.dev/#/b7044ad/131602132102?v=0.8.1
       if (wasConsideredValid) {
         const { goodSet, badSet } = newItems.asDictionaries();
         const isInNewGoodSet = goodSet.has(workReportHash);
@@ -166,7 +166,7 @@ export class Disputes {
       }
 
       // verify fault signature. Verification was done earlier, here we only check the result.
-      // https://graypaper.fluffylabs.dev/#/579bd12/12a90112a901
+      // https://graypaper.fluffylabs.dev/#/b7044ad/133502133d02?v=0.8.1
       const result = verificationResult.faults[i];
       if (!result.isValid) {
         return Result.error(DisputesErrorCode.BadSignature, () => `Invalid signature for fault: ${i}`);
@@ -181,7 +181,7 @@ export class Disputes {
     verificationResult: VerificationOutput,
   ): Result<Ok, DisputesErrorCode> {
     // check if verdicts are correctly sorted
-    // https://graypaper.fluffylabs.dev/#/579bd12/12c40112c401
+    // https://graypaper.fluffylabs.dev/#/b7044ad/136302138102?v=0.8.1
     if (!isUniqueSortedBy(disputes.verdicts, "workReportHash")) {
       return Result.error(
         DisputesErrorCode.VerdictsNotSortedUnique,
@@ -190,7 +190,7 @@ export class Disputes {
     }
 
     // check if judgement are correctly sorted
-    // https://graypaper.fluffylabs.dev/#/579bd12/123702123802
+    // https://graypaper.fluffylabs.dev/#/b7044ad/13d10213e602?v=0.8.1
     if (disputes.verdicts.some((verdict) => !isUniqueSortedByIndex(verdict.votes))) {
       return Result.error(
         DisputesErrorCode.JudgementsNotSortedUnique,
@@ -201,7 +201,7 @@ export class Disputes {
     const currentEpoch = Math.floor(this.state.timeslot / this.chainSpec.epochLength);
     let voteSignatureIndex = 0;
     for (const { votesEpoch, votes } of disputes.verdicts) {
-      // https://graypaper.fluffylabs.dev/#/579bd12/12bb0012bc00
+      // https://graypaper.fluffylabs.dev/#/b7044ad/135500139100?v=0.8.1
       if (votesEpoch !== currentEpoch && votesEpoch + 1 !== currentEpoch) {
         return Result.error(
           DisputesErrorCode.BadJudgementAge,
@@ -231,7 +231,7 @@ export class Disputes {
         }
 
         // verify vote signature. Verification was done earlier, here we only check the result.
-        // https://graypaper.fluffylabs.dev/#/579bd12/12cd0012cd00
+        // https://graypaper.fluffylabs.dev/#/b7044ad/136001136d01?v=0.8.1
         const result = verificationResult.judgements[voteSignatureIndex];
         if (!result.isValid) {
           return Result.error(
@@ -249,7 +249,7 @@ export class Disputes {
   private verifyIfAlreadyJudged(disputes: DisputesExtrinsic): Result<Ok, DisputesErrorCode> {
     for (const verdict of disputes.verdicts) {
       // current verdicts should not be reported earlier
-      // https://graypaper.fluffylabs.dev/#/579bd12/122202122202
+      // https://graypaper.fluffylabs.dev/#/b7044ad/13af0213c702?v=0.8.1
       const { goodSet, badSet, wonkySet } = this.state.disputesRecords.asDictionaries();
       const isInGoodSet = goodSet.has(verdict.workReportHash);
       const isInBadSet = badSet.has(verdict.workReportHash);
@@ -268,7 +268,7 @@ export class Disputes {
 
   private calculateVerdictResults(disputes: DisputesExtrinsic) {
     // calculate total votes for each work report
-    // https://graypaper.fluffylabs.dev/#/579bd12/128c0212e302
+    // https://graypaper.fluffylabs.dev/#/b7044ad/136703137803?v=0.8.1
     const verdictResults: VerdictResults = HashDictionary.new<WorkReportHash, VerdictResult>();
 
     for (const { votes, votesEpoch, workReportHash } of disputes.verdicts) {
@@ -290,12 +290,12 @@ export class Disputes {
     disputes: DisputesExtrinsic,
   ): Result<Ok, DisputesErrorCode> {
     // verify if the vote split is correct and if number of faults/culprits is correct
-    // https://graypaper.fluffylabs.dev/#/579bd12/12fb02121003
+    // https://graypaper.fluffylabs.dev/#/b7044ad/13f20213f202?v=0.8.1
 
     for (const [r, result] of verdictResults) {
       if (result === VerdictResult.Good) {
         // there has to be at least 1 fault with the same work report hash
-        // https://graypaper.fluffylabs.dev/#/579bd12/12f10212fc02
+        // https://graypaper.fluffylabs.dev/#/b7044ad/13870313a303?v=0.8.1
         const f = disputes.faults.find((x) => x.workReportHash.isEqualTo(r));
         if (f === undefined) {
           return Result.error(DisputesErrorCode.NotEnoughFaults, () => `Not enough faults for work report: ${r}`);
@@ -314,7 +314,7 @@ export class Disputes {
         }
       } else if (result === VerdictResult.BadSplit) {
         // positive votes count is not correct
-        // https://graypaper.fluffylabs.dev/#/579bd12/125002128102
+        // https://graypaper.fluffylabs.dev/#/b7044ad/13f20213f202?v=0.8.1
         return Result.error(DisputesErrorCode.BadVoteSplit, () => `Bad vote split for work report ${r}`);
       }
     }
@@ -329,7 +329,7 @@ export class Disputes {
 
     // prepare new disputes records items but do not update the state yet
     // the state will be updated after verification
-    // https://graypaper.fluffylabs.dev/#/579bd12/124a0312a503
+    // https://graypaper.fluffylabs.dev/#/b7044ad/13e003133f04?v=0.8.1
     for (const [r, result] of verdictResults) {
       if (result === VerdictResult.Good) {
         toAddToGoodSet.push(r);
@@ -351,7 +351,7 @@ export class Disputes {
   /**
    * ρ†
    * We clear any work-reports which we judged as uncertain or invalid from their core.
-   * https://graypaper.fluffylabs.dev/#/1c979cb/136900139e00?v=0.7.1
+   * https://graypaper.fluffylabs.dev/#/b7044ad/13a80313db03?v=0.8.1
    */
   private getClearedCoreAssignment(verdictResults: VerdictResults): PerCore<AvailabilityAssignment | null> {
     // count how many verdicts we have left to process
@@ -377,7 +377,7 @@ export class Disputes {
   }
 
   private getOffenders(disputes: DisputesExtrinsic) {
-    // https://graypaper.fluffylabs.dev/#/579bd12/12bb0312bb03
+    // https://graypaper.fluffylabs.dev/#/b7044ad/13800413b704?v=0.8.1
     const offendersMarks = HashSet.new<Ed25519Key>();
 
     for (const { key } of disputes.culprits) {
@@ -394,7 +394,7 @@ export class Disputes {
   private getUpdatedDisputesRecords(newItems: DisputesRecords, offenders: HashSet<Ed25519Key>): DisputesRecords {
     const toAddToPunishSet = SortedArray.fromArray(hashComparator, Array.from(offenders));
     return DisputesRecords.create({
-      // https://graypaper.fluffylabs.dev/#/579bd12/12690312bc03
+      // https://graypaper.fluffylabs.dev/#/b7044ad/13e003137904?v=0.8.1
       goodSet: SortedSet.fromTwoSortedCollections(this.state.disputesRecords.goodSet, newItems.goodSet),
       badSet: SortedSet.fromTwoSortedCollections(this.state.disputesRecords.badSet, newItems.badSet),
       wonkySet: SortedSet.fromTwoSortedCollections(this.state.disputesRecords.wonkySet, newItems.wonkySet),
@@ -421,17 +421,17 @@ export class Disputes {
 
         const key = validator.ed25519;
         // verify vote signature
-        // https://graypaper.fluffylabs.dev/#/579bd12/12cd0012cd00
+        // https://graypaper.fluffylabs.dev/#/b7044ad/136001136d01?v=0.8.1
         signaturesToVerification.judgements.push(prepareJudgementSignature(j, workReportHash, key));
       }
     }
 
     // verify culprit signature
-    // https://graypaper.fluffylabs.dev/#/579bd12/125c01125c01
+    // https://graypaper.fluffylabs.dev/#/b7044ad/13dc0113e401?v=0.8.1
     signaturesToVerification.culprits = disputes.culprits.map(prepareCulpritSignature);
 
     // verify fault signature
-    // https://graypaper.fluffylabs.dev/#/579bd12/12a90112a901
+    // https://graypaper.fluffylabs.dev/#/b7044ad/133502133d02?v=0.8.1
     signaturesToVerification.faults = disputes.faults.map(prepareFaultSignature);
 
     return Result.ok(signaturesToVerification);
@@ -488,7 +488,7 @@ export class Disputes {
       return inputError;
     }
 
-    // GP: https://graypaper.fluffylabs.dev/#/579bd12/131300133000
+    // GP: https://graypaper.fluffylabs.dev/#/b7044ad/13800413b704?v=0.8.1
     const offendersMark = this.getOffenders(disputes);
     const disputesRecords = this.getUpdatedDisputesRecords(newItems, offendersMark);
     const availabilityAssignment = this.getClearedCoreAssignment(verdictResults);
