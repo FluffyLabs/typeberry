@@ -82,6 +82,9 @@ class JsonServiceStatistics {
       extrinsic_size: "number",
       extrinsic_count: "number",
       accumulate_count: "number",
+      // GP 0.8.0 adds `accumulate_transfer_count` to service statistics records;
+      // accepted optionally here while `ServiceStatistics` models GP 0.7.2.
+      accumulate_transfer_count: json.optional("number"),
       accumulate_gas_used: json.fromBigInt(tryAsServiceGas),
     },
     ({
@@ -120,6 +123,7 @@ class JsonServiceStatistics {
   extrinsic_size!: U32;
   extrinsic_count!: U16;
   accumulate_count!: U32;
+  accumulate_transfer_count?: U32;
   accumulate_gas_used!: ServiceGas;
 }
 

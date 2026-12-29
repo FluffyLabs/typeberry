@@ -13,6 +13,7 @@ import {
   ServiceAccountInfo,
   tryAsLookupHistorySlots,
 } from "@typeberry/state";
+import { type ServiceStatisticsEntry, serviceStatisticsEntryFromJson } from "@typeberry/state/json/index.js";
 import { Preimages, type PreimagesErrorCode } from "@typeberry/transition";
 import { type FromJson, json, OK, Result, tryAsU32, tryAsU64 } from "@typeberry/utils";
 import { deepEqual } from "@typeberry/utils/test.js";
@@ -95,8 +96,14 @@ class TestAccountsMapEntry {
 class TestState {
   static fromJson: FromJson<TestState> = {
     accounts: json.array(testAccountFromJson),
+    // Present in W3F GP 0.7.2+ and 0.8.0 preimages STF vectors. `Preimages.integrate`
+    // only reads/updates service accounts (`PreimagesState = Pick<State, "getService">`,
+    // `PreimagesStateUpdate = Pick<ServicesUpdate, "preimages">`); per-block service
+    // preimage stats (`provided_count`/`provided_size`) are computed in `Statistics`.
+    statistics: json.optional(json.array(serviceStatisticsEntryFromJson)),
   };
   accounts!: TestAccountsMapEntry[];
+  statistics?: ServiceStatisticsEntry[];
 }
 
 export class Output {

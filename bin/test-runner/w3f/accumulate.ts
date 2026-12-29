@@ -19,9 +19,14 @@ import {
   InMemoryState,
   NotYetAccumulatedReport,
   PrivilegedServices,
+  ServiceStatistics,
   tryAsPerCore,
 } from "@typeberry/state";
-import { JsonService } from "@typeberry/state/json/index.js";
+import {
+  JsonService,
+  type ServiceStatisticsEntry,
+  serviceStatisticsEntryFromJson,
+} from "@typeberry/state/json/index.js";
 import { AccumulateOutput } from "@typeberry/transition/accumulate/accumulate-output.js";
 import { Accumulate, type AccumulateRoot } from "@typeberry/transition/accumulate/index.js";
 import { type FromJson, json, Result } from "@typeberry/utils";
@@ -61,6 +66,7 @@ class TestState {
           gas: json.fromNumber((x) => tryAsServiceGas(x)),
         }),
       },
+      statistics: json.optional(json.array(serviceStatisticsEntryFromJson)),
       accounts: json.array(JsonService.fromJson),
     },
     (x) => x,
@@ -77,6 +83,7 @@ class TestState {
     register: ServiceId;
     always_acc: { id: ServiceId; gas: ServiceGas }[];
   };
+  statistics?: ServiceStatisticsEntry[];
   accounts!: InMemoryService[];
 
   static toAccumulateState(
@@ -160,4 +167,22 @@ export async function runAccumulateTest(test: AccumulateTest, { chainSpec }: Run
   state.applyUpdate(result.ok.stateUpdate);
   deepEqual(state, post_state);
   deepEqual(accumulateRoot, test.output.ok);
+
+  // Per-block service statistics are reset each block, so `pre_state.statistics`
+  // is not read by `Accumulate` (`AccumulateState` omits `statistics`). We still
+  // verify the computed `accumulationStatistics` against `post_state.statistics`.
+  if (test.post_state.statistics !== undefined) {
+    const actualStatistics = new Map(
+      Array.from(result.ok.accumulationStatistics.entries()).map(([serviceId, { count, gasUsed }]) => [
+        serviceId,
+        ServiceStatistics.create({
+          ...ServiceStatistics.empty(),
+          accumulateCount: count,
+          accumulateGasUsed: gasUsed,
+        }),
+      ]),
+    );
+    const expectedStatistics = new Map(test.post_state.statistics.map(({ id, record }) => [id, record]));
+    deepEqual(actualStatistics, expectedStatistics);
+  }
 }
