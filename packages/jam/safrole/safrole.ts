@@ -25,7 +25,7 @@ import {
 } from "@typeberry/crypto";
 import type { Blake2b } from "@typeberry/hash";
 import { Logger } from "@typeberry/logger";
-import { tryAsU32, u32AsLeBytes } from "@typeberry/numbers";
+import { tryAsU32, type U8, u32AsLeBytes } from "@typeberry/numbers";
 import { type State, ValidatorData } from "@typeberry/state";
 import { type SafroleSealingKeys, SafroleSealingKeysData } from "@typeberry/state/safrole-data.js";
 import { asOpaqueType, OK, Result } from "@typeberry/utils";
@@ -489,7 +489,7 @@ export class Safrole {
    *
    * https://graypaper.fluffylabs.dev/#/5f542d7/0f23000f2400
    */
-  private areTicketAttemptsValid(tickets: readonly SignedTicket[], ticketsPerValidator: number) {
+  private areTicketAttemptsValid(tickets: readonly SignedTicket[], ticketsPerValidator: U8) {
     const ticketsLength = tickets.length;
     for (let i = 0; i < ticketsLength; i++) {
       if (tickets[i].attempt >= ticketsPerValidator) {

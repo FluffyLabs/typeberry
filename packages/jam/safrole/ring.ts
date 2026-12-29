@@ -1,6 +1,7 @@
 import { Bytes } from "@typeberry/bytes";
 import type { ChainSpec } from "@typeberry/config";
 import { BANDERSNATCH_KEY_BYTES } from "@typeberry/crypto";
+import { tryAsU8, type U8 } from "@typeberry/numbers";
 import type { ValidatorData } from "@typeberry/state";
 import { Compatibility, GpVersion } from "@typeberry/utils";
 
@@ -29,9 +30,9 @@ export function getRingKeys(validators: readonly ValidatorData[], chainSpec: Cha
  * Constrained by `ceil(2E / |gamma_k'|)` (post GP 0.7.2).
  * https://graypaper.fluffylabs.dev/#/b7044ad/0f70010f7f01?v=0.8.1
  */
-export function getTicketsPerValidator(validators: readonly ValidatorData[], chainSpec: ChainSpec) {
+export function getTicketsPerValidator(validators: readonly ValidatorData[], chainSpec: ChainSpec): U8 {
   if (Compatibility.isGreaterOrEqual(GpVersion.V0_8_0)) {
-    return Math.ceil((2 * chainSpec.epochLength) / validators.length);
+    return tryAsU8(Math.ceil((2 * chainSpec.epochLength) / validators.length));
   }
 
   return chainSpec.ticketsPerValidator;

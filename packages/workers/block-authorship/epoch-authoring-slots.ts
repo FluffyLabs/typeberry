@@ -3,6 +3,7 @@ import { BytesBlob } from "@typeberry/bytes";
 import { HashDictionary } from "@typeberry/collections";
 import type { BandersnatchKey, BandersnatchSecretSeed, Ed25519Key, Ed25519SecretSeed } from "@typeberry/crypto";
 import { deriveBandersnatchPublicKey, deriveEd25519PublicKey } from "@typeberry/crypto/key-derivation.js";
+import type { U8 } from "@typeberry/numbers";
 import bandersnatchVrf from "@typeberry/safrole/bandersnatch-vrf.js";
 import type { BandernsatchWasm } from "@typeberry/safrole/bandersnatch-wasm.js";
 import { JAM_FALLBACK_SEAL, JAM_TICKET_SEAL } from "@typeberry/safrole/constants.js";
@@ -57,7 +58,7 @@ export class EpochAuthoringSlots {
   async getOurSlotsInKeySeries(
     sealingKeySeries: SafroleSealingKeys,
     entropy: EntropyHash,
-    ticketsPerValidator: number,
+    ticketsPerValidator: U8,
   ): Promise<Array<SlotSealData | null>> {
     // Fallback (keys) mode. Just find keys that match ours.
     if (sealingKeySeries.kind === SafroleSealingKeysKind.Keys) {
@@ -81,7 +82,7 @@ export class EpochAuthoringSlots {
     return slots;
   }
 
-  private async getOwnTicketIds(entropy: EntropyHash, ticketsPerValidator: number) {
+  private async getOwnTicketIds(entropy: EntropyHash, ticketsPerValidator: U8) {
     // generate our own tickets first
     const ownTickets = new HashDictionary<EntropyHash, SlotSealData>();
     for (let attempt = 0; attempt < ticketsPerValidator; attempt++) {
