@@ -67,6 +67,7 @@ export async function setup(
   const stop = async () => {
     abortController.abort();
     await maintenanceLoop;
+    await connections.stop();
     await network.stop();
   };
 

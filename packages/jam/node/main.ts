@@ -228,8 +228,16 @@ export async function main(
     if (authorshipHandle !== null) {
       networkHandle.ticketTask.setTicketValidator(authorshipHandle.ticketValidator);
     }
-    await networkHandle.start();
+    try {
+      await networkHandle.start();
+    } catch (e) {
+      await authorshipHandle?.stop().catch(() => {});
+      await importer.close().catch(() => {});
+      await rootDb.close().catch(() => {});
+      throw e;
+    }
   }
+  authorshipHandle?.start();
 
   return {
     chainSpec,

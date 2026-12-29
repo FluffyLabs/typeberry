@@ -15,8 +15,9 @@ export class QuicNetwork implements Network<QuicPeer> {
     _dial: (peer: PeerAddress, options: DialOptions) => Promise<QuicPeer>,
     _peers: PeersManagement<QuicPeer>,
     listen: { host: string; port: number },
+    closeClients: () => Promise<void> = async () => {},
   ) {
-    return new QuicNetwork(socket, server, _dial, _peers, listen);
+    return new QuicNetwork(socket, server, _dial, _peers, listen, closeClients);
   }
 
   private constructor(
@@ -25,6 +26,7 @@ export class QuicNetwork implements Network<QuicPeer> {
     private readonly _dial: (peer: PeerAddress, options: DialOptions) => Promise<QuicPeer>,
     private readonly _peers: PeersManagement<QuicPeer>,
     private readonly listen: { host: string; port: number },
+    private readonly closeClients: () => Promise<void>,
   ) {}
 
   get isRunning() {
@@ -36,11 +38,16 @@ export class QuicNetwork implements Network<QuicPeer> {
       throw new Error("Network already started!");
     }
 
-    this.started = true;
     await this.socket.start({ host: this.listen.host, port: this.listen.port });
-    logger.info`🛜  QUIC socket on ${this.socket.host}:${this.socket.port}`;
-    await this.server.start();
-    logger.log`🛜  QUIC server listening`;
+    try {
+      logger.info`🛜  QUIC socket on ${this.socket.host}:${this.socket.port}`;
+      await this.server.start();
+      logger.log`🛜  QUIC server listening`;
+      this.started = true;
+    } catch (e) {
+      await this.socket.stop({ force: true }).catch(() => {});
+      throw e;
+    }
   }
 
   async stop() {
@@ -49,9 +56,10 @@ export class QuicNetwork implements Network<QuicPeer> {
     }
 
     logger.info`Stopping the networking.`;
-    await this.server.stop();
-    await this.socket.stop();
     this.started = false;
+    await this.closeClients();
+    await this.server.stop({ force: true });
+    await this.socket.stop({ force: true });
     logger.info`Networking stopped.`;
   }
 

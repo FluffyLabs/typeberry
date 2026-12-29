@@ -29,6 +29,7 @@ export type AuthorshipCallbacks = {
 
 export type AuthorshipHandle = {
   ticketValidator: TicketValidator;
+  start(): void;
   stop(): Promise<void>;
 };
 
@@ -91,8 +92,10 @@ export async function startAuthorship(params: {
   const timeSlotHandler = TimeSlotHandler.new(isFastForward, chainSpec, initialState.timeslot);
   let epochData: EpochData | null = null;
   let ticketGeneratorDone = Promise.resolve();
+  let loop: Promise<void> = Promise.resolve();
+  let started = false;
 
-  const loop = (async () => {
+  const runLoop = async () => {
     while (!abortController.signal.aborted) {
       const state = getBestState();
       const stateTimeSlot = state.timeslot;
@@ -164,14 +167,21 @@ export async function startAuthorship(params: {
         abortController.signal,
       );
     }
-  })().catch((e) => {
-    if (!abortController.signal.aborted) {
-      logger.error`Authorship loop failed: ${e}`;
-    }
-  });
+  };
 
   return {
     ticketValidator: sharedValidator,
+    start() {
+      if (started || abortController.signal.aborted) {
+        return;
+      }
+      started = true;
+      loop = runLoop().catch((e) => {
+        if (!abortController.signal.aborted) {
+          logger.error`Authorship loop failed: ${e}`;
+        }
+      });
+    },
     async stop() {
       abortController.abort();
       ticketGenerator.destroy();
@@ -195,11 +205,16 @@ function systemTimeMs(): bigint {
   return process.hrtime.bigint() / 1_000_000n;
 }
 
-class TimeSlotHandler {
+export class TimeSlotHandler {
   private readonly systemStartTimeMs: bigint;
   private readonly stateStartTime: bigint;
 
-  static new(isFastForward: boolean, chainSpec: ChainSpec, stateTimeSlot: TimeSlot) {
+  static new(
+    isFastForward: boolean,
+    chainSpec: ChainSpec,
+    stateTimeSlot: TimeSlot,
+    nowMs: () => bigint = systemTimeMs,
+  ) {
     const slotDurationMs = BigInt(chainSpec.slotDuration) * 1_000n;
     return new TimeSlotHandler(
       stateTimeSlot,
@@ -207,6 +222,7 @@ class TimeSlotHandler {
       isFastForward,
       chainSpec.contestLength,
       ticketInclusionMargin(chainSpec),
+      nowMs,
     );
   }
 
@@ -216,8 +232,9 @@ class TimeSlotHandler {
     private readonly isFastForward: boolean,
     private readonly contestLength: U32,
     private readonly inclusionMargin: number,
+    private readonly nowMs: () => bigint,
   ) {
-    this.systemStartTimeMs = systemTimeMs();
+    this.systemStartTimeMs = nowMs();
     this.stateStartTime = BigInt(initialStateTimeSlot) * slotDurationMs;
   }
 
@@ -232,6 +249,9 @@ class TimeSlotHandler {
     epochPhase: number,
     ticketGeneratorDone: Promise<void>,
     signal: AbortSignal,
+    sleep: (ms: number, signal: AbortSignal) => Promise<void> = async (ms, sig) => {
+      await setTimeout(ms, undefined, { signal: sig });
+    },
   ) {
     if (signal.aborted) {
       return;
@@ -244,19 +264,28 @@ class TimeSlotHandler {
         if (wasAuthoring) {
           return;
         }
-        await setTimeout(100, undefined, { signal });
+        await sleep(100, signal);
         return;
       }
-      const elapsedInSlot = this.getVirtualTimeMs() % this.slotDurationMs;
-      const waitMs = elapsedInSlot === 0n ? this.slotDurationMs : this.slotDurationMs - elapsedInSlot;
-      await setTimeout(Number(waitMs), undefined, { signal });
+      // Compute the exact target boundary for the next slot and loop until
+      // virtual time has reached it. Node's `setTimeout` can resolve up to ~1ms
+      // early relative to `hrtime`, which would otherwise re-author the same
+      // slot and then sleep across the entire next slot.
+      const targetVirtualTimeMs = (this.getVirtualTimeMs() / this.slotDurationMs + 1n) * this.slotDurationMs;
+      while (!signal.aborted) {
+        const remainingMs = targetVirtualTimeMs - this.getVirtualTimeMs();
+        if (remainingMs <= 0n) {
+          break;
+        }
+        await sleep(Number(remainingMs), signal);
+      }
     } catch {
       // Aborted
     }
   }
 
   private getVirtualTimeMs() {
-    const timeFromStart = systemTimeMs() - this.systemStartTimeMs;
+    const timeFromStart = this.nowMs() - this.systemStartTimeMs;
     return tryAsU64(this.stateStartTime + timeFromStart + this.slotDurationMs);
   }
 }

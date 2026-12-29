@@ -86,6 +86,7 @@ export class Quic {
 
     // peer management
     const peers = new PeersManagement<QuicPeer>();
+    const activeClients = new Set<QUICClient>();
 
     // basic error handling
     addEventListener(server, events.EventQUICServerError, (error) => logger.error`🛜  Server error: ${error}`);
@@ -155,7 +156,9 @@ export class Quic {
         );
       }
 
+      activeClients.add(client);
       addEventListener(client, events.EventQUICClientClose, () => {
+        activeClients.delete(client);
         logger.log`⚰️ Client connection closed.`;
       });
 
@@ -167,6 +170,12 @@ export class Quic {
       return newPeer(client.connection, peerDetails.info);
     }
 
+    async function closeClients(): Promise<void> {
+      const clients = Array.from(activeClients);
+      activeClients.clear();
+      await Promise.allSettled(clients.map((client) => client.destroy({ isApp: true, force: true }).catch(() => {})));
+    }
+
     function newPeer(conn: QUICConnection, peerInfo: PeerInfo) {
       const peer = QuicPeer.new(conn, peerInfo);
       addEventListener(peer.conn, events.EventQUICConnectionClose, () => {
@@ -176,6 +185,6 @@ export class Quic {
       return peer;
     }
 
-    return QuicNetwork.new(socket, server, dial, peers, { host, port });
+    return QuicNetwork.new(socket, server, dial, peers, { host, port }, closeClients);
   }
 }
