@@ -487,7 +487,7 @@ export class Safrole {
   /**
    * Verify if attempt values are correct
    *
-   * https://graypaper.fluffylabs.dev/#/5f542d7/0f23000f2400
+   * https://graypaper.fluffylabs.dev/#/b7044ad/0f70010f7f01?v=0.8.1
    */
   private areTicketAttemptsValid(tickets: readonly SignedTicket[], ticketsPerValidator: U8) {
     const ticketsLength = tickets.length;
