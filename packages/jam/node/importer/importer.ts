@@ -22,10 +22,15 @@ export type ImporterError =
   | TaggedError<ImporterErrorKind.Stf, StfError>
   | TaggedError<ImporterErrorKind.Update, StateUpdateError>;
 
+type ImportedBlock = {
+  header: WithHash<HeaderHash, Header>;
+  stateRoot: StateRootHash;
+};
+
 const importerError = <Kind extends ImporterErrorKind, Err extends ImporterError["error"]>(
   kind: Kind,
   nested: ErrorResult<Err>,
-) => Result.taggedError<WithHash<HeaderHash, Header>, Kind, Err>(ImporterErrorKind, kind, nested);
+) => Result.taggedError<ImportedBlock, Kind, Err>(ImporterErrorKind, kind, nested);
 
 export type ImporterOptions = {
   initGenesisFromAncestry?: boolean;
@@ -113,38 +118,45 @@ export class Importer {
   }
 
   public async importBlockWithStateRoot(block: Block): Promise<Result<StateRootHash, ImporterError>> {
-    const res = await this.importBlock(block);
+    const res = await this.importBlockWithResult(block);
     if (res.isOk) {
-      return Result.ok(this.state.backend.getStateRoot(this.hasher.blake2b));
+      return Result.ok(res.ok.stateRoot);
     }
     return res;
   }
 
   public async importBlock(block: Block): Promise<Result<WithHash<HeaderHash, Header>, ImporterError>> {
+    const res = await this.importBlockWithResult(block);
+    if (res.isOk) {
+      return Result.ok(res.ok.header);
+    }
+    return res;
+  }
+
+  private async importBlockWithResult(block: Block): Promise<Result<ImportedBlock, ImporterError>> {
     const timeSlot = extractTimeSlot(block);
 
     const onEnd = this.events.onBlockImportingStarted(timeSlot);
 
-    let maybeBestHeader: Result<WithHash<HeaderHash, Header>, ImporterError> | null = null;
+    let maybeImported: Result<ImportedBlock, ImporterError> | null = null;
     try {
-      maybeBestHeader = await this.importBlockInternal(block);
-      return maybeBestHeader;
+      maybeImported = await this.importBlockInternal(block);
+      return maybeImported;
     } finally {
-      const isOk = maybeBestHeader?.isOk ?? false;
+      const isOk = maybeImported?.isOk ?? false;
       onEnd(isOk);
 
-      // eslint-disable-next-line @typescript-eslint/strict-boolean-expressions
-      if (maybeBestHeader?.isOk) {
-        const bestHeader = maybeBestHeader.ok;
+      if (maybeImported?.isOk) {
+        const bestHeader = maybeImported.ok.header;
         this.logger.info`🧊 Best: #${timeSlot} (${bestHeader.hash.toStringTruncated()})`;
       } else {
         this.logger
-          .log`❌ Rejected #${timeSlot}: ${maybeBestHeader !== null ? resultToString(maybeBestHeader) : "exception"}`;
+          .log`❌ Rejected #${timeSlot}: ${maybeImported !== null ? resultToString(maybeImported) : "exception"}`;
       }
     }
   }
 
-  private async importBlockInternal(block: Block): Promise<Result<WithHash<HeaderHash, Header>, ImporterError>> {
+  private async importBlockInternal(block: Block): Promise<Result<ImportedBlock, ImporterError>> {
     const logger = this.logger;
     logger.log`🧱 Attempting to import a new block`;
 
@@ -231,7 +243,7 @@ export class Importer {
       }
     }
 
-    return Result.ok(WithHash.new(headerHash, block.header));
+    return Result.ok({ header: WithHash.new(headerHash, block.header), stateRoot });
   }
 
   getBestStateRootHash() {
