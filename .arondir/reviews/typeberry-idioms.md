@@ -19,10 +19,10 @@ Check conformance with Typeberry CODESTYLE conventions and engineering idioms on
 Look for:
 
 - Browser/web compatibility in `packages/core/**/*.ts` and `packages/jam/**/*.ts`: files without a `.node.ts` suffix must remain browser-compatible — flag Node.js-only APIs (`node:fs`, `node:path`, `node:worker_threads`, `Buffer`, `process.*`) added to non-`.node.ts` core or jam modules.
-- Unnecessary hot-path allocations and copies: `Array.from`, `{key, value}` wrappers instead of direct iterators/tuples, `slice` instead of `subarray`, or hex string equality instead of `.isEqualTo`.
-- Raw `number`/`string` in public or domain signatures where opaque types (`U8`/`U16`/`U32`/`U64`, `Epoch`, `ServiceId`, `ValidatorIndex`, `TimeSlot`) belong.
-- Unsafe `as` casts erasing types (`as never`, `as any`, `as unknown as ...`), missing `readonly` on public data-model or array properties (`readonly T[]`), or exceptions used for expected control flow where `Result` fits.
-- Leftover `console.log` debug lines and missed GP compatibility version call sites (`Compatibility.isGreaterOrEqual(...)`, `Compatibility.is(...)`, `Compatibility.isSuite(...)`).
+- Hot-path allocations and existing core helpers: prefer `Bytes.fill`, `.isEqualTo`, `SortedArray` binary search, `subarray` over `slice`, and direct iterators/tuples over eager `Array.from` or `{key, value}` wrappers.
+- Domain types and error handling: use opaque types (`U8`/`U16`/`U32`/`U64`, `Epoch`, `ServiceId`, `ValidatorIndex`, `TimeSlot`) instead of raw `number`/`string` in public signatures, `readonly` on public data-model/array properties, `Result` instead of exceptions for expected control flow, and avoid unsafe `as any`/`as never`/`as unknown as` casts.
+- Typeberry logging and naming conventions: use `trace`/`insane` for high-frequency per-packet logs, keep parsing/validation out of `tryAs*` helpers (use `parse*`), and keep debug/test-only CLI flags in `bin/test-runner/` rather than production `bin/jam/`.
+- Leftover `console.log` statements and missed GP compatibility version call sites (`Compatibility.isGreaterOrEqual(...)`, `Compatibility.is(...)`, `Compatibility.isSuite(...)`).
 
 Skip minor private-field `readonly` nits, linter/formatter rules, spelling typos, and clean code without clear convention violations.
 Keep comments to 1-2 direct sentences and include a short GitHub suggestion block when a 1-5 line replacement is safe.
