@@ -12,6 +12,11 @@
   "javascript": {
     "formatter": {}
   },
+  "markdown": {
+    "parser": {
+      "frontmatter": true
+    }
+  },
   "assist": { "actions": { "source": { "organizeImports": "on" } } },
   "linter": {
     "enabled": true,
