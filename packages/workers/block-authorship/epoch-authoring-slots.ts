@@ -1,9 +1,9 @@
 import type { EntropyHash } from "@typeberry/block";
 import { BytesBlob } from "@typeberry/bytes";
 import { HashDictionary } from "@typeberry/collections";
-import type { ChainSpec } from "@typeberry/config";
 import type { BandersnatchKey, BandersnatchSecretSeed, Ed25519Key, Ed25519SecretSeed } from "@typeberry/crypto";
 import { deriveBandersnatchPublicKey, deriveEd25519PublicKey } from "@typeberry/crypto/key-derivation.js";
+import type { U8 } from "@typeberry/numbers";
 import bandersnatchVrf from "@typeberry/safrole/bandersnatch-vrf.js";
 import type { BandernsatchWasm } from "@typeberry/safrole/bandersnatch-wasm.js";
 import { JAM_FALLBACK_SEAL, JAM_TICKET_SEAL } from "@typeberry/safrole/constants.js";
@@ -32,18 +32,17 @@ export type SlotSealData = {
 
 /** A helper class to figure out in which slots in the next epoch we are authoring blocks. */
 export class EpochAuthoringSlots {
-  static async new(chainSpec: ChainSpec, bandersnatch: BandernsatchWasm, ownedSecrets: readonly ValidatorSecrets[]) {
+  static async new(bandersnatch: BandernsatchWasm, ownedSecrets: readonly ValidatorSecrets[]) {
     const keys = await derivePublicKeys(ownedSecrets);
     const keysDictionary = new HashDictionary<BandersnatchKey, ValidatorKeys>();
     for (const key of keys) {
       keysDictionary.set(key.bandersnatchPublic, key);
     }
 
-    return new EpochAuthoringSlots(chainSpec.ticketsPerValidator, bandersnatch, keysDictionary);
+    return new EpochAuthoringSlots(bandersnatch, keysDictionary);
   }
 
   private constructor(
-    private readonly ticketsPerValidator: number,
     private readonly bandersnatch: BandernsatchWasm,
     private readonly keys: HashDictionary<BandersnatchKey, ValidatorKeys>,
   ) {}
@@ -59,6 +58,7 @@ export class EpochAuthoringSlots {
   async getOurSlotsInKeySeries(
     sealingKeySeries: SafroleSealingKeys,
     entropy: EntropyHash,
+    ticketsPerValidator: U8,
   ): Promise<Array<SlotSealData | null>> {
     // Fallback (keys) mode. Just find keys that match ours.
     if (sealingKeySeries.kind === SafroleSealingKeysKind.Keys) {
@@ -77,15 +77,15 @@ export class EpochAuthoringSlots {
     }
 
     // Tickets mode. Generate own VrfOutputHash for our tickets (cheap) and check if it matches.
-    const ownTickets = await this.getOwnTicketIds(entropy);
+    const ownTickets = await this.getOwnTicketIds(entropy, ticketsPerValidator);
     const slots = sealingKeySeries.tickets.map((ticket) => ownTickets.get(ticket.id.asOpaque<EntropyHash>()) ?? null);
     return slots;
   }
 
-  private async getOwnTicketIds(entropy: EntropyHash) {
+  private async getOwnTicketIds(entropy: EntropyHash, ticketsPerValidator: U8) {
     // generate our own tickets first
     const ownTickets = new HashDictionary<EntropyHash, SlotSealData>();
-    for (let attempt = 0; attempt < this.ticketsPerValidator; attempt++) {
+    for (let attempt = 0; attempt < ticketsPerValidator; attempt++) {
       const sealPayload = getTicketSealPayload(entropy, attempt);
       for (const key of this.keys.values()) {
         const result = await bandersnatchVrf.getVrfOutputHash(this.bandersnatch, key.bandersnatchSecret, sealPayload);

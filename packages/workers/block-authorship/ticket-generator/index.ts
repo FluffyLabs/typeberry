@@ -3,6 +3,7 @@ import { type SignedTicket, tryAsEpoch } from "@typeberry/block";
 import { HashSet } from "@typeberry/collections";
 import type { ChainSpec } from "@typeberry/config";
 import { Logger } from "@typeberry/logger";
+import { getRingKeys, getTicketsPerValidator } from "@typeberry/safrole/ring.js";
 import type { State } from "@typeberry/state";
 import { measure } from "@typeberry/utils";
 import type { ValidatorKey } from "./ticket-generator.js";
@@ -54,20 +55,20 @@ export class TicketGenerator {
     const entropy = isEpochStart ? state.entropy[1] : state.entropy[2];
 
     const epoch = tryAsEpoch(Math.floor(state.timeslot / this.chainSpec.epochLength));
-    const ringKeys = validators.map((d) => d.bandersnatch);
+    const ringKeys = getRingKeys(validators, this.chainSpec);
+    const ticketsPerValidator = getTicketsPerValidator(validators, this.chainSpec);
     const nextKeySet = HashSet.from(ringKeys);
     const validatorKeys = this.keys.filter((k) => nextKeySet.has(k.public));
 
     // Generate just enough validators to fill the accumulator, plus a margin.
-    const needed =
-      Math.ceil(this.chainSpec.epochLength / this.chainSpec.ticketsPerValidator) + TICKET_GENERATION_VALIDATOR_MARGIN;
+    const needed = Math.ceil(this.chainSpec.epochLength / ticketsPerValidator) + TICKET_GENERATION_VALIDATOR_MARGIN;
     const selected = validatorKeys.slice(0, Math.min(validatorKeys.length, needed));
 
     const ticketGen = measureTicketGen();
     logger.info`🎫 [E${epoch}] generating tickets for ${selected.length} validators across ${this.pool.workerCount} worker threads…`;
 
     try {
-      await this.pool.generate(ringKeys, selected, entropy, this.chainSpec.ticketsPerValidator, onTickets);
+      await this.pool.generate(ringKeys, selected, entropy, ticketsPerValidator, onTickets);
       logger.info`🎫 [E${epoch}] ${ticketGen}`;
     } catch (e) {
       logger.warn`🎫 [E${epoch}] ticket generation failed: ${e}`;

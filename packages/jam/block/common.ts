@@ -51,9 +51,20 @@ export type Epoch = Opaque<U32, "Epoch">;
 /** Attempt to convert a number into `Epoch`. */
 export const tryAsEpoch = (v: number): Epoch => asOpaqueType(tryAsU32(v));
 
-/** One entry of `T` per one validator. */
+/**
+ * One entry of `T` per one validator.
+ *
+ * Since GP 0.8.0 the size of the validator set can change between epochs,
+ * so the number of entries depends on the epoch and is not validated here.
+ * It should be used only if the array is known to match the validator set of a particular epoch.
+ *
+ * https://graypaper.fluffylabs.dev/#/b7044ad/0daa010daa01?v=0.8.1
+ */
 export type PerValidator<T> = KnownSizeArray<T, "ValidatorsCount">;
 export function tryAsPerValidator<T>(array: T[], spec: ChainSpec): PerValidator<T> {
+  if (Compatibility.isGreaterOrEqual(GpVersion.V0_8_0)) {
+    return asKnownSize(array);
+  }
   check`
     ${array.length === spec.validatorsCount}
     Invalid per-validator array length. Expected ${spec.validatorsCount}, got: ${array.length}
@@ -66,8 +77,6 @@ export function tryAsPerValidator<T>(array: T[], spec: ChainSpec): PerValidator<
  *
  * Since GP 0.8.0 the validator sequences are bounded (length-prefixed),
  * before that they were fixed-length.
- *
- * TODO [MaSi]: `PerValidator` still assumes `validatorsCount` entries.
  */
 export const codecPerValidator = <T, V>(val: Descriptor<T, V>): Descriptor<PerValidator<T>, SequenceView<T, V>> =>
   codecWithContext((context) => {

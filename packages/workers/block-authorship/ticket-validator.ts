@@ -40,7 +40,7 @@ export class BandersnatchTicketValidator implements TicketValidator {
     // and `tickets` holds the computed id per input ticket.
     const { isValid, tickets } = await bandersnatchVrf.verifyTickets(
       this.bandersnatch,
-      state.designatedValidatorData.length,
+      this.chainSpec.validatorsCount,
       state.epochRoot,
       inTickets,
       entropy,
