@@ -10,7 +10,7 @@ import {
   BANDERSNATCH_RING_ROOT_BYTES,
   type BandersnatchKey,
 } from "@typeberry/crypto/bandersnatch.js";
-import { deepEqual } from "@typeberry/utils";
+import { deepEqual } from "@typeberry/utils/test.js";
 import { SafroleData, SafroleSealingKeysData } from "./safrole-data.js";
 import { ValidatorData } from "./validator-data.js";
 

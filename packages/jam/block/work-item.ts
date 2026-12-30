@@ -1,9 +1,8 @@
 import type { Bytes, BytesBlob } from "@typeberry/bytes";
 import { type CodecRecord, codec } from "@typeberry/codec";
 import { asKnownSize, type KnownSizeArray } from "@typeberry/collections";
-import { HASH_SIZE, type OpaqueHash } from "@typeberry/hash";
-import { sumU32, type U16, type U32 } from "@typeberry/numbers";
-import { type Opaque, WithDebug } from "@typeberry/utils";
+import { HASH_SIZE, type OpaqueHash } from "@typeberry/crypto/hash.js";
+import { type Opaque, sumU32, type U16, type U32, WithDebug } from "@typeberry/utils";
 import { codecKnownSizeArray } from "./codec-utils.js";
 import type { ServiceGas, ServiceId } from "./common.js";
 import type { CodeHash } from "./hash.js";
@@ -111,7 +110,6 @@ export function workItemExtrinsicsCodec(workItems: WorkItem[]) {
       }
       return asKnownSize(extrinsics);
     },
-    (s) => s.decoder.skip(sum.value),
   );
 }
 

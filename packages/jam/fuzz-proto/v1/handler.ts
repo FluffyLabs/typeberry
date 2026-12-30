@@ -1,8 +1,7 @@
-import type { BlockView, HeaderHash, StateRootHash } from "@typeberry/block";
+import type { Block, HeaderHash, StateRootHash } from "@typeberry/block";
 import { Decoder, Encoder } from "@typeberry/codec";
 import type { ChainSpec } from "@typeberry/config";
-import { Logger } from "@typeberry/logger";
-import { assertNever, type Result } from "@typeberry/utils";
+import { assertNever, Logger, type Result } from "@typeberry/utils";
 import type { IpcHandler, IpcSender } from "../server.js";
 import {
   ErrorMessage,
@@ -39,7 +38,7 @@ export interface FuzzMessageHandler {
    * Process block and return resulting state root.
    * May return an Error if the block import fails.
    */
-  importBlock(value: BlockView): Promise<Result<StateRootHash, ErrorMessage>>;
+  importBlock(value: Block): Promise<Result<StateRootHash, ErrorMessage>>;
 
   /** Retrieve posterior state associated to given header hash. */
   getSerializedState(value: HeaderHash): Promise<KeyValue[]>;

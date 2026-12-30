@@ -2,18 +2,26 @@ import assert from "node:assert";
 import fs from "node:fs";
 import path from "node:path";
 import { Block, emptyBlock } from "@typeberry/block";
-import { Decoder, Encoder } from "@typeberry/codec";
+import { Decoder } from "@typeberry/codec";
 import type { ChainSpec } from "@typeberry/config";
+import { Blake2b, keccak, WithHash } from "@typeberry/crypto";
 import { InMemoryBlocks } from "@typeberry/database";
-import { Blake2b, keccak, WithHash } from "@typeberry/hash";
-import { serializeStateUpdate } from "@typeberry/state-merkleization";
-import { StateTransition, StateTransitionGenesis } from "@typeberry/state-vectors";
+import { SerializedState, StateEntries, serializeStateUpdate } from "@typeberry/state/merkleization/index.js";
+import { type StateKeyVal, StateTransition, StateTransitionGenesis } from "@typeberry/state/vectors/index.js";
 import { TransitionHasher } from "@typeberry/transition";
 import { BlockVerifier } from "@typeberry/transition/block-verifier.js";
 import { DbHeaderChain, OnChain } from "@typeberry/transition/chain-stf.js";
-import { deepEqual, resultToString } from "@typeberry/utils";
-import { type RunOptions, type SelectedPvm, selectedPvmToBackend } from "../common.js";
-import { loadState } from "./state-loader.js";
+import { resultToString } from "@typeberry/utils";
+import { deepEqual } from "@typeberry/utils/test.js";
+import type { RunOptions } from "../common.js";
+
+function loadState(spec: ChainSpec, blake2b: Blake2b, keyvals: StateKeyVal[]) {
+  return SerializedState.fromStateEntries(
+    spec,
+    blake2b,
+    StateEntries.fromEntriesUnsafe(keyvals.map((x) => [x.key, x.value])),
+  );
+}
 
 const keccakHasher = keccak.KeccakHasher.create();
 
@@ -38,7 +46,7 @@ function loadBlocks(testPath: string, spec: ChainSpec) {
         blocks.push(genesisBlock);
       } else {
         const test = Decoder.decodeObject(StateTransition.Codec, data, spec);
-        blocks.push(test.block.materialize());
+        blocks.push(test.block);
       }
     } catch {
       // some blocks might be invalid, but that's fine. We just ignore them.
@@ -50,14 +58,7 @@ function loadBlocks(testPath: string, spec: ChainSpec) {
   return blocks;
 }
 
-function blockAsView(spec: ChainSpec, block: Block) {
-  const encodedBlock = Encoder.encodeObject(Block.Codec, block, spec);
-  const blockView = Decoder.decodeObject(Block.Codec.View, encodedBlock, spec);
-  return blockView;
-}
-
-export async function runStateTransition(testContent: StateTransition, options: RunOptions, variant: SelectedPvm) {
-  const pvm = selectedPvmToBackend(variant);
+export async function runStateTransition(testContent: StateTransition, options: RunOptions) {
   const blake2b = await Blake2b.createHasher();
   const spec = options.chainSpec;
   const preState = loadState(spec, blake2b, testContent.pre_state.keyvals);
@@ -66,19 +67,18 @@ export async function runStateTransition(testContent: StateTransition, options: 
   const preStateRoot = preState.backend.getRootHash(blake2b);
   const postStateRoot = postState.backend.getRootHash(blake2b);
 
-  const blockView = testContent.block;
+  const block = testContent.block;
   const allBlocks = loadBlocks(options.path, spec);
-  const timeStotIndex = testContent.block.header.view().timeSlotIndex.materialize();
+  const timeStotIndex = testContent.block.header.timeSlotIndex;
   const myBlockIndex = allBlocks.findIndex(({ header }) => header.timeSlotIndex === timeStotIndex);
   const previousBlocks = allBlocks.slice(0, myBlockIndex);
 
   const hasher = TransitionHasher.new(await keccakHasher, blake2b);
 
   const blocksDb = InMemoryBlocks.fromBlocks(
-    previousBlocks.map((block) => {
-      const blockView = blockAsView(spec, block);
-      const headerHash = hasher.header(blockView.header.view());
-      return WithHash.new(headerHash.hash, blockView);
+    previousBlocks.map((prevBlock) => {
+      const headerHash = hasher.header(prevBlock.header, spec);
+      return WithHash.new(headerHash.hash, prevBlock);
     }),
   );
 
@@ -86,7 +86,6 @@ export async function runStateTransition(testContent: StateTransition, options: 
     chainSpec: spec,
     state: preState,
     hasher,
-    options: { pvm, accumulateSequentially: options.accumulateSequentially },
     headerChain: DbHeaderChain.new(blocksDb),
   });
 
@@ -96,10 +95,10 @@ export async function runStateTransition(testContent: StateTransition, options: 
 
   const shouldBlockBeRejected = testContent.pre_state.state_root.isEqualTo(testContent.post_state.state_root);
 
-  const verifier = BlockVerifier.new(stf.hasher, blocksDb);
+  const verifier = BlockVerifier.new(stf.hasher, blocksDb, spec);
   // NOTE [ToDr] we skip full verification here, since we can run tests in isolation
   // (i.e. no block history)
-  const verificationResult = await verifier.verifyBlock(blockView, { skipParentAndStateRoot: true });
+  const verificationResult = await verifier.verifyBlock(block, { skipParentAndStateRoot: true });
   if (verificationResult.isError) {
     assert.ok(shouldBlockBeRejected, `Block verification error: ${resultToString(verificationResult)}`);
     return;
@@ -107,7 +106,7 @@ export async function runStateTransition(testContent: StateTransition, options: 
 
   const headerHash = verificationResult.ok;
   // now perform the state transition
-  const stfResult = await stf.transition(blockView, headerHash);
+  const stfResult = await stf.transition(block, headerHash);
   if (shouldBlockBeRejected) {
     assert.strictEqual(stfResult.isOk, false, "The block should be rejected, yet we imported it.");
     // there should be no changes.

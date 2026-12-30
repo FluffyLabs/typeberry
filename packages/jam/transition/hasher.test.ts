@@ -18,11 +18,10 @@ import { Bytes, BytesBlob } from "@typeberry/bytes";
 import { Decoder, Encoder } from "@typeberry/codec";
 import { asKnownSize } from "@typeberry/collections";
 import { tinyChainSpec } from "@typeberry/config";
-import { ED25519_SIGNATURE_BYTES } from "@typeberry/crypto";
+import { Blake2b, ED25519_SIGNATURE_BYTES, HASH_SIZE, keccak } from "@typeberry/crypto";
 import { BANDERSNATCH_PROOF_BYTES } from "@typeberry/crypto/bandersnatch.js";
-import { Blake2b, HASH_SIZE, keccak } from "@typeberry/hash";
-import { tryAsU16, tryAsU32 } from "@typeberry/numbers";
-import { asOpaqueType, deepEqual } from "@typeberry/utils";
+import { asOpaqueType, tryAsU16, tryAsU32 } from "@typeberry/utils";
+import { deepEqual } from "@typeberry/utils/test.js";
 import { TransitionHasher } from "./hasher.js";
 
 describe("TransitionHasher", () => {
@@ -47,7 +46,7 @@ describe("TransitionHasher", () => {
         },
       });
       const encodedBlock = Encoder.encodeObject(Extrinsic.Codec, extrinsic, spec);
-      return Decoder.decodeObject(Extrinsic.Codec.View, encodedBlock, spec);
+      return Decoder.decodeObject(Extrinsic.Codec, encodedBlock, spec);
     }
 
     function prepareTickets() {
@@ -126,7 +125,7 @@ describe("TransitionHasher", () => {
         HASH_SIZE,
       ).asOpaque();
 
-      const result = hasher.extrinsic(extrinsicView).hash;
+      const result = hasher.extrinsic(extrinsicView, tinyChainSpec).hash;
 
       deepEqual(result, expectedResult);
     });
@@ -140,7 +139,7 @@ describe("TransitionHasher", () => {
         HASH_SIZE,
       ).asOpaque();
 
-      const result = hasher.extrinsic(extrinsicView).hash;
+      const result = hasher.extrinsic(extrinsicView, tinyChainSpec).hash;
 
       deepEqual(result, expectedResult);
     });
@@ -158,7 +157,7 @@ describe("TransitionHasher", () => {
         HASH_SIZE,
       ).asOpaque();
 
-      const result = hasher.extrinsic(extrinsicView).hash;
+      const result = hasher.extrinsic(extrinsicView, tinyChainSpec).hash;
 
       deepEqual(result, expectedResult);
     });

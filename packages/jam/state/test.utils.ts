@@ -14,9 +14,9 @@ import { Decoder } from "@typeberry/codec";
 import { asKnownSize, FixedSizeArray, HashDictionary, HashSet, SortedArray, SortedSet } from "@typeberry/collections";
 import { tinyChainSpec } from "@typeberry/config";
 import type { Ed25519Key } from "@typeberry/crypto";
+import { HASH_SIZE } from "@typeberry/crypto";
 import { BANDERSNATCH_RING_ROOT_BYTES } from "@typeberry/crypto/bandersnatch.js";
-import { HASH_SIZE } from "@typeberry/hash";
-import { MAX_VALUE_U32, tryAsU16, tryAsU32, tryAsU64 } from "@typeberry/numbers";
+import { MAX_VALUE_U32, tryAsU16, tryAsU32, tryAsU64 } from "@typeberry/utils";
 import {
   AUTHORIZATION_QUEUE_SIZE,
   AvailabilityAssignment,

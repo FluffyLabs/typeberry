@@ -4,8 +4,8 @@ import { WorkReport } from "@typeberry/block/work-report.js";
 import { Encoder } from "@typeberry/codec";
 import { HashDictionary, HashSet, SortedArray, SortedSet } from "@typeberry/collections";
 import type { ChainSpec } from "@typeberry/config";
-import type { Ed25519Key } from "@typeberry/crypto";
-import type { Blake2b } from "@typeberry/hash";
+import { Compatibility, GpVersion } from "@typeberry/config";
+import type { Blake2b, Ed25519Key } from "@typeberry/crypto";
 import {
   type AvailabilityAssignment,
   DisputesRecords,
@@ -13,7 +13,7 @@ import {
   type PerCore,
   tryAsPerCore,
 } from "@typeberry/state";
-import { Compatibility, GpVersion, Result } from "@typeberry/utils";
+import { Result } from "@typeberry/utils";
 import { DisputesErrorCode } from "./disputes-error-code.js";
 import type { DisputesState, DisputesStateUpdate } from "./disputes-state.js";
 import { isUniqueSortedBy, isUniqueSortedByIndex } from "./sort-utils.js";
@@ -23,7 +23,7 @@ import {
   prepareJudgementSignature,
   type VerificationInput,
   type VerificationOutput,
-  vefifyAllSignatures,
+  verifyAllSignatures,
 } from "./verification-utils.js";
 
 type VotesForWorkReports = HashDictionary<WorkReportHash, number>;
@@ -445,7 +445,7 @@ export class Disputes {
     }
 
     const signaturesToVerify = signaturesToVerifyResult.ok;
-    const verificationPromise = vefifyAllSignatures(signaturesToVerify);
+    const verificationPromise = verifyAllSignatures(signaturesToVerify);
     const v = this.calculateVotesForWorkReports(disputes);
     const newItems = this.getDisputesRecordsNewItems(v);
 

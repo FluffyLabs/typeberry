@@ -25,44 +25,32 @@ jobs:
         include:
           - display_name: conformance-0.7.2
             gp_version: 0.7.2
-            script: jam-conformance-072.ts
+            script: jam-conformance-072
             output: jam-conformance-072.txt
             artifact_name: conformance-072-results
             submodule: jam-conformance
           - display_name: w3f-0.7.2
             gp_version: 0.7.2
-            script: w3f-072.ts
+            script: w3f-072
             output: w3f-072.txt
             artifact_name: w3f-072-results
             submodule: w3f_072
-          - display_name: w3f-davxy-0.7.1
-            gp_version: 0.7.1
-            script: w3f-davxy-071.ts
-            output: w3f-davxy-071.txt
-            artifact_name: davxy-071-results
-            submodule: w3f-davxy_071
           - display_name: w3f-davxy-0.7.2
             gp_version: 0.7.2
-            script: w3f-davxy-072.ts
+            script: w3f-davxy-072
             output: w3f-davxy-072.txt
             artifact_name: davxy-072-results
             submodule: w3f-davxy_072
-          - display_name: javajam-0.7.1
-            gp_version: 0.7.1
-            script: javajam-071.ts
-            output: javajam-071.txt
-            artifact_name: javajam-071-results
-            submodule: javajam_071
           - display_name: jam-conformance-test-vectors-0.8.0
             gp_version: 0.8.0
-            script: jam-conformance-test-vectors-080.ts
+            script: jam-conformance-test-vectors-080
             output: jam-conformance-test-vectors-080.txt
             artifact_name: jam-conformance-test-vectors-080-results
             submodule: jam-conformance-test-vectors_080
           # Vectors committed in-repo under `test-vectors-local/` (no external submodule).
           - display_name: local-0.7.2
             gp_version: 0.7.2
-            script: local.ts
+            script: local
             output: local.txt
             artifact_name: local-results
             submodule: ""

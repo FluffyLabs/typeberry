@@ -4,7 +4,7 @@ import { describe, it } from "node:test";
 describe("Hash Examples", () => {
   it("should demonstrate hashing with Blake2b", async () => {
     // <!-- example:hash-blake2b -->
-    const { Blake2b } = await import("@typeberry/lib/hash");
+    const { Blake2b } = await import("@typeberry/lib/crypto");
 
     // Create a Blake2b hasher
     const hasher = await Blake2b.createHasher();
@@ -20,7 +20,7 @@ describe("Hash Examples", () => {
 
   it("should demonstrate hashing a string", async () => {
     // <!-- example:hash-string -->
-    const { Blake2b } = await import("@typeberry/lib/hash");
+    const { Blake2b } = await import("@typeberry/lib/crypto");
 
     const hasher = await Blake2b.createHasher();
 
@@ -34,7 +34,7 @@ describe("Hash Examples", () => {
 
   it("should demonstrate hashing multiple blobs", async () => {
     // <!-- example:hash-multiple -->
-    const { Blake2b } = await import("@typeberry/lib/hash");
+    const { Blake2b } = await import("@typeberry/lib/crypto");
 
     const hasher = await Blake2b.createHasher();
 

@@ -1,83 +1,67 @@
 import assert from "node:assert";
 import { describe, it } from "node:test";
-import { Bytes } from "@typeberry/bytes";
-import { HASH_SIZE } from "@typeberry/hash";
-import { HashDictionary } from "./hash-dictionary.js";
+import { Bytes, BytesBlob } from "@typeberry/bytes";
+import { BlobDictionary, HashDictionary, TruncatedHashDictionary } from "./hash-dictionary.js";
+import { HashSet } from "./hash-set.js";
 
-function key(n: number) {
-  return Bytes.fill(HASH_SIZE, n);
-}
-
-describe("HashDictionary", () => {
-  it("should return true/false for keys present in the dictionary", () => {
-    const dict = HashDictionary.new();
-    dict.set(key(1), "Hello World!");
-    dict.set(key(2), "Hello!");
-
-    assert.deepStrictEqual(dict.has(key(0)), false);
-    assert.deepStrictEqual(dict.has(key(1)), true);
-    assert.deepStrictEqual(dict.has(key(2)), true);
-    assert.deepStrictEqual(dict.has(key(3)), false);
+describe("HashDictionary / BlobDictionary / TruncatedHashDictionary / HashSet", () => {
+  it("supports set, get, has, delete, iteration, and sorting", () => {
+    const dict = HashDictionary.new<BytesBlob, number>();
+    const k1 = BytesBlob.parseBlob("0x0202");
+    const k2 = BytesBlob.parseBlob("0x0101");
+    dict.set(k1, 2);
+    dict.set(k2, 1);
+    assert.strictEqual(dict.size, 2);
+    assert.strictEqual(dict.get(BytesBlob.parseBlob("0x0101")), 1);
+    assert.strictEqual(dict.has(BytesBlob.parseBlob("0x0202")), true);
+    assert.strictEqual(dict.has(BytesBlob.parseBlob("0x9999")), false);
+    assert.deepStrictEqual(
+      dict.toSortedArray((a, b) => a.compare(b)),
+      [1, 2],
+    );
+    assert.strictEqual(dict.delete(k1), true);
+    assert.strictEqual(dict.delete(k1), false);
+    assert.strictEqual(dict.size, 1);
   });
 
-  it("should set and get some values", () => {
-    const dict = HashDictionary.new();
-    dict.set(key(1), "Hello World!");
-    dict.set(key(2), "Hello!");
-
-    assert.deepStrictEqual(dict.get(key(0)), undefined);
-    assert.deepStrictEqual(dict.get(key(1)), "Hello World!");
-    assert.deepStrictEqual(dict.get(key(2)), "Hello!");
-    assert.deepStrictEqual(dict.get(key(4)), undefined);
-  });
-
-  it("should remove some values", () => {
-    const dict = HashDictionary.new();
-    dict.set(key(1), "Hello World!");
-    dict.set(key(2), "Hello!");
-    assert.deepStrictEqual(dict.has(key(1)), true);
-    assert.deepStrictEqual(dict.has(key(2)), true);
-
-    dict.delete(key(0));
-    dict.delete(key(1));
-    dict.delete(key(3));
-
-    assert.deepStrictEqual(dict.has(key(0)), false);
-    assert.deepStrictEqual(dict.has(key(1)), false);
-    assert.deepStrictEqual(dict.has(key(2)), true);
-    assert.deepStrictEqual(dict.has(key(3)), false);
-  });
-
-  it("should iterate over values", () => {
-    const dict = HashDictionary.new();
-    dict.set(key(1), "Hello World!");
-    dict.set(key(2), "Hello!");
-
-    const values = Array.from(dict.values());
-
-    assert.deepStrictEqual(values, ["Hello World!", "Hello!"]);
-  });
-
-  it("should iterate over keys", () => {
-    const dict = HashDictionary.new();
-    dict.set(key(1), "Hello World!");
-    dict.set(key(2), "Hello!");
-
-    const keys = Array.from(dict.keys());
-
-    assert.deepStrictEqual(keys, [key(1), key(2)]);
-  });
-
-  it("should iterate over entries", () => {
-    const dict = HashDictionary.new();
-    dict.set(key(1), "Hello World!");
-    dict.set(key(2), "Hello!");
-
-    const values = Array.from(dict);
-
-    assert.deepStrictEqual(values, [
-      [key(1), "Hello World!"],
-      [key(2), "Hello!"],
+  it("handles BlobDictionary keys longer than 6 bytes without radix bugs", () => {
+    const a = BytesBlob.parseBlob("0x0102030405060708");
+    const b = BytesBlob.parseBlob("0x0102030405060709");
+    const missing = BytesBlob.parseBlob("0x01020304050607ff");
+    const dict = BlobDictionary.fromEntries([
+      [a, "a"],
+      [b, "b"],
     ]);
+    assert.strictEqual(dict.get(a), "a");
+    assert.strictEqual(dict.get(b), "b");
+    assert.strictEqual(dict.get(missing), undefined);
+  });
+
+  it("TruncatedHashDictionary ignores the 32nd byte", () => {
+    const k1 = Bytes.fill(32, 0xaa);
+    const k2 = Bytes.fill(32, 0xaa);
+    k2.raw[31] = 0xbb;
+    const dict = TruncatedHashDictionary.fromEntries([[k1, 42]]);
+    assert.strictEqual(dict.get(k2), 42);
+    assert.strictEqual(dict.has(k2), true);
+    dict.set(k2, 99);
+    assert.strictEqual(dict.size, 1);
+    assert.strictEqual(dict.get(k1), 99);
+    dict.delete(k1);
+    assert.strictEqual(dict.size, 0);
+  });
+
+  it("HashSet supports insert, has, intersection, delete", () => {
+    const a = Bytes.fill(4, 1);
+    const b = Bytes.fill(4, 2);
+    const c = Bytes.fill(4, 3);
+    const s1 = HashSet.from([a, b]);
+    const s2 = HashSet.from([b, c]);
+    assert.deepStrictEqual(
+      Array.from(s1.intersection(s2)).map((x) => x.toString()),
+      [b.toString()],
+    );
+    assert.strictEqual(s1.delete(a), true);
+    assert.strictEqual(s1.size, 1);
   });
 });

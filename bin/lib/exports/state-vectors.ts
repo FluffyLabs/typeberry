@@ -1,9 +1,6 @@
 /**
- * State test vectors and fixtures.
- *
- * This module provides test vectors and fixtures for validating state
- * operations and ensuring conformance with the JAM specification.
+ * JAM state transition test vector types and codecs.
  *
  * @module state-vectors
  */
-export * from "@typeberry/state-vectors";
+export * from "@typeberry/state/vectors/index.js";

@@ -1,12 +1,12 @@
-import { Block, emptyBlock, Header, type HeaderHash, reencodeAsView, type TimeSlot } from "@typeberry/block";
+import { Block, emptyBlock, Header, type HeaderHash, type TimeSlot } from "@typeberry/block";
 import { Bytes, type BytesBlob } from "@typeberry/bytes";
 import { Decoder } from "@typeberry/codec";
 import { type ChainSpec, fullChainSpec, tinyChainSpec } from "@typeberry/config";
-import { type JipChainSpec, KnownChainSpec } from "@typeberry/config-node";
+import { type JipChainSpec, KnownChainSpec } from "@typeberry/config/node/index.js";
+import { type Blake2b, HASH_SIZE, WithHash } from "@typeberry/crypto";
 import type { BlocksDb, RootDb, SerializedStatesDb } from "@typeberry/database";
-import { type Blake2b, HASH_SIZE, WithHash } from "@typeberry/hash";
-import { Logger } from "@typeberry/logger";
-import { SerializedState, StateEntries } from "@typeberry/state-merkleization";
+import { SerializedState, StateEntries } from "@typeberry/state/merkleization/index.js";
+import { Logger } from "@typeberry/utils";
 
 export const logger = Logger.new(import.meta.filename, "jam");
 
@@ -78,7 +78,7 @@ export async function initializeDatabase(
   const genesisHeader = Decoder.decodeObject(Header.Codec, config.genesisHeader, spec);
   const genesisExtrinsic = emptyBlock().extrinsic;
   const genesisBlock = Block.create({ header: genesisHeader, extrinsic: genesisExtrinsic });
-  const blockView = reencodeAsView(Block.Codec, genesisBlock, spec);
+  const blockView = genesisBlock;
   logger.log`🧬 Writing genesis block #${genesisHeader.timeSlotIndex}: ${genesisHeaderHash}`;
 
   const { genesisStateSerialized, genesisStateRootHash } = loadGenesisState(spec, blake2b, config.genesisState);
@@ -90,7 +90,7 @@ export async function initializeDatabase(
   await blocks.insertBlock(WithHash.new(initialBlockHash, blockView));
   // insert fake blocks for ancestry data
   for (const [hash, slot] of ancestry) {
-    await blocks.insertBlock(WithHash.new(hash, reencodeAsView(Block.Codec, emptyBlock(slot), spec)));
+    await blocks.insertBlock(WithHash.new(hash, emptyBlock(slot)));
   }
   await states.insertInitialState(initialBlockHash, genesisStateSerialized);
   await blocks.setPostStateRoot(initialBlockHash, genesisStateRootHash);

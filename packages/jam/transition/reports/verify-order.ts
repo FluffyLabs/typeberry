@@ -1,9 +1,9 @@
-import type { GuaranteesExtrinsicView } from "@typeberry/block/guarantees.js";
+import type { GuaranteesExtrinsic } from "@typeberry/block/guarantees.js";
 import type { ChainSpec } from "@typeberry/config";
 import { OK, Result } from "@typeberry/utils";
 import { ReportsError } from "./error.js";
 
-export function verifyReportsOrder(input: GuaranteesExtrinsicView, chainSpec: ChainSpec): Result<OK, ReportsError> {
+export function verifyReportsOrder(input: GuaranteesExtrinsic, chainSpec: ChainSpec): Result<OK, ReportsError> {
   /**
    * The core index of each guarantee must be unique and
    * guarantees must be in ascending order of this.
@@ -13,8 +13,8 @@ export function verifyReportsOrder(input: GuaranteesExtrinsicView, chainSpec: Ch
   const noOfCores = chainSpec.coresCount;
   let lastCoreIndex = -1;
   for (const guarantee of input) {
-    const reportView = guarantee.view().report.view();
-    const coreIndex = reportView.coreIndex.materialize();
+    const reportView = guarantee.report;
+    const coreIndex = reportView.coreIndex;
     if (lastCoreIndex >= coreIndex) {
       return Result.error(
         ReportsError.OutOfOrderGuarantee,

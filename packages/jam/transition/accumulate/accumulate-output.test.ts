@@ -2,9 +2,9 @@ import { describe, it } from "node:test";
 import { tryAsServiceId } from "@typeberry/block";
 import { Bytes } from "@typeberry/bytes";
 import { SortedArray } from "@typeberry/collections";
-import { HASH_SIZE } from "@typeberry/hash";
+import { HASH_SIZE, keccak } from "@typeberry/crypto";
 import { AccumulationOutput, accumulationOutputComparator } from "@typeberry/state";
-import { deepEqual } from "@typeberry/utils";
+import { deepEqual } from "@typeberry/utils/test.js";
 import { AccumulateOutput } from "./accumulate-output.js";
 
 describe("AccumulateOutput", () => {
@@ -24,7 +24,7 @@ describe("AccumulateOutput", () => {
   }
 
   it("should return empty hash when input is empty", async () => {
-    const accumulateOutput = new AccumulateOutput();
+    const accumulateOutput = new AccumulateOutput(await keccak.KeccakHasher.create());
     const accumulationOutputLog = prepareAccumulationOutput(0);
     const expectedAccumulateRoot = Bytes.fill(HASH_SIZE, 0);
 
@@ -34,7 +34,7 @@ describe("AccumulateOutput", () => {
   });
 
   it("should return correct root hash when input is not empty", async () => {
-    const accumulateOutput = new AccumulateOutput();
+    const accumulateOutput = new AccumulateOutput(await keccak.KeccakHasher.create());
     const accumulationOutputLog = prepareAccumulationOutput(10);
     const expectedAccumulateRoot = Bytes.parseBytes(
       "0x90328360e199f220b0efac00ec6f3a8511fe511ea0657374df04cc566664d29e",

@@ -1,121 +1,164 @@
-import type { OpaqueHash } from "@typeberry/hash";
-import type { Comparator } from "@typeberry/ordering";
+import { Bytes, type BytesBlob, bytesToHexRaw } from "@typeberry/bytes";
+import { type Comparator, TEST_COMPARE_USING } from "@typeberry/utils";
 
-/** Immutable view of the `HashDictionary`. */
-export interface ImmutableHashDictionary<K extends OpaqueHash, V> extends Iterable<[K, V]> {
-  /** Return number of items in the dictionary. */
+const TRUNCATED_KEY_BYTES = 31;
+
+/** Immutable view of `HashDictionary`. */
+export interface ImmutableHashDictionary<K extends BytesBlob, V> extends Iterable<[K, V]> {
   get size(): number;
-  /** Return true if the key is present in the dictionary. */
   has(key: K): boolean;
-  /** Get the value under given key or `undefined` if the value is not present. */
   get(key: K): V | undefined;
-
-  /** Iterator over keys of the dictionary. */
-  keys(): Iterator<K>;
-
-  /** Iterator over values of the dictionary. */
-  values(): Iterator<V>;
-
-  /** Returns an array of the map's values, sorted by their corresponding keys */
+  keys(): IterableIterator<K>;
+  values(): IterableIterator<V>;
   toSortedArray(compare: Comparator<K>): V[];
 }
-/**
- * A map which uses hashes as keys.
- *
- * @deprecated
- * */
-export class StringHashDictionary<K extends OpaqueHash, V> implements ImmutableHashDictionary<K, V> {
-  // TODO [ToDr] [crit] We can't use `TrieHash` directly in the map,
-  // because of the way it's being compared. Hence having `string` here.
-  // This has to be benchmarked and re-written to a custom map most likely.
+
+/** `Map`-backed dictionary keyed by lowercase hex of a `BytesBlob`. */
+export class BlobDictionary<K extends BytesBlob, V> implements ImmutableHashDictionary<K, V> {
   private readonly map = new Map<string, [K, V]>();
 
-  private constructor() {}
-
-  /** Create a new, empty hash dictionary. */
-  static new<K extends OpaqueHash, V>() {
-    return new HashDictionary<K, V>();
+  static new<K extends BytesBlob, V>(): BlobDictionary<K, V> {
+    return new BlobDictionary<K, V>();
   }
 
-  /** Create a new hash dictionary from given entires array. */
-  static fromEntries<K extends OpaqueHash, V>(entries: [K, V][]): HashDictionary<K, V> {
-    const dict = new HashDictionary<K, V>();
+  static fromEntries<K extends BytesBlob, V>(entries: Iterable<readonly [K, V]>): BlobDictionary<K, V> {
+    const dict = new BlobDictionary<K, V>();
     for (const [key, value] of entries) {
       dict.set(key, value);
     }
     return dict;
   }
 
+  [TEST_COMPARE_USING]() {
+    const vals: [K, V][] = Array.from(this.map.values());
+    vals.sort((a, b) => a[0].compare(b[0]));
+    return vals;
+  }
+
   get size(): number {
     return this.map.size;
   }
 
-  has(key: K): boolean {
-    return this.map.has(key.toString());
+  set(key: K, value: V): void {
+    this.map.set(bytesToHexRaw(key.raw), [key, value]);
   }
 
   get(key: K): V | undefined {
-    return this.map.get(key.toString())?.[1];
+    return this.map.get(bytesToHexRaw(key.raw))?.[1];
   }
 
-  /** it allows to use HashDictionary in for-of loop */
-  [Symbol.iterator]() {
-    return this.map.values();
+  has(key: K): boolean {
+    return this.map.has(bytesToHexRaw(key.raw));
   }
 
-  entries() {
-    return this.map.values();
+  delete(key: K): boolean {
+    return this.map.delete(bytesToHexRaw(key.raw));
   }
 
-  *keys() {
-    for (const value of this.map.values()) {
-      yield value[0];
+  *keys(): IterableIterator<K> {
+    for (const [k] of this.map.values()) {
+      yield k;
     }
   }
 
-  *values() {
-    for (const value of this.map.values()) {
-      yield value[1];
+  *values(): IterableIterator<V> {
+    for (const [, v] of this.map.values()) {
+      yield v;
     }
+  }
+
+  entries(): IterableIterator<[K, V]> {
+    return this.map.values();
+  }
+
+  [Symbol.iterator](): IterableIterator<[K, V]> {
+    return this.map.values();
   }
 
   toSortedArray(compare: Comparator<K>): V[] {
     const vals = Array.from(this.map.values());
-    vals.sort((a, b) => compare(a[0], b[0]).value);
-    return vals.map((x) => x[1]);
+    vals.sort((a, b) => compare(a[0], b[0]));
+    return vals.map(([, v]) => v);
   }
 
   toJSON() {
-    return Object.fromEntries(this);
-  }
-
-  /** Insert/overwrite the value at given key. */
-  set(key: K, value: V) {
-    this.map.set(key.toString(), [key, value]);
-  }
-
-  /**
-   * Remove the key and any value from the dictionary.
-   *
-   * Returns `true` if element existed and was removed, `false` otherwise.
-   */
-  delete(key: K) {
-    return this.map.delete(key.toString());
+    return Object.fromEntries(this.map.values());
   }
 }
 
-import { BlobDictionary } from "./blob-dictionary.js";
+/** Alias for `BlobDictionary` specialized for fixed-size hashes/blobs. */
+export const HashDictionary = BlobDictionary;
+export type HashDictionary<K extends BytesBlob, V> = BlobDictionary<K, V>;
 
-/**
- * A value that indicates when `BlobDictionary` transforms Array nodes into Map nodes.
- * In practice, it doesn't matter much because, in real life, arrays in this structure usually have a length close to 1.
- */
-const BLOB_DICTIONARY_THRESHOLD = 5;
-export class HashDictionary<K extends OpaqueHash, V>
-  extends BlobDictionary<K, V>
-  implements ImmutableHashDictionary<K, V>
-{
-  constructor() {
-    super(BLOB_DICTIONARY_THRESHOLD);
+/** Dictionary keyed by the first 31 bytes of a hash/key. */
+export class TruncatedHashDictionary<T extends BytesBlob, V> {
+  private readonly map = new Map<string, [Bytes<31>, V]>();
+
+  static new<T extends BytesBlob, V>(): TruncatedHashDictionary<T, V> {
+    return new TruncatedHashDictionary<T, V>();
+  }
+
+  static fromEntries<T extends BytesBlob, V>(
+    entries: Iterable<readonly [T | Bytes<31>, V]>,
+  ): TruncatedHashDictionary<T, V> {
+    const dict = new TruncatedHashDictionary<T, V>();
+    for (const [key, value] of entries) {
+      dict.set(key, value);
+    }
+    return dict;
+  }
+
+  private static toKey(key: BytesBlob): [string, () => Bytes<31>] {
+    const slice = key.length === TRUNCATED_KEY_BYTES ? key.raw : key.raw.subarray(0, TRUNCATED_KEY_BYTES);
+    return [bytesToHexRaw(slice), () => Bytes.fromBlob(slice, TRUNCATED_KEY_BYTES)];
+  }
+
+  [TEST_COMPARE_USING]() {
+    return Array.from(this.map.values());
+  }
+
+  get size(): number {
+    return this.map.size;
+  }
+
+  get(key: T | Bytes<31>): V | undefined {
+    const [k] = TruncatedHashDictionary.toKey(key);
+    return this.map.get(k)?.[1];
+  }
+
+  has(key: T | Bytes<31>): boolean {
+    const [k] = TruncatedHashDictionary.toKey(key);
+    return this.map.has(k);
+  }
+
+  set(key: T | Bytes<31>, value: V): void {
+    const [k, make] = TruncatedHashDictionary.toKey(key);
+    const existing = this.map.get(k);
+    this.map.set(k, [existing !== undefined ? existing[0] : make(), value]);
+  }
+
+  delete(key: T | Bytes<31>): boolean {
+    const [k] = TruncatedHashDictionary.toKey(key);
+    return this.map.delete(k);
+  }
+
+  *keys(): IterableIterator<Bytes<31>> {
+    for (const [k] of this.map.values()) {
+      yield k;
+    }
+  }
+
+  *values(): IterableIterator<V> {
+    for (const [, v] of this.map.values()) {
+      yield v;
+    }
+  }
+
+  entries(): IterableIterator<[Bytes<31>, V]> {
+    return this.map.values();
+  }
+
+  [Symbol.iterator](): IterableIterator<[Bytes<31>, V]> {
+    return this.map.values();
   }
 }

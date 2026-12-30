@@ -18,12 +18,9 @@
     "@typeberry/codec": "*",
     "@typeberry/collections": "*",
     "@typeberry/config": "*",
+    "@typeberry/crypto": "*",
     "@typeberry/database": "*",
-    "@typeberry/hash": "*",
     "@typeberry/in-core": "*",
-    "@typeberry/logger": "*",
-    "@typeberry/numbers": "*",
-    "@typeberry/rpc-validation": "*",
     "@typeberry/state": "*",
     "@typeberry/transition": "*",
     "@typeberry/utils": "*",
@@ -31,10 +28,7 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@typeberry/config-node": "*",
     "@typeberry/node": "*",
-    "@typeberry/rpc-client": "*",
-    "@typeberry/workers-api-node": "*",
     "@types/ws": "^8.18.2"
   }
 }

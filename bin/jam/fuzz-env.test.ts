@@ -1,7 +1,7 @@
 import assert from "node:assert";
 import { describe, it } from "node:test";
-import { KnownChainSpec, NODE_DEFAULTS } from "@typeberry/config-node";
-import { Level } from "@typeberry/logger";
+import { KnownChainSpec, NODE_DEFAULTS } from "@typeberry/config/node/index.js";
+import { Level } from "@typeberry/utils";
 import { Command } from "./args.js";
 import {
   fuzzDatabaseBasePath,
@@ -167,7 +167,7 @@ describe("readFuzzEnv", () => {
 });
 
 describe("synthesizeFuzzArgs", () => {
-  it("builds a FuzzTarget Arguments value with tiny flavor override", () => {
+  it("builds a FuzzTarget Arguments value with tiny flavor override and in-memory db", () => {
     const args = synthesizeFuzzArgs({
       spec: KnownChainSpec.Tiny,
       socketPath: "/tmp/jam.sock",
@@ -179,8 +179,9 @@ describe("synthesizeFuzzArgs", () => {
       command: Command.FuzzTarget,
       args: {
         nodeName: NODE_DEFAULTS.name,
-        config: [...NODE_DEFAULTS.config, '.flavor="tiny"'],
-        pvm: NODE_DEFAULTS.pvm,
+        config: NODE_DEFAULTS.config,
+        flavor: KnownChainSpec.Tiny,
+        inMemory: true,
         socket: "/tmp/jam.sock",
         version: 1,
         initGenesisFromAncestry: false,
@@ -198,10 +199,11 @@ describe("synthesizeFuzzArgs", () => {
     if (args.command !== Command.FuzzTarget) {
       throw new Error("expected FuzzTarget command");
     }
-    assert.deepStrictEqual(args.args.config, [...NODE_DEFAULTS.config, '.flavor="full"']);
+    assert.strictEqual(args.args.flavor, KnownChainSpec.Full);
+    assert.strictEqual(args.args.inMemory, true);
   });
 
-  it("appends .database_base_path when a real data path is given", () => {
+  it("sets dbPath when a real data path is given", () => {
     const args = synthesizeFuzzArgs({
       spec: KnownChainSpec.Tiny,
       socketPath: "/tmp/jam.sock",
@@ -211,11 +213,9 @@ describe("synthesizeFuzzArgs", () => {
     if (args.command !== Command.FuzzTarget) {
       throw new Error("expected FuzzTarget command");
     }
-    assert.deepStrictEqual(args.args.config, [
-      ...NODE_DEFAULTS.config,
-      '.flavor="tiny"',
-      '.database_base_path="/tmp/jam-data"',
-    ]);
+    assert.strictEqual(args.args.flavor, KnownChainSpec.Tiny);
+    assert.strictEqual(args.args.dbPath, "/tmp/jam-data");
+    assert.strictEqual(args.args.inMemory, undefined);
   });
 });
 

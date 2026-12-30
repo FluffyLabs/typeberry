@@ -19,9 +19,9 @@ import {
 } from "@typeberry/block";
 import { asKnownSize } from "@typeberry/collections";
 import type { ChainSpec } from "@typeberry/config";
-import type { Blake2b } from "@typeberry/hash";
-import { fisherYatesShuffle } from "@typeberry/shuffling";
+import type { Blake2b } from "@typeberry/crypto";
 import { asOpaqueType, type Opaque } from "@typeberry/utils";
+import { fisherYatesShuffle } from "../shuffling/index.js";
 
 /** Index of the rotation calculated by dividing a timeslot by rotation period. */
 export type RotationIndex = Opaque<number, "RotationIndex">;

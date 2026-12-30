@@ -3,8 +3,8 @@ import { describe, it } from "node:test";
 import { Bytes } from "@typeberry/bytes";
 import { Decoder, Encoder } from "@typeberry/codec";
 import { tinyChainSpec } from "@typeberry/config";
+import { HASH_SIZE } from "@typeberry/crypto";
 import { BANDERSNATCH_VRF_SIGNATURE_BYTES } from "@typeberry/crypto/bandersnatch.js";
-import { HASH_SIZE } from "@typeberry/hash";
 import { tryAsTimeSlot, tryAsValidatorIndex } from "./common.js";
 import { encodeUnsealedHeader, Header } from "./header.js";
 
@@ -25,9 +25,9 @@ describe("Header", () => {
     });
 
     const encoded = Encoder.encodeObject(Header.Codec, header, spec);
-    const view = Decoder.decodeObject(Header.Codec.View, encoded, spec);
+    const view = Decoder.decodeObject(Header.Codec, encoded, spec);
 
-    const encodedNoSeal = encodeUnsealedHeader(view);
+    const encodedNoSeal = encodeUnsealedHeader(view, spec);
 
     assert.deepStrictEqual(
       encoded.toString(),

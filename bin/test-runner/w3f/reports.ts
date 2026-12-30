@@ -7,13 +7,12 @@ import {
   tryAsPerValidator,
 } from "@typeberry/block";
 import type { GuaranteesExtrinsic } from "@typeberry/block/guarantees.js";
+import { fromJson, guaranteesExtrinsicFromJson, segmentRootLookupItemFromJson } from "@typeberry/block/json/index.js";
 import type { AuthorizerHash, WorkPackageHash, WorkPackageInfo } from "@typeberry/block/refine-context.js";
-import { fromJson, guaranteesExtrinsicFromJson, segmentRootLookupItemFromJson } from "@typeberry/block-json";
 import { asKnownSize, FixedSizeArray, HashDictionary, HashSet } from "@typeberry/collections";
 import type { ChainSpec } from "@typeberry/config";
 import type { Ed25519Key } from "@typeberry/crypto";
-import { Blake2b } from "@typeberry/hash";
-import { type FromJson, json } from "@typeberry/json-parser";
+import { Blake2b } from "@typeberry/crypto";
 import {
   type AvailabilityAssignment,
   type CoreStatistics,
@@ -32,7 +31,7 @@ import {
   type ServiceStatisticsEntry,
   serviceStatisticsEntryFromJson,
   validatorDataFromJson,
-} from "@typeberry/state-json";
+} from "@typeberry/state/json/index.js";
 import {
   type HeaderChain,
   Reports,
@@ -43,7 +42,8 @@ import {
 } from "@typeberry/transition/reports/index.js";
 import { guaranteesAsView } from "@typeberry/transition/reports/test.utils.js";
 import { copyAndUpdateState } from "@typeberry/transition/test.utils.js";
-import { deepEqual, Result } from "@typeberry/utils";
+import { type FromJson, json, Result } from "@typeberry/utils";
+import { deepEqual } from "@typeberry/utils/test.js";
 import type { RunOptions } from "../common.js";
 
 type TestReportsOutput = Omit<ReportsOutput, "stateUpdate">;

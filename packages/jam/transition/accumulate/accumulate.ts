@@ -10,17 +10,17 @@ import { W_C } from "@typeberry/block/gp-constants.js";
 import type { WorkReport } from "@typeberry/block/work-report.js";
 import { Bytes } from "@typeberry/bytes";
 import { codec, Encoder } from "@typeberry/codec";
-import { ArrayView, HashSet, SortedArray } from "@typeberry/collections";
+import { HashSet, SortedArray } from "@typeberry/collections";
 import type { ChainSpec } from "@typeberry/config";
-import { EcalliTraceLogger, PvmExecutor, ReturnStatus } from "@typeberry/executor";
-import { type Blake2b, HASH_SIZE, type OpaqueHash } from "@typeberry/hash";
-import type { PendingTransfer } from "@typeberry/jam-host-calls";
+import { type Blake2b, HASH_SIZE, type OpaqueHash } from "@typeberry/crypto";
+import type { PendingTransfer } from "@typeberry/pvm";
 import {
   AccumulationStateUpdate,
+  EcalliTraceLogger,
   PartiallyUpdatedState,
-} from "@typeberry/jam-host-calls/externalities/state-update.js";
-import { Logger } from "@typeberry/logger";
-import { MAX_VALUE_U64, sumU64, tryAsU32, type U32 } from "@typeberry/numbers";
+  PvmExecutor,
+  ReturnStatus,
+} from "@typeberry/pvm";
 import {
   type AccumulationOutput,
   accumulationOutputComparator,
@@ -30,7 +30,7 @@ import {
   type ServicesUpdate,
   tryAsPerCore,
 } from "@typeberry/state";
-import { assertEmpty, Compatibility, GpVersion, Result, TestSuite } from "@typeberry/utils";
+import { assertEmpty, Logger, MAX_VALUE_U64, Result, sumU64, tryAsU32, type U32 } from "@typeberry/utils";
 import { AccumulateExternalities } from "../externalities/accumulate-externalities.js";
 import { AccumulateFetchExternalities } from "../externalities/accumulate-fetch-externalities.js";
 import type { CountAndGasUsed } from "../statistics.js";
@@ -49,7 +49,6 @@ import {
   type ParallelAccumulationResult,
 } from "./accumulation-result-merge-utils.js";
 import type { Operand } from "./operand.js";
-import type { AccumulateOptions } from "./options.js";
 
 export const ACCUMULATION_ERROR = "duplicate service created";
 export type ACCUMULATION_ERROR = typeof ACCUMULATION_ERROR;
@@ -80,22 +79,16 @@ const ARGS_CODEC = codec.object({
 });
 
 export class Accumulate {
-  public readonly options: AccumulateOptions;
+  private readonly runSequentially: boolean;
 
   constructor(
     public readonly chainSpec: ChainSpec,
     public readonly blake2b: Blake2b,
     public readonly state: AccumulateState,
-    options: AccumulateOptions,
   ) {
-    const ecalliTraceEnabled = EcalliTraceLogger.isTraceEnabled();
-    const accumulateSequentially = options.accumulateSequentially === true || ecalliTraceEnabled;
-    this.options = { ...options, accumulateSequentially };
-
-    if (ecalliTraceEnabled && options.accumulateSequentially !== true) {
+    this.runSequentially = EcalliTraceLogger.isTraceEnabled();
+    if (this.runSequentially) {
       logger.warn`⚠️ ecalli trace logging is enabled: forcing sequential accumulation to keep the trace output ordered.`;
-    } else if (accumulateSequentially) {
-      logger.warn`⚠️ Parallel accumulation is disabled. Running in sequential mode.`;
     }
   }
 
@@ -104,12 +97,12 @@ export class Accumulate {
    *
    * https://graypaper.fluffylabs.dev/#/7e6ff6a/170a01170a01?v=0.6.7
    */
-  private findReportCutoffIndex(gasLimit: ServiceGas, reports: ArrayView<WorkReport>) {
+  private findReportCutoffIndex(gasLimit: ServiceGas, reports: readonly WorkReport[]) {
     const reportsLength = reports.length;
     let currentGas = 0n;
 
     for (let i = 0; i < reportsLength; i++) {
-      const report = reports.get(i);
+      const report = reports[i];
       const resultsGas = report.results.map((result) => result.gas).reduce((a, b) => a + b, 0n);
 
       if (currentGas + resultsGas > gasLimit) {
@@ -180,13 +173,7 @@ export class Accumulate {
       fetchExternalities,
     };
 
-    const executor = await PvmExecutor.createAccumulateExecutor(
-      serviceId,
-      code,
-      externalities,
-      this.chainSpec,
-      this.options.pvm,
-    );
+    const executor = PvmExecutor.createAccumulateExecutor(serviceId, code, externalities, this.chainSpec);
 
     const invocationArgs = Encoder.encodeObject(ARGS_CODEC, {
       slot,
@@ -290,7 +277,7 @@ export class Accumulate {
    */
   private async accumulateSequentially(
     gasLimit: ServiceGas,
-    reports: ArrayView<WorkReport>,
+    reports: readonly WorkReport[],
     transfers: PendingTransfer[],
     slot: TimeSlot,
     entropy: EntropyHash,
@@ -312,9 +299,9 @@ export class Accumulate {
       };
     }
 
-    const reportsToAccumulateInParallel = reports.subview(0, i);
+    const reportsToAccumulateInParallel = reports.slice(0, i);
     const accumulateData = new AccumulateData(reportsToAccumulateInParallel, transfers, autoAccumulateServices);
-    const reportsToAccumulateSequentially = reports.subview(i);
+    const reportsToAccumulateSequentially = reports.slice(i);
 
     const results = await this.accumulateInParallel(accumulateData, slot, entropy, stateUpdate);
 
@@ -369,28 +356,9 @@ export class Accumulate {
       const serviceStatistics = statistics.get(serviceId) ?? { count: tryAsU32(0), gasUsed: tryAsServiceGas(0) };
       const count = accumulateData.getReportsLength(serviceId);
 
-      /**
-       * [0.7.1]: We do not update statistics, if the service only had incoming transfers
-       *
-       * https://graypaper.fluffylabs.dev/#/1c979cb/18ae0318ae03?v=0.7.1
-       */
-      const shouldUpdateStatisticsPre072 = !Compatibility.isGreaterOrEqual(GpVersion.V0_7_2) && count > 0;
-      /**
-       * [0.7.2]: We update statistics if anything is changed
-       *
-       * https://graypaper.fluffylabs.dev/#/ab2cdbd/18d00318dd03?v=0.7.2
-       */
-      const shouldUpdateStatisticsPost072 =
-        Compatibility.isGreaterOrEqual(GpVersion.V0_7_2) && (count > 0 || consumedGas > 0n);
-      /**
-       * [0.7.1]: Tests are in version 0.7.1 but expect this change from 0.7.2
-       *
-       * https://github.com/davxy/jam-test-vectors/pull/104
-       */
-      const shouldUpdateStatistics071DavxyTraces =
-        Compatibility.isSuite(TestSuite.W3F_DAVXY, GpVersion.V0_7_1) && (count > 0 || consumedGas > 0n);
-
-      if (shouldUpdateStatisticsPre072 || shouldUpdateStatisticsPost072 || shouldUpdateStatistics071DavxyTraces) {
+      // [0.7.2]: We update statistics if anything is changed.
+      // https://graypaper.fluffylabs.dev/#/ab2cdbd/18d00318dd03?v=0.7.2
+      if (count > 0 || consumedGas > 0n) {
         serviceStatistics.count = tryAsU32(serviceStatistics.count + count);
         serviceStatistics.gasUsed = tryAsServiceGas(serviceStatistics.gasUsed + consumedGas);
         statistics.set(serviceId, serviceStatistics);
@@ -465,7 +433,7 @@ export class Accumulate {
         return resultEntry;
       });
 
-      if (this.options.accumulateSequentially === true) {
+      if (this.runSequentially) {
         await promise;
       }
 
@@ -488,7 +456,7 @@ export class Accumulate {
     const epochLength = this.chainSpec.epochLength;
     const phaseIndex = slot % epochLength;
     const accumulatedSet = getWorkPackageHashes(accumulated);
-    const accumulatedSorted = Array.from(accumulatedSet).sort((a, b) => hashComparator(a, b).value);
+    const accumulatedSorted = Array.from(accumulatedSet).sort((a, b) => hashComparator(a, b));
     const newRecentlyAccumulated = this.state.recentlyAccumulated.slice(1).concat(HashSet.from(accumulatedSorted));
 
     const recentlyAccumulated = tryAsPerEpochBlock(newRecentlyAccumulated, this.chainSpec);
@@ -573,7 +541,7 @@ export class Accumulate {
       getWorkPackageHashes(toAccumulateImmediately),
     );
     const queue = accumulateQueue.enqueueReports(toEnqueue);
-    const accumulatableReports = ArrayView.from(toAccumulateImmediately.concat(queue));
+    const accumulatableReports = toAccumulateImmediately.concat(queue);
 
     const gasLimit = this.getGasLimit();
     const autoAccumulateServices = this.state.privilegedServices.autoAccumulateServices;
@@ -593,7 +561,7 @@ export class Accumulate {
     const _gasCost = gasCost;
     assertEmpty(rest);
 
-    const accumulated = accumulatableReports.subview(0, accumulatedReports);
+    const accumulated = accumulatableReports.slice(0, accumulatedReports);
     const {
       yieldedRoot,
       services,
@@ -615,7 +583,7 @@ export class Accumulate {
     }
 
     const accStateUpdate = this.getAccumulationStateUpdate(
-      accumulated.toArray(),
+      accumulated,
       toAccumulateLater,
       slot,
       Array.from(statistics.keys()),

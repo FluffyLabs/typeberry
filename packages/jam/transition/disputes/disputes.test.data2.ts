@@ -7,8 +7,8 @@ import { WorkExecResult, WorkRefineLoad, WorkResult } from "@typeberry/block/wor
 import { Bytes, BytesBlob } from "@typeberry/bytes";
 import { FixedSizeArray } from "@typeberry/collections";
 import { tinyChainSpec } from "@typeberry/config";
-import { HASH_SIZE } from "@typeberry/hash";
-import { tryAsU8, tryAsU16, tryAsU32 } from "@typeberry/numbers";
+import { HASH_SIZE } from "@typeberry/crypto";
+import { tryAsU8, tryAsU16, tryAsU32 } from "@typeberry/utils";
 import { createCulprit, createFault, createValidatorData, createVerdict } from "./disputes.test.data.js";
 
 export const currentValidatorData = tryAsPerValidator(

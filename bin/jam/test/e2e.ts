@@ -1,9 +1,12 @@
 import { type ChildProcess, spawn } from "node:child_process";
-import { rmSync } from "node:fs";
+import { once } from "node:events";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { test } from "node:test";
 import { promises, setTimeout } from "node:timers";
 import { tinyChainSpec } from "@typeberry/config";
-import { Logger } from "@typeberry/logger";
+import { Logger } from "@typeberry/utils";
 
 const TEST_TIMEOUT = 60_000;
 const SHUTDOWN_GRACE_PERIOD = 5_000;
@@ -28,11 +31,11 @@ test("JAM Node dev blocks with In Memory", { timeout: TEST_TIMEOUT }, async () =
 });
 
 test("JAM Node dev blocks with Fjall", { timeout: TEST_TIMEOUT }, async () => {
-  const dbPath = "./test-db";
+  const dbPath = mkdtempSync(join(tmpdir(), "typeberry-e2e-fjall-"));
   let jamProcess: ChildProcess | null = null;
   try {
     // enable persistent storage (fjall by default)
-    jamProcess = await start({ devIndex: "all", args: [`--config=.database_base_path="${dbPath}"`] });
+    jamProcess = await start({ devIndex: "all", args: [`--db-path=${dbPath}`] });
 
     // wait for specific output on the console
     await listenForBestBlocks("dev-fjall", jamProcess, (blockNum) => blockNum > TARGET_BLOCK);
@@ -48,55 +51,54 @@ test("JAM Node network connection", { timeout: TEST_TIMEOUT }, async () => {
   let jamProcess2: ChildProcess | null = null;
   try {
     jamProcess1 = await start({ devIndex: "all" });
+    // Attach listener immediately so an early crash during stagger is never missed.
+    const proc1 = listenForBestBlocks("dev-all", jamProcess1, () => true);
+    // Prevent unhandled-rejection crash during the 1s stagger; Promise.all below observes it.
+    proc1.catch(() => {});
+
     // introducing some timeout, due to networking issues when started at the same time
     await promises.setTimeout(1_000);
     jamProcess2 = await start({ devIndex: null });
 
-    // wait for the dev-mode one to start
-    const proc1 = listenForBestBlocks("dev-all", jamProcess1, () => true);
-
     // wait for specific output on the console of the second node (should sync)
     const proc2 = listenForBestBlocks("test", jamProcess2, (blockNum) => blockNum > TARGET_BLOCK);
 
-    await proc1;
-    await proc2;
+    await Promise.all([proc1, proc2]);
   } finally {
     await terminate(jamProcess1);
     await terminate(jamProcess2);
   }
 });
 
-test("JAM Node ticket distribution with Fjall and worker threads", { timeout: 120_000 }, async () => {
+test("JAM Node ticket distribution with Fjall", { timeout: 120_000 }, async () => {
   const VALIDATOR_COUNT = tinyChainSpec.validatorsCount;
   const TICKETS_PER_VALIDATOR = tinyChainSpec.ticketsPerValidator;
   const TICKET_TEST_TIMEOUT = 110_000; // Shorter than test timeout (120s) to allow cleanup
+  const EXPECTED_TICKETS = VALIDATOR_COUNT * TICKETS_PER_VALIDATOR;
   const processes: ChildProcess[] = [];
-  const testDbParentPath = "./test-db-e2e-ticket-distribution";
+  const validatorLogPromises: Promise<string[]>[] = [];
+  const testDbParentPath = mkdtempSync(join(tmpdir(), "typeberry-e2e-tickets-"));
 
   try {
-    // Start 6 individual validator nodes, each with its own persistent fjall database and worker threads.
+    // Start 6 individual validator nodes, each with its own persistent fjall database.
+    // Attach ticket/exit collectors immediately so early crashes during stagger fail fast.
     for (let i = 0; i < VALIDATOR_COUNT; i++) {
-      const dbPath = `${testDbParentPath}/validator-${i}`;
+      const dbPath = join(testDbParentPath, `validator-${i}`);
       const proc = await start({
         devIndex: i,
-        args: [`--config=.database_base_path="${dbPath}"`],
+        args: [`--db-path=${dbPath}`],
         timeout: TICKET_TEST_TIMEOUT,
       });
       processes.push(proc);
+      const logPromise = collectTicketLogs(`validator-${i}`, proc, EXPECTED_TICKETS);
+      // Prevent unhandled-rejection crash during the stagger loop; Promise.all below observes it.
+      logPromise.catch(() => {});
+      validatorLogPromises.push(logPromise);
       // stagger startup to avoid networking issues
       if (i < VALIDATOR_COUNT - 1) {
         await promises.setTimeout(1_000);
       }
     }
-
-    // Tiny chain spec: 6 validators, 3 tickets per validator = 18 tickets per epoch.
-    // Each validator should have all 18 tickets (their own 3 + 15 from peers via network)
-    const EXPECTED_TICKETS = VALIDATOR_COUNT * TICKETS_PER_VALIDATOR;
-
-    // Collect addTicket logs from each validator until the ticket pool is complete.
-    const validatorLogPromises = processes.map((proc, i) =>
-      collectTicketLogs(`validator-${i}`, proc, EXPECTED_TICKETS),
-    );
 
     const validatorLogs = await Promise.all(validatorLogPromises);
 
@@ -129,6 +131,11 @@ async function collectTicketLogs(prefix: string, proc: ChildProcess, expectedTic
   let maxTickets = 0;
 
   return new Promise((resolve, reject) => {
+    if (proc.exitCode !== null || proc.signalCode !== null) {
+      reject(new Error(`(${prefix}) Process already exited (code: ${proc.exitCode}, signal: ${proc.signalCode})`));
+      return;
+    }
+
     // Buffer for incomplete lines across chunks
     let remainder = "";
 
@@ -229,6 +236,11 @@ function parseTicketCount(line: string): number | null {
 
 async function listenForBestBlocks(prefix: string, proc: ChildProcess, check: (blockNum: number) => boolean) {
   return new Promise((resolve, reject) => {
+    if (proc.exitCode !== null || proc.signalCode !== null) {
+      reject(`(${prefix}) Process already exited (code: ${proc.exitCode}, signal: ${proc.signalCode})`);
+      return;
+    }
+
     proc?.on("error", (err) => {
       reject(`(${prefix}) Failed to start process: ${err.message}`);
     });
@@ -256,17 +268,30 @@ async function listenForBestBlocks(prefix: string, proc: ChildProcess, check: (b
 }
 
 async function terminate(jamProcess: ChildProcess | null) {
-  if (jamProcess !== null && !jamProcess.killed) {
-    logger.error`Terminating process.`;
-    const grace = promises.setTimeout(SHUTDOWN_GRACE_PERIOD);
-    jamProcess.kill("SIGINT");
-    jamProcess.stdin?.end();
-    jamProcess.stdout?.destroy();
-    jamProcess.stderr?.destroy();
-    await grace;
-    logger.error`Process shutdown timing out. Killing`;
-    jamProcess.kill("SIGKILL");
+  if (jamProcess === null || jamProcess.exitCode !== null || jamProcess.signalCode !== null) {
+    return;
   }
+
+  logger.log`Terminating process (pid=${jamProcess.pid}).`;
+  const exited = once(jamProcess, "exit").then(() => true as const);
+  const timerController = new AbortController();
+  const timedOut = promises
+    .setTimeout(SHUTDOWN_GRACE_PERIOD, false as const, { signal: timerController.signal })
+    .catch(() => true as const);
+
+  jamProcess.kill("SIGINT");
+  const exitedGracefully = await Promise.race([exited, timedOut]);
+  timerController.abort();
+
+  if (!exitedGracefully && jamProcess.exitCode === null && jamProcess.signalCode === null) {
+    logger.error`Process shutdown timing out (pid=${jamProcess.pid}). Killing`;
+    jamProcess.kill("SIGKILL");
+    await exited;
+  }
+
+  jamProcess.stdin?.end();
+  jamProcess.stdout?.destroy();
+  jamProcess.stderr?.destroy();
 }
 
 async function start(
@@ -275,12 +300,20 @@ async function start(
   const devArgs = options.devIndex === null ? ["--config=dev", "--name=test"] : ["dev", `${options.devIndex}`];
   const args = options.args !== undefined ? [...devArgs, ...options.args] : devArgs;
   const processTimeout = options.timeout ?? TEST_TIMEOUT;
-  const spawned = spawn("npm", ["start", "--", ...args], {
+  // Spawn the node binary directly via tsx instead of `npm start --` so signals
+  // reach the node process reliably and no `sh`/`node` orphans stay bound to
+  // QUIC/RPC ports between tests.
+  const spawned = spawn(process.execPath, ["--import", "tsx", "./index.ts", ...args], {
     cwd: process.cwd(),
+    env: {
+      ...process.env,
+      NODE_ENV: "development",
+      NODE_OPTIONS: "--max-old-space-size=7168",
+    },
   });
   const timeout = setTimeout(() => {
     logger.error`Test timing out, terminating the process.`;
-    terminate(spawned);
+    void terminate(spawned);
   }, processTimeout);
   spawned.on("exit", () => {
     clearTimeout(timeout);

@@ -2,17 +2,12 @@ import assert from "node:assert";
 import { before, describe, it } from "node:test";
 import {
   type HeaderHash,
-  reencodeAsView,
   tryAsCoreIndex,
   tryAsPerValidator,
   tryAsTimeSlot,
   tryAsValidatorIndex,
 } from "@typeberry/block";
-import {
-  type AssurancesExtrinsicView,
-  AvailabilityAssurance,
-  assurancesExtrinsicCodec,
-} from "@typeberry/block/assurances.js";
+import { type AssurancesExtrinsic, AvailabilityAssurance } from "@typeberry/block/assurances.js";
 import { testWorkReportHex } from "@typeberry/block/test-helpers.js";
 import { WorkReport } from "@typeberry/block/work-report.js";
 import { BitVec, Bytes, BytesBlob } from "@typeberry/bytes";
@@ -21,11 +16,12 @@ import { type ChainSpec, tinyChainSpec } from "@typeberry/config";
 import {
   BANDERSNATCH_KEY_BYTES,
   BLS_KEY_BYTES,
+  Blake2b,
   ED25519_KEY_BYTES,
   ED25519_SIGNATURE_BYTES,
+  HASH_SIZE,
   initWasm,
 } from "@typeberry/crypto";
-import { Blake2b, HASH_SIZE } from "@typeberry/hash";
 import {
   AvailabilityAssignment,
   type State,
@@ -33,7 +29,8 @@ import {
   VALIDATOR_META_BYTES,
   ValidatorData,
 } from "@typeberry/state";
-import { asOpaqueType, deepEqual } from "@typeberry/utils";
+import { asOpaqueType } from "@typeberry/utils";
+import { deepEqual } from "@typeberry/utils/test.js";
 import { Assurances, AssurancesError, type AssurancesInput } from "./assurances.js";
 import { copyAndUpdateState } from "./test.utils.js";
 
@@ -44,8 +41,8 @@ before(async () => {
   blake2b = await Blake2b.createHasher();
 });
 
-function assurancesAsView(spec: ChainSpec, assurances: AvailabilityAssurance[]): AssurancesExtrinsicView {
-  return reencodeAsView(assurancesExtrinsicCodec, asOpaqueType(assurances), spec);
+function assurancesAsView(_spec: ChainSpec, assurances: AvailabilityAssurance[]): AssurancesExtrinsic {
+  return asOpaqueType(assurances);
 }
 
 const DEFAULT_HEADER_HASH: HeaderHash = Bytes.parseBytes(

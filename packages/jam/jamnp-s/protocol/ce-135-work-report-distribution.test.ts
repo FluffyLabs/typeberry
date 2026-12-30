@@ -9,10 +9,8 @@ import { WorkExecResult, WorkRefineLoad, WorkResult } from "@typeberry/block/wor
 import { Bytes, BytesBlob } from "@typeberry/bytes";
 import { asKnownSize, FixedSizeArray } from "@typeberry/collections";
 import { tinyChainSpec } from "@typeberry/config";
-import { ED25519_SIGNATURE_BYTES } from "@typeberry/crypto";
-import { HASH_SIZE } from "@typeberry/hash";
-import { tryAsU16, tryAsU32 } from "@typeberry/numbers";
-import { OK } from "@typeberry/utils";
+import { ED25519_SIGNATURE_BYTES, HASH_SIZE } from "@typeberry/crypto";
+import { OK, tryAsU16, tryAsU32 } from "@typeberry/utils";
 import { ClientHandler, GuaranteedWorkReport, ServerHandler, STREAM_KIND } from "./ce-135-work-report-distribution.js";
 import { testClientServer } from "./test-utils.js";
 

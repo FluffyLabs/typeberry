@@ -1,12 +1,10 @@
 import { type TimeSlot, tryAsServiceGas, tryAsServiceId, tryAsTimeSlot } from "@typeberry/block";
+import { fromJson, preimagesExtrinsicFromJson } from "@typeberry/block/json/index.js";
 import type { PreimageHash, PreimagesExtrinsic } from "@typeberry/block/preimage.js";
-import { fromJson, preimagesExtrinsicFromJson } from "@typeberry/block-json";
 import { Bytes, BytesBlob } from "@typeberry/bytes";
 import { HashDictionary } from "@typeberry/collections";
 import { tinyChainSpec } from "@typeberry/config";
-import { Blake2b, HASH_SIZE, type OpaqueHash } from "@typeberry/hash";
-import { type FromJson, json } from "@typeberry/json-parser";
-import { tryAsU32, tryAsU64 } from "@typeberry/numbers";
+import { Blake2b, HASH_SIZE, type OpaqueHash } from "@typeberry/crypto";
 import {
   InMemoryService,
   InMemoryState,
@@ -15,8 +13,10 @@ import {
   ServiceAccountInfo,
   tryAsLookupHistorySlots,
 } from "@typeberry/state";
+import { type ServiceStatisticsEntry, serviceStatisticsEntryFromJson } from "@typeberry/state/json/index.js";
 import { Preimages, type PreimagesErrorCode } from "@typeberry/transition";
-import { Compatibility, deepEqual, GpVersion, OK, Result } from "@typeberry/utils";
+import { type FromJson, json, OK, Result, tryAsU32, tryAsU64 } from "@typeberry/utils";
+import { deepEqual } from "@typeberry/utils/test.js";
 
 class Input {
   static fromJson: FromJson<Input> = {
@@ -53,14 +53,6 @@ class TestHistoryItem {
   value!: number[];
 }
 
-type JsonTestAccountPre072 = {
-  id: number;
-  data: {
-    preimages: TestPreimagesItem[];
-    lookup_meta: TestHistoryItem[];
-  };
-};
-
 type JsonTestAccount = {
   id: number;
   data: {
@@ -69,31 +61,16 @@ type JsonTestAccount = {
   };
 };
 
-const testAccountFromJson = Compatibility.isGreaterOrEqual(GpVersion.V0_7_2)
-  ? json.object<JsonTestAccount, TestAccountsMapEntry>(
-      {
-        id: "number",
-        data: {
-          preimage_blobs: json.array(TestPreimagesItem.fromJson),
-          preimage_requests: json.array(TestHistoryItem.fromJson),
-        },
-      },
-      ({ data, id }) => TestAccountsMapEntry.create({ id, data }),
-    )
-  : json.object<JsonTestAccountPre072, TestAccountsMapEntry>(
-      {
-        id: "number",
-        data: {
-          preimages: json.array(TestPreimagesItem.fromJson),
-          lookup_meta: json.array(TestHistoryItem.fromJson),
-        },
-      },
-      ({ data, id }) =>
-        TestAccountsMapEntry.create({
-          id,
-          data: { preimage_blobs: data.preimages, preimage_requests: data.lookup_meta },
-        }),
-    );
+const testAccountFromJson = json.object<JsonTestAccount, TestAccountsMapEntry>(
+  {
+    id: "number",
+    data: {
+      preimage_blobs: json.array(TestPreimagesItem.fromJson),
+      preimage_requests: json.array(TestHistoryItem.fromJson),
+    },
+  },
+  ({ data, id }) => TestAccountsMapEntry.create({ id, data }),
+);
 
 class TestAccountsMapEntry {
   static create({
@@ -119,8 +96,14 @@ class TestAccountsMapEntry {
 class TestState {
   static fromJson: FromJson<TestState> = {
     accounts: json.array(testAccountFromJson),
+    // Present in W3F GP 0.7.2+ and 0.8.0 preimages STF vectors. `Preimages.integrate`
+    // only reads/updates service accounts (`PreimagesState = Pick<State, "getService">`,
+    // `PreimagesStateUpdate = Pick<ServicesUpdate, "preimages">`); per-block service
+    // preimage stats (`provided_count`/`provided_size`) are computed in `Statistics`.
+    statistics: json.optional(json.array(serviceStatisticsEntryFromJson)),
   };
   accounts!: TestAccountsMapEntry[];
+  statistics?: ServiceStatisticsEntry[];
 }
 
 export class Output {

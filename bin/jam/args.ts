@@ -1,17 +1,17 @@
-import { type PvmBackend, PvmBackendNames } from "@typeberry/config";
-import { DEFAULT_CONFIG, DEV_TINY_CONFIG, NODE_DEFAULTS } from "@typeberry/config-node";
+import { parseArgs as parseCliArgs } from "node:util";
+import { DEFAULT_CONFIG, DEV_TINY_CONFIG, KnownChainSpec, NODE_DEFAULTS } from "@typeberry/config/node/index.js";
 import { logger } from "@typeberry/node";
-import { isU16, type U16 } from "@typeberry/numbers";
-import { version } from "@typeberry/utils";
-import minimist from "minimist";
+import { isU16, type U16, version } from "@typeberry/utils";
 
 export const ARGS = {
   NAME: "name",
   CONFIG: "config",
-  PVM: "pvm",
+  FLAVOR: "flavor",
+  CHAIN_SPEC: "chain-spec",
+  DB_PATH: "db-path",
+  IN_MEMORY: "in-memory",
   FAST_FORWARD: "fast-forward",
   INIT_GENESIS_FROM_ANCESTRY: "init-genesis-from-ancestry",
-  VERSION: "version",
 } as const;
 
 export const HELP = `
@@ -22,23 +22,18 @@ Usage:
   jam [options] dev <dev-validator-index> [--${ARGS.FAST_FORWARD}]
   jam [options] import <bin-or-json-blocks>
   jam [options] export <output-directory-or-file>
-  jam [options] fuzz-target [--${ARGS.VERSION}=1] [--${ARGS.INIT_GENESIS_FROM_ANCESTRY}] [socket-path=/tmp/jam_target.sock]
+  jam [options] fuzz-target [--${ARGS.INIT_GENESIS_FROM_ANCESTRY}] [socket-path=/tmp/jam_target.sock]
 
 Options:
   --${ARGS.NAME}                Override node name. Affects networking key and db location.
                         [default: ${NODE_DEFAULTS.name}]
   --${ARGS.CONFIG}              Configuration directives. If specified more than once, they are evaluated and merged from left to right.
-                        A configuration directive can be a path to a config file, an inline JSON object, a pseudo-jq query or one of predefined configs ['${DEV_TINY_CONFIG}', '${DEFAULT_CONFIG}'].
-                        Pseudo-jq queries are a way to modify the config using a subset of jq syntax.
-                        Example: --${ARGS.CONFIG}=dev --${ARGS.CONFIG}=.chain_spec+={"bootnodes": []}      -- will modify only the bootnodes property of the chain spec (merge).
-                        Example: --${ARGS.CONFIG}=dev --${ARGS.CONFIG}=.chain_spec={"bootnodes": []}       -- will replace the entire chain spec property with the provided JSON object.
-                        Example: --${ARGS.CONFIG}=dev --${ARGS.CONFIG}=.chain_spec+=bootnodes.json         -- you may also use JSON files in your queries. This one will merge the contents of bootnodes.json onto the chain spec.
-                        Example: --${ARGS.CONFIG}=dev --${ARGS.CONFIG}={"chain_spec": { "bootnodes": [] }} -- will merge the provided JSON object onto the "dev" config.
-                        Example: --${ARGS.CONFIG}=dev --${ARGS.CONFIG}=bootnodes.json                      -- will merge the contents of bootnodes.json onto the "dev" config.
-                        Example: --${ARGS.CONFIG}=custom-config.json                               -- will use the contents of custom-config.json as the config.
+                        A directive can be a path to a config file, an inline JSON object, or one of predefined configs ['${DEV_TINY_CONFIG}', '${DEFAULT_CONFIG}'].
                         [default: ${NODE_DEFAULTS.config}]
-  --${ARGS.PVM}                 PVM Backend, one of: [${PvmBackendNames.join(", ")}].
-                        [default: ${PvmBackendNames[NODE_DEFAULTS.pvm]}]
+  --${ARGS.FLAVOR}              Override chain spec flavor ('${KnownChainSpec.Tiny}' or '${KnownChainSpec.Full}').
+  --${ARGS.CHAIN_SPEC}          Override JIP-4 chain spec from a JSON file.
+  --${ARGS.DB_PATH}             Override database base directory.
+  --${ARGS.IN_MEMORY}           Use an in-memory database (disables persistent storage).
   --${ARGS.FAST_FORWARD}        (dev mode only) Generate blocks as fast as possible without waiting for real time.
   --${ARGS.INIT_GENESIS_FROM_ANCESTRY}  (fuzz-target only) Skip parent hash and state root verification.
 `;
@@ -60,7 +55,10 @@ export enum Command {
 export type SharedOptions = {
   nodeName: string;
   config: string[];
-  pvm: PvmBackend;
+  flavor?: KnownChainSpec;
+  chainSpec?: string;
+  dbPath?: string;
+  inMemory?: boolean;
 };
 
 export type Arguments =
@@ -93,253 +91,152 @@ export type Arguments =
       }
     >;
 
-export function parseSharedOptions(
-  args: minimist.ParsedArgs,
-  defaultConfig: string[] = NODE_DEFAULTS.config,
-): SharedOptions {
-  const { name } = parseStringOption(args, ARGS.NAME, (v) => v, NODE_DEFAULTS.name);
-  const { config } = parseValueOptionAsArray(
-    args,
-    ARGS.CONFIG,
-    "string",
-    (v: string) => (v === "" ? null : v),
-    defaultConfig,
-  );
-  const { pvm } = parseStringOption(
-    args,
-    ARGS.PVM,
-    (v) => {
-      const pvm = PvmBackendNames.indexOf(v);
-      if (pvm >= 0) {
-        return pvm as PvmBackend;
-      }
-      throw Error(`Use one of ${PvmBackendNames.join(", ")}`);
-    },
-    NODE_DEFAULTS.pvm,
-  );
-
-  return {
-    nodeName: name,
-    config,
-    pvm,
-  };
-}
-
-export function parseArgs(input: string[], withRelPath: (v: string) => string): Arguments | null {
-  const args = minimist(input, {
-    boolean: [ARGS.FAST_FORWARD, ARGS.INIT_GENESIS_FROM_ANCESTRY],
-  });
-
-  if (args[ARGS.FAST_FORWARD] === false) {
-    delete args[ARGS.FAST_FORWARD];
-  }
-  if (args[ARGS.INIT_GENESIS_FROM_ANCESTRY] === false) {
-    delete args[ARGS.INIT_GENESIS_FROM_ANCESTRY];
-  }
-
-  const command = args._.shift() ?? Command.Run;
-  const isHelp = args.help !== undefined;
-  if (isHelp) {
-    return null;
-  }
-
-  switch (command) {
-    case Command.Run: {
-      const data = parseSharedOptions(args);
-      assertNoMoreArgs(args);
-      return { command: Command.Run, args: data };
-    }
-    case Command.Dev: {
-      const shared = parseSharedOptions(args, [DEV_TINY_CONFIG]);
-      // Dev mode always needs a base dev config. If the user only provided jq-query
-      // modifiers (e.g. `--config=.database_base_path=...`), keep the tiny dev config
-      // as the base and layer the modifiers on top — otherwise the query would be
-      // applied to an empty config and fail. A provided base config / file replaces
-      // it as usual.
-      const hasBaseConfig = shared.config.some((c) => !c.startsWith("."));
-      const data = hasBaseConfig ? shared : { ...shared, config: [DEV_TINY_CONFIG, ...shared.config] };
-      const indexOrAll = args._.shift();
-      if (indexOrAll === undefined) {
-        throw new Error("Missing dev-validator index.");
-      }
-
-      const isFastForward = args[ARGS.FAST_FORWARD] === true;
-      delete args[ARGS.FAST_FORWARD];
-
-      if (indexOrAll === "all") {
-        assertNoMoreArgs(args);
-        return { command: Command.Dev, args: { ...data, index: indexOrAll, isFastForward } };
-      }
-      const numIndex = Number(indexOrAll);
-      if (!isU16(numIndex)) {
-        throw new Error(`Invalid dev-validator index: ${numIndex}, need U16 or "all"`);
-      }
-      assertNoMoreArgs(args);
-      return { command: Command.Dev, args: { ...data, index: numIndex, isFastForward } };
-    }
-    case Command.FuzzTarget: {
-      const data = parseSharedOptions(args);
-      const { version } = parseValueOption(args, ARGS.VERSION, "number", parseFuzzVersion, 1);
-      const initGenesisFromAncestry = args[ARGS.INIT_GENESIS_FROM_ANCESTRY] === true;
-      delete args[ARGS.INIT_GENESIS_FROM_ANCESTRY];
-      if (initGenesisFromAncestry) {
-        logger.warn`Init genesis from ancestry is enabled. Parent hash and state root verification is skipped.`;
-      }
-      const socket = args._.shift() ?? null;
-      assertNoMoreArgs(args);
-      return {
-        command: Command.FuzzTarget,
-        args: {
-          ...data,
-          version,
-          socket,
-          initGenesisFromAncestry,
-        },
-      };
-    }
-    case Command.Import: {
-      const data = parseSharedOptions(args);
-      const files = args._.map((f) => withRelPath(f));
-      args._ = [];
-      assertNoMoreArgs(args);
-      return {
-        command: Command.Import,
-        args: {
-          ...data,
-          files,
-        },
-      };
-    }
-    case Command.Export: {
-      const data = parseSharedOptions(args);
-      const output = args._.shift();
-      if (output === undefined) {
-        throw new Error("Missing output directory.");
-      }
-      assertNoMoreArgs(args);
-      return {
-        command: Command.Export,
-        args: {
-          ...data,
-          output: withRelPath(output),
-        },
-      };
-    }
-    default: {
-      args._.unshift(command);
-      assertNoMoreArgs(args);
-    }
-  }
-
-  throw new Error(`Invalid arguments: ${JSON.stringify(args)}`);
-}
-
-function parseStringOption<S extends string, T>(
-  args: minimist.ParsedArgs,
-  option: S,
-  parser: (v: string) => T | null,
-  defaultValue: T,
-): Record<S, T> {
-  return parseValueOption(args, option, "string", parser, defaultValue);
-}
-
-function parseValueOptionAsArray<X, S extends string, T>(
-  args: minimist.ParsedArgs,
-  option: S,
-  typeOfX: "number" | "string",
-  parser: (v: X) => T | null,
-  defaultValue: T[],
-): Record<S, T[]> {
-  if (args[option] === undefined) {
-    return {
-      [option]: defaultValue,
-    } as Record<S, T[]>;
-  }
-
-  const vals: unknown[] = Array.isArray(args[option]) ? args[option] : [args[option]];
-
-  delete args[option];
-
-  const parsedVals: T[] = vals.reduce((result: T[], val: unknown) => {
-    const valType = typeof val;
-    if (valType !== typeOfX) {
-      throw new Error(`Option '--${option}' requires an argument of type: ${typeOfX}, got: ${valType}.`);
-    }
-    const parsed = parser(val as X);
-    if (parsed !== null) {
-      result.push(parsed);
-    }
-    return result;
-  }, []);
-
-  return {
-    [option]: parsedVals.length > 0 ? parsedVals : defaultValue,
-  } as Record<S, T[]>;
-}
-
-function parseValueOption<X, S extends string, T>(
-  args: minimist.ParsedArgs,
-  option: S,
-  typeOfX: "number" | "string",
-  parser: (v: X) => T | null,
-  defaultValue: T,
-): Record<S, T> {
-  const val = args[option];
-  if (val === undefined) {
-    return {
-      [option]: defaultValue,
-    } as Record<S, T>;
-  }
-
-  if (Array.isArray(val)) {
-    throw new Error(`Option '--${option}' has been specified more than once. Only one value was expected.`);
-  }
-
-  delete args[option];
-  const valType = typeof val;
-  if (valType !== typeOfX) {
-    throw new Error(`Option '--${option}' requires an argument of type: ${typeOfX}, got: ${valType}.`);
-  }
-  try {
-    const parsed = parser(val);
-    return {
-      [option]: parsed ?? defaultValue,
-    } as Record<S, T>;
-  } catch (e) {
-    throw new Error(`Invalid value '${val}' for option '${option}': ${e}`);
-  }
-}
-
-function assertNoMoreArgs(args: minimist.ParsedArgs) {
-  const keys = Object.keys(args);
-  const keysLeft = keys.filter((x) => x !== "_" && x !== "--");
-
-  if (args._.length > 0) {
-    throw new Error(`Unexpected command: '${args._[0]}'`);
-  }
-
-  if ((args["--"]?.length ?? 0) > 0) {
-    throw new Error(`Unexpected parameters: '${args["--"]?.[0]}'...`);
-  }
-
-  if (keysLeft.length > 0) {
-    throw new Error(`Unrecognized options: '${keysLeft}'`);
-  }
-}
-
 export type CommandArgs<T extends Command, Args> = {
   command: T;
   args: Args;
 };
 
-function parseFuzzVersion(v: string | number): 1 | null {
-  if (v === "") {
+export function parseArgs(input: string[], withRelPath: (v: string) => string): Arguments | null {
+  const { values, positionals } = parseCliArgs({
+    args: input,
+    options: {
+      help: { type: "boolean", short: "h" },
+      [ARGS.NAME]: { type: "string" },
+      [ARGS.CONFIG]: { type: "string", multiple: true },
+      [ARGS.FLAVOR]: { type: "string" },
+      [ARGS.CHAIN_SPEC]: { type: "string" },
+      [ARGS.DB_PATH]: { type: "string" },
+      [ARGS.IN_MEMORY]: { type: "boolean" },
+      [ARGS.FAST_FORWARD]: { type: "boolean" },
+      [ARGS.INIT_GENESIS_FROM_ANCESTRY]: { type: "boolean" },
+    },
+    allowPositionals: true,
+    strict: true,
+  });
+
+  if (values.help === true) {
     return null;
   }
 
-  const parsed = Number(v);
-  if (parsed === 1) {
-    return parsed;
+  const command = positionals.shift() ?? Command.Run;
+  const isFastForward = values[ARGS.FAST_FORWARD];
+  const initGenesisFromAncestry = values[ARGS.INIT_GENESIS_FROM_ANCESTRY];
+
+  const parseFlavor = (): KnownChainSpec | undefined => {
+    const raw = values[ARGS.FLAVOR];
+    if (raw === undefined || raw === "") {
+      return undefined;
+    }
+    if (raw === KnownChainSpec.Tiny || raw === KnownChainSpec.Full) {
+      return raw;
+    }
+    throw new Error(`Invalid flavor: '${raw}', expected '${KnownChainSpec.Tiny}' or '${KnownChainSpec.Full}'.`);
+  };
+
+  const shared = (defaultConfig: string[] = NODE_DEFAULTS.config): SharedOptions => {
+    const configVals = values[ARGS.CONFIG]?.filter((v) => v !== "") ?? [];
+    const flavor = parseFlavor();
+    const rawChainSpec = values[ARGS.CHAIN_SPEC];
+    const chainSpec = rawChainSpec !== undefined && rawChainSpec !== "" ? withRelPath(rawChainSpec) : undefined;
+    const rawDbPath = values[ARGS.DB_PATH];
+    const dbPath = rawDbPath !== undefined && rawDbPath !== "" ? rawDbPath : undefined;
+    const inMemory = values[ARGS.IN_MEMORY] === true;
+    if (inMemory && dbPath !== undefined) {
+      throw new Error(`Cannot specify both --${ARGS.DB_PATH} and --${ARGS.IN_MEMORY}.`);
+    }
+    return {
+      nodeName: values[ARGS.NAME] ?? NODE_DEFAULTS.name,
+      config: configVals.length > 0 ? configVals : defaultConfig,
+      ...(flavor !== undefined ? { flavor } : {}),
+      ...(chainSpec !== undefined ? { chainSpec } : {}),
+      ...(dbPath !== undefined ? { dbPath } : {}),
+      ...(inMemory ? { inMemory: true } : {}),
+    };
+  };
+
+  const rejectFlag = (name: string, val: boolean | undefined) => {
+    if (val !== undefined) {
+      throw new Error(`Unrecognized options: '${name}'`);
+    }
+  };
+
+  const assertNoPositionals = () => {
+    if (positionals.length > 0) {
+      throw new Error(`Unexpected command: '${positionals[0]}'`);
+    }
+  };
+
+  switch (command) {
+    case Command.Run: {
+      rejectFlag(ARGS.FAST_FORWARD, isFastForward);
+      rejectFlag(ARGS.INIT_GENESIS_FROM_ANCESTRY, initGenesisFromAncestry);
+      assertNoPositionals();
+      return { command: Command.Run, args: shared() };
+    }
+    case Command.Dev: {
+      rejectFlag(ARGS.INIT_GENESIS_FROM_ANCESTRY, initGenesisFromAncestry);
+      const indexOrAll = positionals.shift();
+      if (indexOrAll === undefined) {
+        throw new Error("Missing dev-validator index.");
+      }
+      assertNoPositionals();
+      const ff = isFastForward === true;
+      if (indexOrAll === "all") {
+        return { command: Command.Dev, args: { ...shared([DEV_TINY_CONFIG]), index: indexOrAll, isFastForward: ff } };
+      }
+      const numIndex = Number(indexOrAll);
+      if (!isU16(numIndex)) {
+        throw new Error(`Invalid dev-validator index: ${numIndex}, need U16 or "all"`);
+      }
+      return { command: Command.Dev, args: { ...shared([DEV_TINY_CONFIG]), index: numIndex, isFastForward: ff } };
+    }
+    case Command.FuzzTarget: {
+      rejectFlag(ARGS.FAST_FORWARD, isFastForward);
+      const initFromAncestry = initGenesisFromAncestry === true;
+      if (initFromAncestry) {
+        logger.warn`Init genesis from ancestry is enabled. Parent hash and state root verification is skipped.`;
+      }
+      const socket = positionals.shift() ?? null;
+      assertNoPositionals();
+      return {
+        command: Command.FuzzTarget,
+        args: {
+          ...shared(),
+          version: 1,
+          socket,
+          initGenesisFromAncestry: initFromAncestry,
+        },
+      };
+    }
+    case Command.Import: {
+      rejectFlag(ARGS.FAST_FORWARD, isFastForward);
+      rejectFlag(ARGS.INIT_GENESIS_FROM_ANCESTRY, initGenesisFromAncestry);
+      return {
+        command: Command.Import,
+        args: {
+          ...shared(),
+          files: positionals.map((f) => withRelPath(f)),
+        },
+      };
+    }
+    case Command.Export: {
+      rejectFlag(ARGS.FAST_FORWARD, isFastForward);
+      rejectFlag(ARGS.INIT_GENESIS_FROM_ANCESTRY, initGenesisFromAncestry);
+      const output = positionals.shift();
+      if (output === undefined) {
+        throw new Error("Missing output directory.");
+      }
+      assertNoPositionals();
+      return {
+        command: Command.Export,
+        args: {
+          ...shared(),
+          output: withRelPath(output),
+        },
+      };
+    }
+    default: {
+      throw new Error(`Unexpected command: '${command}'`);
+    }
   }
-  throw new Error(`Invalid fuzzer version: ${v}. Must be 1`);
 }

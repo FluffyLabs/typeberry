@@ -1,13 +1,13 @@
 import type { EntropyHash, ServiceId, TimeSlot } from "@typeberry/block";
+import { GAS_TO_INVOKE_WORK_REPORT } from "@typeberry/block/gp-constants.js";
 import type { WorkReport } from "@typeberry/block/work-report.js";
 import type { SortedArray } from "@typeberry/collections";
-import type { OpaqueHash } from "@typeberry/hash";
-import type { ServiceStateUpdate } from "@typeberry/jam-host-calls";
+import type { OpaqueHash } from "@typeberry/crypto";
+import type { ServiceStateUpdate } from "@typeberry/pvm";
 import type { AccumulationOutput, State } from "@typeberry/state";
 import type { CountAndGasUsed } from "../statistics.js";
 
-/** `G_A`: The gas allocated to invoke a work-report’s Accumulation logic. */
-export const GAS_TO_INVOKE_WORK_REPORT = 10_000_000n;
+export { GAS_TO_INVOKE_WORK_REPORT };
 
 export type AccumulateRoot = OpaqueHash;
 

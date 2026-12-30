@@ -1,7 +1,13 @@
-import type { ChainSpec, PvmBackend } from "@typeberry/config";
+import type { ChainSpec } from "@typeberry/config";
+import type { Blake2b } from "@typeberry/crypto";
 import type { BlocksDb, RootDb, SerializedStatesDb } from "@typeberry/database";
-import type { Blake2b } from "@typeberry/hash";
-import { Logger } from "@typeberry/logger";
+import { Logger } from "@typeberry/utils";
+import type { WebSocket } from "ws";
+import { WebSocketServer } from "ws";
+import type z from "zod";
+import { handlers as defaultHandlers } from "./handlers.js";
+import { JSON_RPC_VERSION, validation } from "./schemas.js";
+import { SubscriptionManager } from "./subscriptions.js";
 import {
   type DatabaseContext,
   type GenericHandler,
@@ -9,7 +15,6 @@ import {
   type HandlerContext,
   type HandlerMap,
   type InputOf,
-  JSON_RPC_VERSION,
   type JsonRpcErrorResponse,
   type JsonRpcId,
   type JsonRpcNotification,
@@ -19,12 +24,7 @@ import {
   type MethodName,
   RpcError,
   type SchemaMap,
-  validation,
-} from "@typeberry/rpc-validation";
-import type { WebSocket } from "ws";
-import { WebSocketServer } from "ws";
-import type z from "zod";
-import { SubscriptionManager } from "./subscription-manager.js";
+} from "./types.js";
 
 const PING_INTERVAL_MS = 30000;
 
@@ -56,11 +56,11 @@ export class RpcServer {
     rootDb: RootDb<BlocksDb, SerializedStatesDb>,
     chainSpec: ChainSpec,
     blake2b: Blake2b,
-    pvmBackend: PvmBackend,
-    handlers: HandlerMap,
-    schemas: SchemaMap,
+    handlers: HandlerMap = defaultHandlers,
+    schemas: SchemaMap = validation.schemas,
+    ownsDb = true,
   ) {
-    return new RpcServer(port, rootDb, chainSpec, blake2b, pvmBackend, handlers, schemas);
+    return new RpcServer(port, rootDb, chainSpec, blake2b, handlers, schemas, ownsDb);
   }
 
   private constructor(
@@ -68,9 +68,9 @@ export class RpcServer {
     private readonly rootDb: RootDb<BlocksDb, SerializedStatesDb>,
     private readonly chainSpec: ChainSpec,
     private readonly blake2b: Blake2b,
-    private readonly pvmBackend: PvmBackend,
     private readonly handlers: HandlerMap,
     private readonly schemas: SchemaMap,
+    private readonly ownsDb: boolean,
   ) {
     this.logger = Logger.new(import.meta.filename, "rpc");
 
@@ -214,7 +214,6 @@ export class RpcServer {
     const context: HandlerContext = {
       db,
       chainSpec: this.chainSpec,
-      pvmBackend: this.pvmBackend,
       blake2b: this.blake2b,
       subscription: this.subscriptionManager.getHandlerApi(ws),
     };
@@ -240,6 +239,8 @@ export class RpcServer {
       this.wss.close(() => resolve());
     });
     this.subscriptionManager.destroy();
-    await this.rootDb.close();
+    if (this.ownsDb) {
+      await this.rootDb.close();
+    }
   }
 }

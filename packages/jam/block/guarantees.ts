@@ -1,4 +1,4 @@
-import { type CodecRecord, codec, type DescribedBy } from "@typeberry/codec";
+import { type CodecRecord, codec } from "@typeberry/codec";
 import type { KnownSizeArray } from "@typeberry/collections";
 import { ED25519_SIGNATURE_BYTES, type Ed25519Signature } from "@typeberry/crypto/browser.js";
 import { WithDebug } from "@typeberry/utils";
@@ -100,5 +100,3 @@ export const guaranteesExtrinsicCodec = codecWithContext((context) =>
     GuaranteesExtrinsicBounds,
   ),
 );
-
-export type GuaranteesExtrinsicView = DescribedBy<typeof guaranteesExtrinsicCodec.View>;

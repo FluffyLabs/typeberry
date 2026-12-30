@@ -1,23 +1,26 @@
 import { Block, Header, tryAsTimeSlot } from "@typeberry/block";
+import {
+  blockFromJson,
+  headerFromJson,
+  workItemFromJson,
+  workPackageFromJson,
+  workReportFromJson,
+} from "@typeberry/block/json/index.js";
 import { WorkItem } from "@typeberry/block/work-item.js";
 import { WorkPackage } from "@typeberry/block/work-package.js";
 import { WorkReport } from "@typeberry/block/work-report.js";
-import { blockFromJson, headerFromJson, workReportFromJson } from "@typeberry/block-json";
 import { codec, type Decode, type Encode, Encoder } from "@typeberry/codec";
 import type { ChainSpec } from "@typeberry/config";
-import { JipChainSpec } from "@typeberry/config-node";
+import { JipChainSpec } from "@typeberry/config/node/index.js";
+import { type Blake2b, HASH_SIZE } from "@typeberry/crypto";
 import { v1 } from "@typeberry/fuzz-proto";
-import { type Blake2b, HASH_SIZE } from "@typeberry/hash";
-import type { FromJson } from "@typeberry/json-parser";
-import { decodeStandardProgram } from "@typeberry/pvm-interpreter/spi-decoder/index.js";
+import { decodeStandardProgram } from "@typeberry/pvm";
 import type { InMemoryState } from "@typeberry/state";
-import { fullStateDumpFromJson } from "@typeberry/state-json";
-import { SerializedState, StateEntries } from "@typeberry/state-merkleization";
-import { inMemoryStateCodec } from "@typeberry/state-merkleization/in-memory-state-codec.js";
-import { StateTransition, StateTransitionGenesis, type TestState } from "@typeberry/state-vectors";
-import { workItemFromJson } from "@typeberry/test-runner/w3f/codec/work-item.js";
-import { workPackageFromJson } from "@typeberry/test-runner/w3f/codec/work-package.js";
-import { PvmTest } from "@typeberry/test-runner/w3f/pvm.js";
+import { fullStateDumpFromJson } from "@typeberry/state/json/index.js";
+import { SerializedState, StateEntries } from "@typeberry/state/merkleization/index.js";
+import { StateTransition, StateTransitionGenesis, type TestState } from "@typeberry/state/vectors/index.js";
+import type { FromJson } from "@typeberry/utils";
+import { inMemoryStateCodec } from "./in-memory-state-codec.js";
 
 export type ProcessOutput<T> = {
   value: T;
@@ -99,10 +102,6 @@ export const SUPPORTED_TYPES: readonly SupportedType[] = [
     },
   },
   {
-    name: "test-vector-pvm",
-    json: (_spec: ChainSpec) => PvmTest.fromJson,
-  },
-  {
     name: "state-dump",
     encode: inMemoryStateCodec,
     decode: inMemoryStateCodec,
@@ -179,14 +178,7 @@ export const SUPPORTED_TYPES: readonly SupportedType[] = [
     decode: StateTransition.Codec,
     json: () => StateTransition.fromJson,
     process: {
-      options: [
-        "as-pre-state",
-        "as-post-state",
-        "as-fuzz-message",
-        "as-block-fuzz-message",
-        "as-state-fuzz-message",
-        "as-block",
-      ],
+      options: ["as-pre-state", "as-post-state", "as-block-fuzz-message", "as-state-fuzz-message", "as-block"],
       run(spec: ChainSpec, data: unknown, option: string, blake2b) {
         const test = data as StateTransition;
         if (option === "as-pre-state") {
@@ -204,18 +196,11 @@ export const SUPPORTED_TYPES: readonly SupportedType[] = [
         if (option === "as-block") {
           return looseType({
             encode: Block.Codec,
-            value: test.block.materialize(),
+            value: test.block,
           });
         }
 
-        if (option === "as-fuzz-message") {
-          // biome-ignore lint/suspicious/noConsole: deprecation warning
-          console.warn(
-            "⚠️  Warning: 'as-fuzz-message' is deprecated and will be removed in version 0.6.0. Use 'as-block-fuzz-message' instead.",
-          );
-        }
-
-        if (option === "as-block-fuzz-message" || option === "as-fuzz-message") {
+        if (option === "as-block-fuzz-message") {
           const msg: v1.MessageData = {
             type: v1.MessageType.ImportBlock,
             value: test.block,
@@ -227,7 +212,7 @@ export const SUPPORTED_TYPES: readonly SupportedType[] = [
         }
 
         if (option === "as-state-fuzz-message") {
-          const blockHeader = test.block.header.materialize();
+          const blockHeader = test.block.header;
           const init = v1.Initialize.create({
             header: Header.empty(),
             keyvals: test.pre_state.keyvals,

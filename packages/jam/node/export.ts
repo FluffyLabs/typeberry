@@ -4,9 +4,9 @@ import type { HeaderHash } from "@typeberry/block";
 import { Block as BlockCodec } from "@typeberry/block";
 import { Bytes } from "@typeberry/bytes";
 import { Encoder } from "@typeberry/codec";
-import { Blake2b, HASH_SIZE } from "@typeberry/hash";
-import { Logger } from "@typeberry/logger";
-import { FjallWorkerConfig } from "@typeberry/workers-api-node";
+import { Blake2b, HASH_SIZE } from "@typeberry/crypto";
+import { FjallRootDb } from "@typeberry/database/fjall/index.js";
+import { Logger } from "@typeberry/utils";
 import { getChainSpec, getDatabasePath } from "./common.js";
 import type { JamConfig } from "./jam-config.js";
 
@@ -41,15 +41,7 @@ export async function exportBlocks(jamNodeConfig: JamConfig, output: string, wit
     jamNodeConfig.node.chainSpec.genesisHeader,
     withRelPath(jamNodeConfig.node.databaseBasePath),
   );
-  const config = FjallWorkerConfig.new({
-    nodeName: jamNodeConfig.nodeName,
-    chainSpec,
-    blake2b,
-    dbPath,
-    workerParams: undefined,
-  });
-
-  const rootDb = await config.openDatabase();
+  const rootDb = await FjallRootDb.open({ chainSpec, blake2b, dbPath, readOnly: true });
   const blocks = rootDb.getBlocksDb();
 
   logger.info`📖 Gathering blocks...`;
@@ -62,7 +54,7 @@ export async function exportBlocks(jamNodeConfig: JamConfig, output: string, wit
 
     if (header !== null) {
       hashes.push(currentHash);
-      currentHash = header.parentHeaderHash.materialize();
+      currentHash = header.parentHeaderHash;
     } else {
       break;
     }
@@ -82,8 +74,8 @@ export async function exportBlocks(jamNodeConfig: JamConfig, output: string, wit
     }
 
     const block = BlockCodec.create({
-      header: header.materialize(),
-      extrinsic: extrinsic.materialize(),
+      header: header,
+      extrinsic: extrinsic,
     });
     const encodedBlock = Encoder.encodeObject(BlockCodec.Codec, block, chainSpec);
 
@@ -91,7 +83,7 @@ export async function exportBlocks(jamNodeConfig: JamConfig, output: string, wit
       fs.appendFileSync(output, encodedBlock.raw);
       logger.log`✅ Exported block ${i + 1}/${hashes.length}`;
     } else {
-      const filename = `${header.timeSlotIndex.materialize().toString().padStart(8, "0")}.bin`;
+      const filename = `${header.timeSlotIndex.toString().padStart(8, "0")}.bin`;
       const filepath = path.join(output, filename);
       fs.writeFileSync(filepath, encodedBlock.raw);
       logger.log`✅ Exported block ${i + 1}/${hashes.length}: ${filename}`;

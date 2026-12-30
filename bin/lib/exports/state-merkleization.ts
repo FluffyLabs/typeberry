@@ -1,9 +1,6 @@
 /**
- * State Merkleization and proof generation.
- *
- * This module provides functionality for computing Merkle roots of state data
- * and generating/verifying Merkle proofs.
+ * JAM state serialization, key encoding, and merkleization.
  *
  * @module state-merkleization
  */
-export * from "@typeberry/state-merkleization";
+export * from "@typeberry/state/merkleization/index.js";

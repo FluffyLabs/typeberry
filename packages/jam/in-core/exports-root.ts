@@ -1,9 +1,8 @@
 import type { Segment } from "@typeberry/block";
 import type { ExportsRootHash } from "@typeberry/block/refine-context.js";
 import { Bytes, BytesBlob } from "@typeberry/bytes";
-import type { Blake2b } from "@typeberry/hash";
-import { HASH_SIZE } from "@typeberry/hash";
-import { binaryMerkleTreeRoot, NODE_PREFIX } from "@typeberry/merkleization";
+import type { Blake2b } from "@typeberry/crypto";
+import { binaryMerkleTreeRoot, HASH_SIZE, NODE_PREFIX } from "@typeberry/crypto";
 
 const LEAF_PREFIX = BytesBlob.blobFromString("leaf");
 

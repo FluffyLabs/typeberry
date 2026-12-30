@@ -1,12 +1,12 @@
 import assert from "node:assert";
 import { describe, it } from "node:test";
 import { type HeaderHash, type StateRootHash, tryAsTimeSlot } from "@typeberry/block";
-import { testBlockView } from "@typeberry/block/test-helpers.js";
+import { testBlock } from "@typeberry/block/test-helpers.js";
 import { Bytes, BytesBlob } from "@typeberry/bytes";
 import { Decoder, Encoder } from "@typeberry/codec";
 import { tinyChainSpec } from "@typeberry/config";
-import { HASH_SIZE } from "@typeberry/hash";
-import { tryAsU8, tryAsU32 } from "@typeberry/numbers";
+import { HASH_SIZE } from "@typeberry/crypto";
+import { tryAsU8, tryAsU32 } from "@typeberry/utils";
 import {
   AncestryItem,
   ancestryCodec,
@@ -246,7 +246,7 @@ describe("Fuzzer V1 Data Structures", () => {
 
   describe("Initialize", () => {
     it("should encode and decode initialize message", () => {
-      const header = testBlockView().header.materialize();
+      const header = testBlock().header;
       const keyvals = [
         KeyValue.create({
           key: Bytes.fill(31, 0x11),
@@ -360,7 +360,7 @@ describe("Fuzzer V1 Data Structures", () => {
     });
 
     it("should encode and decode Initialize message", () => {
-      const header = testBlockView().header.materialize();
+      const header = testBlock().header;
       const keyvals = [
         KeyValue.create({
           key: Bytes.fill(31, 0x33),
@@ -425,7 +425,7 @@ describe("Fuzzer V1 Data Structures", () => {
 
     it("should encode different message types with correct tags", () => {
       // Test Initialize message type tag
-      const header = testBlockView().header.materialize();
+      const header = testBlock().header;
       const initialize = Initialize.create({
         header,
         keyvals: [],
@@ -442,7 +442,7 @@ describe("Fuzzer V1 Data Structures", () => {
       assert.strictEqual(initializeEncoded.raw[0], 1);
 
       // Test ImportBlock message type tag
-      const block = testBlockView();
+      const block = testBlock();
       const importBlockMessage: MessageData = {
         type: MessageType.ImportBlock,
         value: block,

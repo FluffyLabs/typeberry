@@ -12,6 +12,5 @@ export * from "./safrole-data.js";
 export * from "./service.js";
 export * from "./state.js";
 export * from "./state-update.js";
-export * from "./state-view.js";
 export * from "./statistics.js";
 export * from "./validator-data.js";

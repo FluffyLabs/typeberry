@@ -1,5 +1,4 @@
 import {
-  reencodeAsView,
   type ServiceId,
   type TimeSlot,
   tryAsCoreIndex,
@@ -9,32 +8,25 @@ import {
   tryAsTimeSlot,
   tryAsValidatorIndex,
 } from "@typeberry/block";
-import { codecKnownSizeArray, codecWithContext } from "@typeberry/block/codec-utils.js";
-import {
-  Credential,
-  GuaranteesExtrinsicBounds,
-  type GuaranteesExtrinsicView,
-  guaranteesExtrinsicCodec,
-  ReportGuarantee,
-} from "@typeberry/block/guarantees.js";
+import { Credential, type GuaranteesExtrinsic, type ReportGuarantee } from "@typeberry/block/guarantees.js";
 import { RefineContext, type WorkPackageHash, type WorkPackageInfo } from "@typeberry/block/refine-context.js";
 import { testWorkReportHex } from "@typeberry/block/test-helpers.js";
 import { WorkReport } from "@typeberry/block/work-report.js";
 import { WorkExecResult, WorkRefineLoad, WorkResult } from "@typeberry/block/work-result.js";
 import { Bytes, BytesBlob } from "@typeberry/bytes";
-import { codec, Decoder } from "@typeberry/codec";
-import { asKnownSize, FixedSizeArray, HashDictionary } from "@typeberry/collections";
-import { HashSet } from "@typeberry/collections/hash-set.js";
+import { Decoder } from "@typeberry/codec";
+import { asKnownSize, FixedSizeArray, HashDictionary, HashSet } from "@typeberry/collections";
 import { type ChainSpec, tinyChainSpec } from "@typeberry/config";
 import {
   BANDERSNATCH_KEY_BYTES,
   BLS_KEY_BYTES,
+  Blake2b,
   ED25519_KEY_BYTES,
   ED25519_SIGNATURE_BYTES,
   type Ed25519Signature,
+  HASH_SIZE,
+  type OpaqueHash,
 } from "@typeberry/crypto";
-import { Blake2b, HASH_SIZE, type OpaqueHash } from "@typeberry/hash";
-import { tryAsU32, tryAsU64 } from "@typeberry/numbers";
 import type { AuthorizationPool, NotYetAccumulatedReport, PerCore } from "@typeberry/state";
 import {
   AvailabilityAssignment,
@@ -47,7 +39,7 @@ import {
   ValidatorData,
 } from "@typeberry/state";
 import { RecentBlocks } from "@typeberry/state/recent-blocks.js";
-import { asOpaqueType } from "@typeberry/utils";
+import { asOpaqueType, tryAsU32, tryAsU64 } from "@typeberry/utils";
 import type { HeaderChain } from "./input.js";
 import { Reports, type ReportsState } from "./reports.js";
 
@@ -119,33 +111,11 @@ export function newWorkReport({
 }
 
 export function guaranteesAsView(
-  spec: ChainSpec,
+  _spec: ChainSpec,
   guarantees: readonly ReportGuarantee[],
-  { disableCredentialsRangeCheck = false }: { disableCredentialsRangeCheck?: boolean } = {},
-): GuaranteesExtrinsicView {
-  if (disableCredentialsRangeCheck) {
-    const fakeCodec = codecWithContext((context) =>
-      codecKnownSizeArray(
-        codec.Class(ReportGuarantee, {
-          report: WorkReport.Codec,
-          slot: codec.u32.asOpaque<TimeSlot>(),
-          credentials: codecKnownSizeArray(Credential.Codec, {
-            minLength: 0,
-            maxLength: 5,
-          }),
-        }),
-        {
-          minLength: 0,
-          maxLength: context.coresCount,
-          typicalLength: context.coresCount,
-        },
-        GuaranteesExtrinsicBounds,
-      ),
-    );
-    return reencodeAsView(fakeCodec, asOpaqueType(guarantees), spec);
-  }
-
-  return reencodeAsView(guaranteesExtrinsicCodec, asOpaqueType(guarantees), spec);
+  _options: { disableCredentialsRangeCheck?: boolean } = {},
+): GuaranteesExtrinsic {
+  return asOpaqueType(guarantees);
 }
 
 export async function newReports(options: Parameters<typeof newReportsState>[0] = {}) {

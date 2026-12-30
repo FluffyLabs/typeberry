@@ -5,14 +5,12 @@ import type { WorkPackage } from "@typeberry/block/work-package.js";
 import { WorkPackageSpec, WorkReport } from "@typeberry/block/work-report.js";
 import { Bytes } from "@typeberry/bytes";
 import { asKnownSize, FixedSizeArray } from "@typeberry/collections";
-import type { ChainSpec, PvmBackend } from "@typeberry/config";
+import type { ChainSpec } from "@typeberry/config";
+import type { Blake2b, WithHash } from "@typeberry/crypto";
+import { HASH_SIZE } from "@typeberry/crypto";
 import type { StatesDb } from "@typeberry/database";
-import type { Blake2b, WithHash } from "@typeberry/hash";
-import { HASH_SIZE } from "@typeberry/hash";
-import { Logger } from "@typeberry/logger";
-import { tryAsU8, tryAsU16, tryAsU32 } from "@typeberry/numbers";
 import { buildWorkPackageFetchData } from "@typeberry/transition/externalities/fetch-externalities.js";
-import { assertEmpty, Result } from "@typeberry/utils";
+import { assertEmpty, Logger, Result, tryAsU8, tryAsU16, tryAsU32 } from "@typeberry/utils";
 import { computeExportsRoot } from "./exports-root.js";
 import type { ImportedSegment, PerWorkItem } from "./externalities/index.js";
 import { AuthorizationError, type AuthorizationOk, IsAuthorized } from "./is-authorized.js";
@@ -43,18 +41,17 @@ export class InCore {
   private readonly isAuthorized: IsAuthorized;
   private readonly refineItem: Refine;
 
-  static new(chainSpec: ChainSpec, states: StatesDb, pvmBackend: PvmBackend, blake2b: Blake2b) {
-    return new InCore(chainSpec, states, pvmBackend, blake2b);
+  static new(chainSpec: ChainSpec, states: StatesDb, blake2b: Blake2b) {
+    return new InCore(chainSpec, states, blake2b);
   }
 
   private constructor(
     public readonly chainSpec: ChainSpec,
     private readonly states: StatesDb,
-    pvmBackend: PvmBackend,
     private readonly blake2b: Blake2b,
   ) {
-    this.isAuthorized = new IsAuthorized(chainSpec, pvmBackend, blake2b);
-    this.refineItem = new Refine(chainSpec, pvmBackend, blake2b);
+    this.isAuthorized = new IsAuthorized(chainSpec, blake2b);
+    this.refineItem = new Refine(chainSpec, blake2b);
   }
 
   /**

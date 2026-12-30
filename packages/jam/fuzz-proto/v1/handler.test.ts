@@ -1,12 +1,11 @@
 import assert from "node:assert";
 import { describe, it, type Mock, mock } from "node:test";
-import { type BlockView, type HeaderHash, type StateRootHash, tryAsTimeSlot } from "@typeberry/block";
-import { testBlockView } from "@typeberry/block/test-helpers.js";
+import { type Block, type HeaderHash, type StateRootHash, tryAsTimeSlot } from "@typeberry/block";
+import { testBlock } from "@typeberry/block/test-helpers.js";
 import { Bytes, BytesBlob } from "@typeberry/bytes";
 import { Decoder, Encoder } from "@typeberry/codec";
 import { tinyChainSpec } from "@typeberry/config";
-import { tryAsU8, tryAsU32 } from "@typeberry/numbers";
-import { Result } from "@typeberry/utils";
+import { Result, tryAsU8, tryAsU32 } from "@typeberry/utils";
 import type { IpcSender } from "../server.js";
 import { type FuzzMessageHandler, FuzzTarget } from "./handler.js";
 import {
@@ -27,7 +26,7 @@ const spec = tinyChainSpec;
 class MockV1MessageHandler implements FuzzMessageHandler {
   getPeerInfo: Mock<(value: PeerInfo) => Promise<PeerInfo>> = mock.fn();
   initialize: Mock<(value: Initialize) => Promise<StateRootHash>> = mock.fn();
-  importBlock: Mock<(value: BlockView) => Promise<Result<StateRootHash, ErrorMessage>>> = mock.fn();
+  importBlock: Mock<(value: Block) => Promise<Result<StateRootHash, ErrorMessage>>> = mock.fn();
   getSerializedState: Mock<(value: HeaderHash) => Promise<KeyValue[]>> = mock.fn();
 }
 
@@ -118,7 +117,7 @@ describe("FuzzV1Target Handler", () => {
       // Complete handshake first
       await completeHandshake(mockMessageHandler, mockSender);
 
-      const header = testBlockView().header.materialize();
+      const header = testBlock().header;
       const keyvals = [
         KeyValue.create({
           key: Bytes.fill(31, 0x01),
@@ -175,12 +174,12 @@ describe("FuzzV1Target Handler", () => {
       const mockMessageHandler = new MockV1MessageHandler();
       const mockSender = new MockSender();
 
-      const testBlock = testBlockView();
+      const block = testBlock();
       const expectedStateRoot = Bytes.fill(32, 0xef).asOpaque<StateRootHash>();
 
       const incomingMessage: Message = {
         type: MessageType.ImportBlock,
-        value: testBlock,
+        value: block,
       };
 
       const expectedResponse: Message = {
@@ -210,12 +209,12 @@ describe("FuzzV1Target Handler", () => {
       const mockMessageHandler = new MockV1MessageHandler();
       const mockSender = new MockSender();
 
-      const testBlock = testBlockView();
+      const block = testBlock();
       const expectedError = ErrorMessage.create({ message: "test error" });
 
       const incomingMessage: Message = {
         type: MessageType.ImportBlock,
-        value: testBlock,
+        value: block,
       };
 
       const expectedResponse: Message = {

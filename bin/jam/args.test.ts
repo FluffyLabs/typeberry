@@ -1,9 +1,8 @@
 import assert from "node:assert";
 import { describe, it } from "node:test";
-import { PvmBackend, PvmBackendNames } from "@typeberry/config";
-import { NODE_DEFAULTS } from "@typeberry/config-node";
-import { tryAsU16 } from "@typeberry/numbers";
-import { deepEqual } from "@typeberry/utils";
+import { KnownChainSpec, NODE_DEFAULTS } from "@typeberry/config/node/index.js";
+import { tryAsU16 } from "@typeberry/utils";
+import { deepEqual } from "@typeberry/utils/test.js";
 import { Command, parseArgs, type SharedOptions } from "./args.js";
 
 describe("CLI", () => {
@@ -11,7 +10,6 @@ describe("CLI", () => {
   const defaultOptions: SharedOptions = {
     nodeName: NODE_DEFAULTS.name,
     config: NODE_DEFAULTS.config,
-    pvm: NODE_DEFAULTS.pvm,
   };
 
   it("should start with default arguments", () => {
@@ -70,15 +68,74 @@ describe("CLI", () => {
     });
   });
 
-  it("should throw an error when one of config options is not a string", () => {
+  it("should parse db-path option", () => {
+    const args = parse(["--db-path=/tmp/jam-db"]);
+    deepEqual(args, {
+      command: Command.Run,
+      args: {
+        ...defaultOptions,
+        dbPath: "/tmp/jam-db",
+      },
+    });
+  });
+
+  it("should parse in-memory option", () => {
+    const args = parse(["--in-memory"]);
+    deepEqual(args, {
+      command: Command.Run,
+      args: {
+        ...defaultOptions,
+        inMemory: true,
+      },
+    });
+  });
+
+  it("should reject combining db-path and in-memory", () => {
     assert.throws(
       () => {
-        parse(["--config=dev", "--config=1"]);
+        parse(["--db-path=/tmp/jam-db", "--in-memory"]);
       },
       {
-        message: "Option '--config' requires an argument of type: string, got: number.",
+        message: "Cannot specify both --db-path and --in-memory.",
       },
     );
+  });
+
+  it("should parse flavor option", () => {
+    const args = parse(["--flavor=full"]);
+    deepEqual(args, {
+      command: Command.Run,
+      args: {
+        ...defaultOptions,
+        flavor: KnownChainSpec.Full,
+      },
+    });
+  });
+
+  it("should reject invalid flavor option", () => {
+    assert.throws(
+      () => {
+        parse(["--flavor=huge"]);
+      },
+      {
+        message: "Invalid flavor: 'huge', expected 'tiny' or 'full'.",
+      },
+    );
+  });
+
+  it("should parse chain-spec option with rel path", () => {
+    const args = parse(["--chain-spec=./chain-spec.json"]);
+    deepEqual(args, {
+      command: Command.Run,
+      args: {
+        ...defaultOptions,
+        chainSpec: ".././chain-spec.json",
+      },
+    });
+  });
+
+  it("should return null for --help", () => {
+    assert.strictEqual(parse(["--help"]), null);
   });
 
   it("should parse import command and add rel path to files", () => {
@@ -103,30 +160,6 @@ describe("CLI", () => {
         output: ".././output",
       },
     });
-  });
-
-  it("should parse pvm option", () => {
-    const args = parse(["--pvm=ananas"]);
-
-    deepEqual(args, {
-      command: Command.Run,
-      args: {
-        ...defaultOptions,
-        pvm: PvmBackend.Ananas,
-      },
-    });
-  });
-
-  it("should throw on invalid pvm option", () => {
-    const pvms = PvmBackendNames.join(", ");
-    assert.throws(
-      () => {
-        const _args = parse(["--pvm=unimplemented"]);
-      },
-      {
-        message: `Invalid value 'unimplemented' for option 'pvm': Error: Use one of ${pvms}`,
-      },
-    );
   });
 
   it("should throw on missing output path", () => {
@@ -188,14 +221,9 @@ describe("CLI", () => {
   });
 
   it("should throw on unexpected options", () => {
-    assert.throws(
-      () => {
-        parse(["run", "--myoption", "x"]);
-      },
-      {
-        message: "Unrecognized options: 'myoption'",
-      },
-    );
+    assert.throws(() => {
+      parse(["run", "--myoption", "x"]);
+    }, /Unknown option '--myoption'/);
   });
 
   it("should throw on unexpected run args", () => {
@@ -249,7 +277,7 @@ describe("CLI", () => {
   });
 
   it("should parse fuzz-target with flags before command", () => {
-    const args = parse(["--init-genesis-from-ancestry", "--version=1", "fuzz-target"]);
+    const args = parse(["--init-genesis-from-ancestry", "fuzz-target"]);
 
     deepEqual(args, {
       command: Command.FuzzTarget,
@@ -262,15 +290,15 @@ describe("CLI", () => {
     });
   });
 
-  it("should parse fuzz-target with flags before command (space separated)", () => {
-    const args = parse(["--version", "1", "--init-genesis-from-ancestry", "fuzz-target"]);
+  it("should parse fuzz-target with socket positional", () => {
+    const args = parse(["--init-genesis-from-ancestry", "fuzz-target", "/tmp/custom.sock"]);
 
     deepEqual(args, {
       command: Command.FuzzTarget,
       args: {
         ...defaultOptions,
         version: 1,
-        socket: null,
+        socket: "/tmp/custom.sock",
         initGenesisFromAncestry: true,
       },
     });

@@ -1,10 +1,9 @@
 {
   "name": "@typeberry/bytes",
   "version": "0.11.0",
-  "description": "Byte-related utilities and types.",
+  "description": "Byte and bit-vector utilities.",
   "main": "index.ts",
   "dependencies": {
-    "@typeberry/ordering": "*",
     "@typeberry/utils": "*"
   },
   "scripts": {

@@ -1,4 +1,3 @@
-import { Compatibility, GpVersion } from "@typeberry/utils";
 import { MAX_NUMBER_OF_WORK_ITEMS } from "./work-package.js";
 
 /**
@@ -14,6 +13,9 @@ import { MAX_NUMBER_OF_WORK_ITEMS } from "./work-package.js";
  * https://graypaper.fluffylabs.dev/#/ab2cdbd/442300442300?v=0.7.2
  */
 
+export const G_A = 10_000_000;
+export const GAS_TO_INVOKE_WORK_REPORT = 10_000_000n;
+
 /** `G_I`: The gas allocated to invoke a work-package’s Is-Authorized logic. */
 export const G_I = 50_000_000;
 
@@ -26,9 +28,6 @@ export const O = 8;
 /** `Q`: The number of items in the authorizations queue. */
 export const Q = 80;
 
-/** `S`: The maximum number of entries in the accumulation queue. */
-export const S = 1024;
-
 /** `T`: The maximum number of extrinsics in a work-package. */
 export const T = 128;
 
@@ -36,7 +35,7 @@ export const T = 128;
 export const W_A = 64_000;
 
 /** `W_B`: The maximum size of the concatenated variable-size blobs, extrinsics and imported segments of a work-package, in octets */
-export const W_B = Compatibility.isGreaterOrEqual(GpVersion.V0_7_2) ? 13_791_360 : 13_794_305;
+export const W_B = 13_791_360;
 
 /** `W_C`: The maximum size of service code in octets. */
 export const W_C = 4_000_000;

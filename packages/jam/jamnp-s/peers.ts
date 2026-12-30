@@ -1,8 +1,7 @@
 import { setTimeout } from "node:timers/promises";
 import type { Bootnode } from "@typeberry/config";
-import { Logger } from "@typeberry/logger";
-import type { Network, Peer, PeerAddress, PeerId } from "@typeberry/networking";
-import { OK } from "@typeberry/utils";
+import { Logger, OK } from "@typeberry/utils";
+import type { Network, Peer, PeerAddress, PeerId } from "./net/index.js";
 
 export { Bootnode } from "@typeberry/config";
 
@@ -46,6 +45,7 @@ const MAX_RECONNECT_TIMEOUT_S = 3_600;
 export class Connections {
   /** Info about peers that are currently connected or where connected in the past. */
   private readonly peerInfo: Map<PeerId, PeerInfo> = new Map();
+  private stopped = false;
 
   static new(network: Network<Peer>) {
     return new Connections(network);
@@ -57,9 +57,34 @@ export class Connections {
       return OK;
     });
     network.peers.onPeerDisconnected((peer) => {
+      if (this.stopped) {
+        const meta = this.peerInfo.get(peer.id);
+        if (meta !== undefined) {
+          meta.peerRef = null;
+        }
+        return OK;
+      }
       this.scheduleReconnect(peer.id, true);
       return OK;
     });
+  }
+
+  /**
+   * Abort all pending reconnection loops/dials and disconnect currently connected peers.
+   * Must be called before stopping the underlying QUIC socket so no dials remain active.
+   */
+  async stop(): Promise<void> {
+    this.stopped = true;
+    const disconnects: Promise<void>[] = [];
+    for (const meta of this.peerInfo.values()) {
+      meta.backgroundTask.abort();
+      if (meta.peerRef !== null) {
+        const peer = meta.peerRef;
+        meta.peerRef = null;
+        disconnects.push(peer.disconnect().catch(() => {}));
+      }
+    }
+    await Promise.allSettled(disconnects);
   }
 
   /** Attach some external typed data to given peer. */
@@ -121,6 +146,9 @@ export class Connections {
 
   /** Attempt to scheduled a reconnect for a peer that just got disconnected. */
   private async scheduleReconnect(id: PeerId, markAsDisconnected = false) {
+    if (this.stopped) {
+      return;
+    }
     const meta = this.peerInfo.get(id);
     // just ignore peers we don't know about.
     if (meta === undefined) {
@@ -196,6 +224,9 @@ export class Connections {
    * an exponential back-off though if they are unavailable).
    */
   addPersistentRetry(bootnodes: Bootnode[]) {
+    if (this.stopped) {
+      return;
+    }
     for (const node of bootnodes) {
       this.peerInfo.set(node.id, {
         peerId: node.id,

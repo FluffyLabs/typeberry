@@ -5,13 +5,11 @@ import {
   type WorkPackageHash,
   WorkPackageInfo,
 } from "@typeberry/block/refine-context.js";
-import { HashDictionary } from "@typeberry/collections";
-import { HashSet } from "@typeberry/collections/hash-set.js";
-import { Logger } from "@typeberry/logger";
-import type { U32 } from "@typeberry/numbers";
+import { HashDictionary, HashSet } from "@typeberry/collections";
 import type { State } from "@typeberry/state";
 import type { BlockState } from "@typeberry/state/recent-blocks.js";
-import { OK, Result } from "@typeberry/utils";
+import type { U32 } from "@typeberry/utils";
+import { Logger, OK, Result } from "@typeberry/utils";
 import type { RecentHistoryStateUpdate } from "../recent-history.js";
 import { ReportsError } from "./error.js";
 import type { HeaderChain, ReportsInput } from "./input.js";
@@ -35,7 +33,7 @@ export function verifyContextualValidity(
   const segmentRootLookupHashes = HashSet.new<WorkPackageHash>();
 
   for (const guaranteeView of input.guarantees) {
-    const guarantee = guaranteeView.materialize();
+    const guarantee = guaranteeView;
     contexts.push(guarantee.report.context);
     const info = WorkPackageInfo.create({
       workPackageHash: guarantee.report.workPackageSpec.hash,
@@ -112,7 +110,7 @@ export function verifyContextualValidity(
   // - recently reported work package info
   // (i.e. segmentRootLookup needs to be a sub-dictionary)
   for (const gurantee of input.guarantees) {
-    const report = gurantee.materialize().report;
+    const report = gurantee.report;
     for (const lookup of report.segmentRootLookup) {
       let root = currentWorkPackages.get(lookup.workPackageHash);
       if (root === undefined) {

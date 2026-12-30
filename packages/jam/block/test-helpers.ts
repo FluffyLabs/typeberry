@@ -13,10 +13,6 @@ export function testBlock() {
   return Decoder.decodeObject(Block.Codec, BytesBlob.parseBlob(testBlockHex()), tinyChainSpec);
 }
 
-export function testBlockView() {
-  return Decoder.decodeObject(Block.Codec.View, BytesBlob.parseBlob(testBlockHex()), tinyChainSpec);
-}
-
 export function testWorkReportHex() {
   return testWorkReportData;
 }

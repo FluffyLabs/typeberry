@@ -12,9 +12,7 @@
     "@typeberry/bytes": "*",
     "@typeberry/codec": "*",
     "@typeberry/config": "*",
-    "@typeberry/hash": "*",
-    "@typeberry/logger": "*",
-    "@typeberry/numbers": "*",
+    "@typeberry/crypto": "*",
     "@typeberry/utils": "*"
   },
   "author": "Fluffy Labs",

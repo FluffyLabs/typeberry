@@ -1,37 +1,25 @@
-import type { OpaqueHash } from "@typeberry/hash";
+import type { BytesBlob } from "@typeberry/bytes";
 import { HashDictionary } from "./hash-dictionary.js";
 
-/** Immutable version of the HashSet. */
-export interface ImmutableHashSet<V extends OpaqueHash> extends Iterable<V> {
-  /** Return number of items in the set. */
+export interface ImmutableHashSet<V extends BytesBlob> extends Iterable<V> {
   get size(): number;
-
-  /** Check if given hash is in the set. */
   has(value: V): boolean;
-
-  /**
-   * Return an iterator over elements that are in the intersection of both sets.
-   * i.e. they exist in both.
-   */
   intersection(other: ImmutableHashSet<V>): Generator<V>;
 }
 
-/** A set specialized for storing hashes. */
-export class HashSet<V extends OpaqueHash> implements ImmutableHashSet<V> {
-  /** Wrap given dictionary into `HashSet` api for it's keys. */
-  static viewDictionaryKeys<V extends OpaqueHash>(dict: HashDictionary<V, unknown>): HashSet<V> {
+/** A set specialized for storing byte blobs / hashes. */
+export class HashSet<V extends BytesBlob> implements ImmutableHashSet<V> {
+  static viewDictionaryKeys<V extends BytesBlob>(dict: HashDictionary<V, unknown>): HashSet<V> {
     return new HashSet(dict);
   }
 
-  /** Create new set from given array of values. */
-  static from<V extends OpaqueHash>(values: readonly V[]): HashSet<V> {
-    const newSet = HashSet.new<V>();
-    newSet.insertAll(values);
-    return newSet;
+  static from<V extends BytesBlob>(values: readonly V[]): HashSet<V> {
+    const set = HashSet.new<V>();
+    set.insertAll(values);
+    return set;
   }
 
-  /** Create an empty set of hashes. */
-  static new<V extends OpaqueHash>(): HashSet<V> {
+  static new<V extends BytesBlob>(): HashSet<V> {
     return new HashSet();
   }
 
@@ -48,7 +36,6 @@ export class HashSet<V extends OpaqueHash> implements ImmutableHashSet<V> {
   *intersection(other: ImmutableHashSet<V>): Generator<V> {
     const iterate = this.size < other.size ? this : other;
     const second = iterate === this ? other : this;
-
     for (const elem of iterate) {
       if (second.has(elem)) {
         yield elem;
@@ -56,30 +43,22 @@ export class HashSet<V extends OpaqueHash> implements ImmutableHashSet<V> {
     }
   }
 
-  /** it allows to use HashSet in for-of loop */
   *[Symbol.iterator]() {
-    for (const value of this.map) {
-      yield value[0];
+    for (const [k] of this.map) {
+      yield k;
     }
   }
 
-  /** Insert given hash to the set. */
   insert(value: V) {
-    return this.map.set(value, true);
+    this.map.set(value, true);
   }
 
-  /** Insert multiple items to the set. */
   insertAll(values: readonly V[]) {
     for (const v of values) {
       this.map.set(v, true);
     }
   }
 
-  /**
-   * Remove value from set.
-   *
-   * Returns `true` if element existed in the set and was removed, `false` otherwise.
-   */
   delete(value: V) {
     return this.map.delete(value);
   }

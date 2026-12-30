@@ -1,21 +1,16 @@
 // biome-ignore-all lint/suspicious/noConsole: bin file
 
 import { Bootnode } from "@typeberry/config";
-import { KnownChainSpec, loadConfig } from "@typeberry/config-node";
-import { ed25519 } from "@typeberry/crypto";
+import { KnownChainSpec, loadChainSpec, loadConfig, workspacePathFix } from "@typeberry/config/node/index.js";
+import { Blake2b, ed25519 } from "@typeberry/crypto";
 import { deriveEd25519SecretKey } from "@typeberry/crypto/key-derivation.js";
-import { Blake2b } from "@typeberry/hash";
-import { Level, Logger } from "@typeberry/logger";
-import { altNameRaw } from "@typeberry/networking";
-import { exportBlocks, getChainSpec, getDatabasePath, importBlocks, JamConfig, main, mainFuzz } from "@typeberry/node";
-import { RpcServer, rpcHandlers } from "@typeberry/rpc";
-import { validation } from "@typeberry/rpc-validation";
-import { Telemetry } from "@typeberry/telemetry";
-import { asOpaqueType, type Closer, workspacePathFix } from "@typeberry/utils";
-import { installShutdownHandlers } from "@typeberry/utils/shutdown.node.js";
-import { FjallWorkerConfig } from "@typeberry/workers-api-node";
+import { altNameRaw } from "@typeberry/jamnp-s";
+import { exportBlocks, importBlocks, JamConfig, main, mainFuzz, type NodeApi } from "@typeberry/node";
+import { RpcServer } from "@typeberry/rpc";
+import { asOpaqueType, Level, Logger } from "@typeberry/utils";
 import { type Arguments, Command, HELP, parseArgs } from "./args.js";
 import { readFuzzEnv, synthesizeFuzzArgs } from "./fuzz-env.js";
+import { type Closer, installShutdownHandlers } from "./shutdown.js";
 
 export * from "./args.js";
 
@@ -82,7 +77,17 @@ async function prepareConfigFile(
   withRelPath: (p: string) => string,
 ): Promise<JamConfig> {
   const { nodeName: defaultNodeName } = args.args;
-  const nodeConfig = loadConfig(args.args.config, withRelPath);
+  const loadedConfig = loadConfig(args.args.config, withRelPath);
+  const nodeConfig = {
+    ...loadedConfig,
+    ...(args.args.flavor !== undefined ? { flavor: args.args.flavor } : {}),
+    ...(args.args.chainSpec !== undefined ? { chainSpec: loadChainSpec(args.args.chainSpec) } : {}),
+    ...(args.args.inMemory === true
+      ? { databaseBasePath: undefined }
+      : args.args.dbPath !== undefined
+        ? { databaseBasePath: args.args.dbPath }
+        : {}),
+  };
   const nodeName = args.command === Command.Dev ? devNodeName(defaultNodeName, args.args.index) : defaultNodeName;
 
   const devPortShift = getPortShift(args);
@@ -112,7 +117,6 @@ async function prepareConfigFile(
     isFastForward,
     nodeName,
     nodeConfig,
-    pvmBackend: args.args.pvm,
     networkConfig: {
       key: devNetworkingSeed(blake2b, nodeName),
       host: "127.0.0.1",
@@ -131,13 +135,6 @@ async function startNode(
 ): Promise<void> {
   const blake2b = await Blake2b.createHasher();
   const jamNodeConfig = await prepareConfigFile(args, blake2b, withRelPath);
-
-  // Initialize OpenTelemetry before anything else
-  const telemetry = Telemetry.initialize({
-    isMain: true,
-    nodeName: jamNodeConfig.nodeName,
-    worker: "main",
-  });
 
   // Start fuzz-target
   if (args.command === Command.FuzzTarget) {
@@ -158,7 +155,6 @@ async function startNode(
         network: null,
       },
       withRelPath,
-      telemetry,
     );
     let closePromise: Promise<void> | null = null;
     const closeNode = () => {
@@ -183,11 +179,11 @@ async function startNode(
   }
 
   // Run regular node.
-  const node = await main(jamNodeConfig, withRelPath, telemetry);
+  const node = await main(jamNodeConfig, withRelPath);
   setCloser(() => node.close());
 
-  // Start in-process RPC server if configured.
-  const closeRpc = await startRpcServer(jamNodeConfig, blake2b, withRelPath);
+  // Start in-process RPC server sharing the node's open RootDb.
+  const closeRpc = startRpcServer(jamNodeConfig, node, blake2b);
 
   if (closeRpc !== null) {
     setCloser(async () => {
@@ -214,43 +210,13 @@ function devNetworkingSeed(blake2b: Blake2b, name: string) {
   return key;
 }
 
-const logger = Logger.new(import.meta.filename, "rpc");
-
-async function startRpcServer(
-  config: JamConfig,
-  blake2b: Blake2b,
-  withRelPath: (p: string) => string,
-): Promise<Closer | null> {
+function startRpcServer(config: JamConfig, node: NodeApi, blake2b: Blake2b): Closer | null {
   const rpcPort = config.rpcPort;
   if (rpcPort === null) {
     return null;
   }
 
-  if (config.node.databaseBasePath === undefined) {
-    logger.warn`RPC server requires a persistent database; skipping (in-memory mode).`;
-    return null;
-  }
-
-  const chainSpec = getChainSpec(config.node.flavor);
-  const { dbPath } = getDatabasePath(
-    blake2b,
-    config.nodeName,
-    config.node.chainSpec.genesisHeader,
-    withRelPath(config.node.databaseBasePath),
-  );
-
-  const dbConfigParams = {
-    nodeName: config.nodeName,
-    chainSpec,
-    workerParams: undefined,
-    dbPath,
-    blake2b,
-  };
-
-  const rootDb = await FjallWorkerConfig.new(dbConfigParams).openDatabase({ readonly: true });
-
-  const pvmBackend = config.pvmBackend;
-  const server = RpcServer.new(rpcPort, rootDb, chainSpec, blake2b, pvmBackend, rpcHandlers, validation.schemas);
+  const server = RpcServer.new(rpcPort, node.rootDb, node.chainSpec, blake2b, undefined, undefined, false);
 
   return async () => {
     await server.close();

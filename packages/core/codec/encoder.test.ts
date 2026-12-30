@@ -1,7 +1,7 @@
 import assert from "node:assert";
 import { describe, it } from "node:test";
 import { BitVec, Bytes, BytesBlob } from "@typeberry/bytes";
-import type { U32 } from "@typeberry/numbers";
+import type { U32 } from "@typeberry/utils";
 import { Encoder } from "./encoder.js";
 
 describe("JAM encoder / bytes", () => {

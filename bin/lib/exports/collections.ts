@@ -1,8 +1,5 @@
 /**
- * Specialized data structures and collections.
- *
- * This module provides custom data structures optimized for JAM protocol operations,
- * including specialized maps, sets, and other collection types.
+ * Typed collections (fixed-size arrays, sorted arrays/sets, hash dictionaries/sets).
  *
  * @module collections
  */

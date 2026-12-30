@@ -8,24 +8,29 @@ import {
   tryAsServiceGas,
   tryAsServiceId,
 } from "@typeberry/block";
+import { fromJson, workReportFromJson } from "@typeberry/block/json/index.js";
 import type { WorkPackageHash } from "@typeberry/block/refine-context.js";
 import type { WorkReport } from "@typeberry/block/work-report.js";
-import { fromJson, workReportFromJson } from "@typeberry/block-json";
 import { asKnownSize, HashSet } from "@typeberry/collections";
-import { type ChainSpec, PvmBackend, PvmBackendNames } from "@typeberry/config";
-import { Blake2b } from "@typeberry/hash";
-import { type FromJson, json } from "@typeberry/json-parser";
+import type { ChainSpec } from "@typeberry/config";
+import { Blake2b, keccak } from "@typeberry/crypto";
 import {
   type InMemoryService,
   InMemoryState,
   NotYetAccumulatedReport,
   PrivilegedServices,
+  ServiceStatistics,
   tryAsPerCore,
 } from "@typeberry/state";
-import { JsonService, JsonServicePre072 } from "@typeberry/state-json";
+import {
+  JsonService,
+  type ServiceStatisticsEntry,
+  serviceStatisticsEntryFromJson,
+} from "@typeberry/state/json/index.js";
 import { AccumulateOutput } from "@typeberry/transition/accumulate/accumulate-output.js";
 import { Accumulate, type AccumulateRoot } from "@typeberry/transition/accumulate/index.js";
-import { Compatibility, deepEqual, GpVersion, Result } from "@typeberry/utils";
+import { type FromJson, json, Result } from "@typeberry/utils";
+import { deepEqual } from "@typeberry/utils/test.js";
 import type { RunOptions } from "../common.js";
 
 class Input {
@@ -61,9 +66,8 @@ class TestState {
           gas: json.fromNumber((x) => tryAsServiceGas(x)),
         }),
       },
-      accounts: json.array(
-        Compatibility.isGreaterOrEqual(GpVersion.V0_7_2) ? JsonService.fromJson : JsonServicePre072.fromJson,
-      ),
+      statistics: json.optional(json.array(serviceStatisticsEntryFromJson)),
+      accounts: json.array(JsonService.fromJson),
     },
     (x) => x,
   );
@@ -79,6 +83,7 @@ class TestState {
     register: ServiceId;
     always_acc: { id: ServiceId; gas: ServiceGas }[];
   };
+  statistics?: ServiceStatisticsEntry[];
   accounts!: InMemoryService[];
 
   static toAccumulateState(
@@ -139,13 +144,7 @@ export class AccumulateTest {
   post_state!: TestState;
 }
 
-export async function runAccumulateTest(
-  test: AccumulateTest,
-  { chainSpec, accumulateSequentially }: RunOptions,
-  variant: "ananas" | "builtin",
-) {
-  const pvm = variant === "ananas" ? PvmBackend.Ananas : PvmBackend.BuiltIn;
-  const options = { pvm, accumulateSequentially };
+export async function runAccumulateTest(test: AccumulateTest, { chainSpec }: RunOptions) {
   /**
    * entropy has to be moved to input because state is incompatibile -
    * in test state we have: `entropy: EntropyHash;`
@@ -156,11 +155,11 @@ export async function runAccumulateTest(
 
   const post_state = TestState.toAccumulateState(test.post_state, chainSpec);
   const state = TestState.toAccumulateState(test.pre_state, chainSpec);
-  const accumulate = new Accumulate(chainSpec, await Blake2b.createHasher(), state, options);
-  const accumulateOutput = new AccumulateOutput();
+  const accumulate = new Accumulate(chainSpec, await Blake2b.createHasher(), state);
+  const accumulateOutput = new AccumulateOutput(await keccak.KeccakHasher.create());
   const result = await accumulate.transition({ ...test.input, entropy });
   if (result.isError) {
-    assert.fail(`Expected successfull accumulation for ${PvmBackendNames[pvm]}, got: ${result}`);
+    assert.fail(`Expected successful accumulation, got: ${result}`);
   }
   const accumulateRoot = await accumulateOutput.transition({
     accumulationOutputLog: result.ok.accumulationOutputLog,
@@ -168,4 +167,22 @@ export async function runAccumulateTest(
   state.applyUpdate(result.ok.stateUpdate);
   deepEqual(state, post_state);
   deepEqual(accumulateRoot, test.output.ok);
+
+  // Per-block service statistics are reset each block, so `pre_state.statistics`
+  // is not read by `Accumulate` (`AccumulateState` omits `statistics`). We still
+  // verify the computed `accumulationStatistics` against `post_state.statistics`.
+  if (test.post_state.statistics !== undefined) {
+    const actualStatistics = new Map(
+      Array.from(result.ok.accumulationStatistics.entries()).map(([serviceId, { count, gasUsed }]) => [
+        serviceId,
+        ServiceStatistics.create({
+          ...ServiceStatistics.empty(),
+          accumulateCount: count,
+          accumulateGasUsed: gasUsed,
+        }),
+      ]),
+    );
+    const expectedStatistics = new Map(test.post_state.statistics.map(({ id, record }) => [id, record]));
+    deepEqual(actualStatistics, expectedStatistics);
+  }
 }

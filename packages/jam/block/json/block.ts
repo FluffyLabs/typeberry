@@ -1,0 +1,14 @@
+import type { ChainSpec } from "@typeberry/config";
+import { json } from "@typeberry/utils";
+import { Block } from "../index.js";
+import { getExtrinsicFromJson } from "./extrinsic.js";
+import { headerFromJson } from "./header.js";
+
+export const blockFromJson = (spec: ChainSpec) =>
+  json.object<Block>(
+    {
+      header: headerFromJson,
+      extrinsic: getExtrinsicFromJson(spec),
+    },
+    ({ header, extrinsic }) => Block.create({ header, extrinsic }),
+  );

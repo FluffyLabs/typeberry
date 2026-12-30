@@ -2,10 +2,10 @@ import type { HeaderHash, StateRootHash } from "@typeberry/block";
 import type { WorkPackageHash, WorkPackageInfo } from "@typeberry/block/refine-context.js";
 import { Bytes } from "@typeberry/bytes";
 import { asKnownSize, type HashDictionary } from "@typeberry/collections";
-import { HASH_SIZE, type KeccakHash } from "@typeberry/hash";
-import { MerkleMountainRange, type MmrHasher } from "@typeberry/mmr";
+import { HASH_SIZE, type KeccakHash } from "@typeberry/crypto";
 import { BlockState, MAX_RECENT_HISTORY, RecentBlocks, type State } from "@typeberry/state";
 import type { AccumulateRoot } from "./accumulate/accumulate-state.js";
+import { MerkleMountainRange, type MmrHasher } from "./mmr/index.js";
 
 export type RecentHistoryPartialInput = {
   /** State root before current header. */
@@ -109,12 +109,10 @@ export class RecentHistory {
 
     // write back to the state.
     return {
-      recentBlocks: RecentBlocks.create(
-        RecentBlocks.create({
-          blocks: asKnownSize(recentBlocks),
-          accumulationLog: peaks,
-        }),
-      ),
+      recentBlocks: RecentBlocks.create({
+        blocks: asKnownSize(recentBlocks),
+        accumulationLog: peaks,
+      }),
     };
   }
 }

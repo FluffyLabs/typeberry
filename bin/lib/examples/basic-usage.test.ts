@@ -25,16 +25,34 @@ describe("Basic Usage Examples", () => {
 
   it("should demonstrate working with numbers", async () => {
     // <!-- example:numbers -->
-    const { tryAsU8, tryAsU32, isU8 } = await import("@typeberry/lib/numbers");
+    const { tryAsU8, tryAsU32 } = await import("@typeberry/lib/utils");
 
     // Create typed numbers
     const smallNumber = tryAsU8(42);
     const largeNumber = tryAsU32(1000000);
 
-    // Type checking
-    assert.ok(isU8(42));
     assert.strictEqual(smallNumber, 42);
     assert.strictEqual(largeNumber, 1000000);
     // <!-- /example:numbers -->
+  });
+
+  it("should export collections, config JipChainSpec, and block/state subpaths", async () => {
+    const { FixedSizeArray, HashDictionary, SortedSet } = await import("@typeberry/lib/collections");
+    const { JipChainSpec, parseBootnode } = await import("@typeberry/lib/config");
+    const { blockFromJson } = await import("@typeberry/lib/block-json");
+    const { fullStateDumpFromJson } = await import("@typeberry/lib/state-json");
+    const { StateEntries, stateKeys } = await import("@typeberry/lib/state-merkleization");
+    const { StateTransition } = await import("@typeberry/lib/state-vectors");
+
+    assert.strictEqual(FixedSizeArray.new([1, 2], 2).fixedLength, 2);
+    assert.strictEqual(HashDictionary.new().size, 0);
+    assert.deepStrictEqual(SortedSet.fromArray((a: number, b: number) => a - b, [3, 1, 2, 1]).array, [1, 2, 3]);
+    assert.strictEqual(typeof JipChainSpec.fromJson, "object");
+    assert.strictEqual(typeof parseBootnode, "function");
+    assert.strictEqual(typeof blockFromJson, "function");
+    assert.strictEqual(typeof fullStateDumpFromJson, "function");
+    assert.strictEqual(typeof StateEntries.Codec, "object");
+    assert.strictEqual(typeof stateKeys.serviceInfo, "function");
+    assert.strictEqual(typeof StateTransition.Codec, "object");
   });
 });

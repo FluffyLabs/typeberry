@@ -1,33 +1,25 @@
-import type { BlockView, CoreIndex, HeaderHash, TimeSlot } from "@typeberry/block";
-import type { GuaranteesExtrinsicView } from "@typeberry/block/guarantees.js";
+import type { Block, CoreIndex, HeaderHash, TimeSlot } from "@typeberry/block";
+import type { GuaranteesExtrinsic } from "@typeberry/block/guarantees.js";
 import type { AuthorizerHash } from "@typeberry/block/refine-context.js";
 import { asKnownSize, HashSet } from "@typeberry/collections";
 import type { ChainSpec } from "@typeberry/config";
-import { PvmBackend } from "@typeberry/config";
 import type { Ed25519Key } from "@typeberry/crypto";
 import type { BlocksDb } from "@typeberry/database";
-import { Disputes, type DisputesStateUpdate } from "@typeberry/disputes";
-import type { DisputesErrorCode } from "@typeberry/disputes/disputes-error-code.js";
-import { Logger } from "@typeberry/logger";
-import { Safrole } from "@typeberry/safrole";
-import { BandernsatchWasm } from "@typeberry/safrole/bandersnatch-wasm.js";
-import type { SafroleErrorCode, SafroleStateUpdate } from "@typeberry/safrole/safrole.js";
-import { SafroleSeal, type SafroleSealError } from "@typeberry/safrole/safrole-seal.js";
-import type { ServicesUpdate, State, WithStateView } from "@typeberry/state";
-import { assertEmpty, type ErrorResult, measure, OK, Result, type TaggedError } from "@typeberry/utils";
+import type { ServicesUpdate, State } from "@typeberry/state";
+import { assertEmpty, type ErrorResult, Logger, measure, OK, Result, type TaggedError } from "@typeberry/utils";
 import { AccumulateOutput } from "./accumulate/accumulate-output.js";
-import {
-  type ACCUMULATION_ERROR,
-  Accumulate,
-  type AccumulateOptions,
-  type AccumulateStateUpdate,
-} from "./accumulate/index.js";
+import { type ACCUMULATION_ERROR, Accumulate, type AccumulateStateUpdate } from "./accumulate/index.js";
 import { Assurances, type AssurancesError, type AssurancesStateUpdate } from "./assurances.js";
 import { Authorization, type AuthorizationStateUpdate } from "./authorization.js";
+import type { DisputesErrorCode } from "./disputes/disputes-error-code.js";
+import { Disputes, type DisputesStateUpdate } from "./disputes/index.js";
 import type { TransitionHasher } from "./hasher.js";
 import { Preimages, type PreimagesErrorCode, type PreimagesStateUpdate } from "./preimages.js";
 import { RecentHistory, type RecentHistoryStateUpdate } from "./recent-history.js";
 import { type HeaderChain, Reports, type ReportsError, type ReportsStateUpdate } from "./reports/index.js";
+import { Safrole } from "./safrole/index.js";
+import type { SafroleErrorCode, SafroleStateUpdate } from "./safrole/safrole.js";
+import { SafroleSeal, type SafroleSealError } from "./safrole/safrole-seal.js";
 import { Statistics, type StatisticsStateUpdate } from "./statistics.js";
 
 export class DbHeaderChain implements HeaderChain {
@@ -52,12 +44,12 @@ export class DbHeaderChain implements HeaderChain {
       }
 
       // fail if we went pass that time slot index
-      if (current.timeSlotIndex.materialize() < pastHeaderSlot) {
+      if (current.timeSlotIndex < pastHeaderSlot) {
         return false;
       }
 
       // move one block up
-      currentHash = current.parentHeaderHash.materialize();
+      currentHash = current.parentHeaderHash;
     }
   }
 }
@@ -130,37 +122,24 @@ export class OnChain {
   private isReadyForNextEpoch: Promise<boolean> = Promise.resolve(false);
 
   public readonly chainSpec: ChainSpec;
-  public readonly state: State & WithStateView;
+  public readonly state: State;
   public readonly hasher: TransitionHasher;
   public readonly measureAccumulate: ReturnType<typeof measure>;
 
   /** Wire up a full on-chain STF from its dependencies. */
-  static assemble(args: {
-    chainSpec: ChainSpec;
-    state: State & WithStateView;
-    hasher: TransitionHasher;
-    options: AccumulateOptions;
-    headerChain: HeaderChain;
-  }) {
-    return new OnChain(args.chainSpec, args.state, args.hasher, args.options, args.headerChain);
+  static assemble(args: { chainSpec: ChainSpec; state: State; hasher: TransitionHasher; headerChain: HeaderChain }) {
+    return new OnChain(args.chainSpec, args.state, args.hasher, args.headerChain);
   }
 
-  private constructor(
-    chainSpec: ChainSpec,
-    state: State & WithStateView,
-    hasher: TransitionHasher,
-    options: AccumulateOptions,
-    headerChain: HeaderChain,
-  ) {
+  private constructor(chainSpec: ChainSpec, state: State, hasher: TransitionHasher, headerChain: HeaderChain) {
     this.chainSpec = chainSpec;
     this.state = state;
     this.hasher = hasher;
 
-    const bandersnatch = BandernsatchWasm.new();
     this.statistics = new Statistics(chainSpec, state);
 
-    this.safrole = new Safrole(chainSpec, hasher.blake2b, state, bandersnatch);
-    this.safroleSeal = new SafroleSeal(bandersnatch);
+    this.safrole = new Safrole(chainSpec, hasher.blake2b, state);
+    this.safroleSeal = new SafroleSeal(chainSpec);
 
     this.recentHistory = new RecentHistory(hasher, state);
 
@@ -168,12 +147,12 @@ export class OnChain {
 
     this.reports = new Reports(chainSpec, hasher.blake2b, state, headerChain);
     this.assurances = new Assurances(chainSpec, state, hasher.blake2b);
-    this.accumulate = new Accumulate(chainSpec, hasher.blake2b, state, options);
-    this.accumulateOutput = new AccumulateOutput();
+    this.accumulate = new Accumulate(chainSpec, hasher.blake2b, state);
+    this.accumulateOutput = new AccumulateOutput(hasher.keccakHasher);
     this.preimages = new Preimages(state, hasher.blake2b);
 
     this.authorization = new Authorization(chainSpec, state);
-    this.measureAccumulate = measure(`import:accumulate (${PvmBackend[options.pvm]})`);
+    this.measureAccumulate = measure("import:accumulate");
   }
 
   /** Pre-populate things worth caching for the next epoch. */
@@ -194,18 +173,17 @@ export class OnChain {
     });
   }
 
-  private async verifySeal(timeSlot: TimeSlot, block: BlockView) {
+  private async verifySeal(timeSlot: TimeSlot, block: Block) {
     const sealState = this.safrole.getSafroleSealState(timeSlot);
-    return await this.safroleSeal.verifyHeaderSeal(block.header.view(), sealState);
+    return await this.safroleSeal.verifyHeaderSeal(block.header, sealState);
   }
 
-  async transition(block: BlockView, headerHash: HeaderHash): Promise<Result<Ok, StfError>> {
-    const headerView = block.header.view();
-    const header = block.header.materialize();
+  async transition(block: Block, headerHash: HeaderHash): Promise<Result<Ok, StfError>> {
+    const header = block.header;
     const timeSlot = header.timeSlotIndex;
 
     // reset the epoch cache state
-    if (headerView.epochMarker.view() !== null) {
+    if (header.epochMarker !== null) {
       this.isReadyForNextEpoch = Promise.resolve(false);
     }
 
@@ -217,7 +195,7 @@ export class OnChain {
     const newEntropyHash = sealResult.ok;
 
     // disputes
-    const disputesResult = await this.disputes.transition(block.extrinsic.view().disputes.materialize());
+    const disputesResult = await this.disputes.transition(block.extrinsic.disputes);
     if (disputesResult.isError) {
       return stfError(StfErrorKind.Disputes, disputesResult);
     }
@@ -227,7 +205,7 @@ export class OnChain {
     } = disputesResult.ok;
     assertEmpty(disputesRest);
 
-    const headerOffendersMark = block.header.view().offendersMarker.materialize();
+    const headerOffendersMark = block.header.offendersMarker;
     const offendersResult = checkOffendersMatch(offendersMark, headerOffendersMark);
     if (offendersResult.isError) {
       return stfError(StfErrorKind.Offenders, offendersResult);
@@ -237,10 +215,10 @@ export class OnChain {
     const safroleResult = await this.safrole.transition({
       slot: timeSlot,
       entropy: newEntropyHash,
-      extrinsic: block.extrinsic.view().tickets.materialize(),
+      extrinsic: block.extrinsic.tickets,
       punishSet: disputesRecords.punishSet,
-      epochMarker: headerView.epochMarker.view(),
-      ticketsMarker: headerView.ticketsMarker.view(),
+      epochMarker: header.epochMarker,
+      ticketsMarker: header.ticketsMarker,
     });
     if (safroleResult.isError) {
       return stfError(StfErrorKind.Safrole, safroleResult);
@@ -267,7 +245,7 @@ export class OnChain {
 
     // assurances
     const assurancesResult = await this.assurances.transition({
-      assurances: asKnownSize(block.extrinsic.view().assurances.view()),
+      assurances: asKnownSize(block.extrinsic.assurances),
       slot: timeSlot,
       parentHash: header.parentHeaderHash,
       disputesAvailAssignment,
@@ -285,7 +263,7 @@ export class OnChain {
     // reports
     const reportsResult = await this.reports.transition({
       slot: timeSlot,
-      guarantees: block.extrinsic.view().guarantees.view(),
+      guarantees: block.extrinsic.guarantees,
       newEntropy: entropy,
       recentBlocksPartialUpdate,
       assurancesAvailAssignment,
@@ -305,7 +283,7 @@ export class OnChain {
     // preimages
     const preimagesResult = this.preimages.integrate({
       slot: timeSlot,
-      preimages: block.extrinsic.view().preimages.materialize(),
+      preimages: block.extrinsic.preimages,
     });
     if (preimagesResult.isError) {
       return stfError(StfErrorKind.Preimages, preimagesResult);
@@ -358,12 +336,12 @@ export class OnChain {
     // authorization
     const authorizationUpdate = this.authorization.transition({
       slot: timeSlot,
-      used: this.getUsedAuthorizerHashes(block.extrinsic.view().guarantees.view()),
+      used: this.getUsedAuthorizerHashes(block.extrinsic.guarantees),
     });
     const { authPools, ...authorizationRest } = authorizationUpdate;
     assertEmpty(authorizationRest);
 
-    const extrinsic = block.extrinsic.materialize();
+    const extrinsic = block.extrinsic;
     const statisticsUpdate = this.statistics.transition({
       slot: timeSlot,
       authorIndex: header.bandersnatchBlockAuthorIndex,
@@ -412,13 +390,13 @@ export class OnChain {
     });
   }
 
-  private getUsedAuthorizerHashes(guarantees: GuaranteesExtrinsicView) {
+  private getUsedAuthorizerHashes(guarantees: GuaranteesExtrinsic) {
     const map = new Map<CoreIndex, HashSet<AuthorizerHash>>();
     for (const guarantee of guarantees) {
-      const reportView = guarantee.view().report.view();
-      const coreIndex = reportView.coreIndex.materialize();
+      const reportView = guarantee.report;
+      const coreIndex = reportView.coreIndex;
       const ofCore = map.get(coreIndex) ?? HashSet.new();
-      ofCore.insert(reportView.authorizerHash.materialize());
+      ofCore.insert(reportView.authorizerHash);
       map.set(coreIndex, ofCore);
     }
     return map;

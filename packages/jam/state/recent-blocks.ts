@@ -1,10 +1,10 @@
 import type { HeaderHash, StateRootHash } from "@typeberry/block";
 import { codecHashDictionary, codecKnownSizeArray } from "@typeberry/block/codec-utils.js";
 import { type WorkPackageHash, WorkPackageInfo } from "@typeberry/block/refine-context.js";
-import { type CodecRecord, codec, type DescribedBy } from "@typeberry/codec";
+import { type CodecRecord, codec } from "@typeberry/codec";
 import { asKnownSize, type HashDictionary, type KnownSizeArray } from "@typeberry/collections";
-import { HASH_SIZE, type KeccakHash } from "@typeberry/hash";
-import type { MmrPeaks } from "@typeberry/mmr";
+import type { OpaqueHash } from "@typeberry/crypto";
+import { HASH_SIZE, type KeccakHash } from "@typeberry/crypto";
 import { WithDebug } from "@typeberry/utils";
 
 /**
@@ -19,6 +19,10 @@ export type MAX_RECENT_HISTORY = typeof MAX_RECENT_HISTORY;
 export type BlocksState = KnownSizeArray<BlockState, `0..${typeof MAX_RECENT_HISTORY}`>;
 
 /** Recent history of a single block. */
+export interface MmrPeaks<H extends OpaqueHash> {
+  peaks: readonly (H | null)[];
+}
+
 export class BlockState extends WithDebug {
   static Codec = codec.Class(BlockState, {
     headerHash: codec.bytes(HASH_SIZE).asOpaque<HeaderHash>(),
@@ -87,5 +91,3 @@ export class RecentBlocks extends WithDebug {
     super();
   }
 }
-
-export type RecentBlocksView = DescribedBy<typeof RecentBlocks.Codec.View>;

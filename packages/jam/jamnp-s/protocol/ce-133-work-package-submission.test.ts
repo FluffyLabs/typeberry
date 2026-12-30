@@ -6,8 +6,7 @@ import { WorkPackage } from "@typeberry/block/work-package.js";
 import { Bytes, BytesBlob } from "@typeberry/bytes";
 import { Decoder } from "@typeberry/codec";
 import { asKnownSize } from "@typeberry/collections";
-import { tryAsU32 } from "@typeberry/numbers";
-import { OK } from "@typeberry/utils";
+import { OK, tryAsU32 } from "@typeberry/utils";
 import { ClientHandler, ServerHandler, STREAM_KIND } from "./ce-133-work-package-submission.js";
 import { testClientServer } from "./test-utils.js";
 

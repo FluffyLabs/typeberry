@@ -1,35 +1,31 @@
 import {
   type EntropyHash,
   EpochMarker,
-  type EpochMarkerView,
   TicketsMarker,
-  type TicketsMarkerView,
   type TimeSlot,
   tryAsPerEpochBlock,
   tryAsPerValidator,
   type ValidatorKeys,
 } from "@typeberry/block";
+import { fromJson } from "@typeberry/block/json/index.js";
 import type { SignedTicket, Ticket, TicketsExtrinsic } from "@typeberry/block/tickets.js";
-import { fromJson } from "@typeberry/block-json";
 import { Bytes } from "@typeberry/bytes";
 import { Decoder, Encoder } from "@typeberry/codec";
 import { asKnownSize, FixedSizeArray, SortedSet } from "@typeberry/collections";
 import type { ChainSpec } from "@typeberry/config";
-import { BANDERSNATCH_KEY_BYTES, ED25519_KEY_BYTES, type Ed25519Key } from "@typeberry/crypto";
+import { BANDERSNATCH_KEY_BYTES, Blake2b, ED25519_KEY_BYTES, type Ed25519Key } from "@typeberry/crypto";
 import {
   BANDERSNATCH_PROOF_BYTES,
   BANDERSNATCH_RING_ROOT_BYTES,
   type BandersnatchRingRoot,
 } from "@typeberry/crypto/bandersnatch.js";
-import { Blake2b } from "@typeberry/hash";
-import { type FromJson, json } from "@typeberry/json-parser";
-import { Safrole } from "@typeberry/safrole";
-import { BandernsatchWasm } from "@typeberry/safrole/bandersnatch-wasm.js";
-import { type OkResult, SafroleErrorCode, type SafroleState } from "@typeberry/safrole/safrole.js";
 import { ENTROPY_ENTRIES, hashComparator, type ValidatorData } from "@typeberry/state";
-import { TicketsOrKeys, ticketFromJson, validatorDataFromJson } from "@typeberry/state-json";
+import { TicketsOrKeys, ticketFromJson, validatorDataFromJson } from "@typeberry/state/json/index.js";
+import { Safrole } from "@typeberry/transition/safrole/index.js";
+import { type OkResult, SafroleErrorCode, type SafroleState } from "@typeberry/transition/safrole/safrole.js";
 import { copyAndUpdateState } from "@typeberry/transition/test.utils.js";
-import { deepEqual, Result } from "@typeberry/utils";
+import { type FromJson, json, Result } from "@typeberry/utils";
+import { deepEqual } from "@typeberry/utils/test.js";
 import type { RunOptions } from "../common.js";
 
 namespace safroleFromJson {
@@ -209,12 +205,10 @@ export class SafroleTest {
   post_state!: JsonState;
 }
 
-export const bwasm = BandernsatchWasm.new();
-
 export async function runSafroleTest(testContent: SafroleTest, { chainSpec }: RunOptions) {
   const preState = JsonState.toSafroleState(testContent.pre_state, chainSpec);
   const punishSet = SortedSet.fromArrayUnique(hashComparator, testContent.pre_state.post_offenders);
-  const safrole = new Safrole(chainSpec, await Blake2b.createHasher(), preState, bwasm);
+  const safrole = new Safrole(chainSpec, await Blake2b.createHasher(), preState);
   const expectedResult = Output.toSafroleOutput(testContent.output, chainSpec);
   const { epochMarker, ticketsMarker } = extractMarkers(expectedResult, chainSpec);
 
@@ -246,8 +240,8 @@ function extractMarkers(
   expectedResult: Result<Omit<OkResult, "stateUpdate">, SafroleErrorCode>,
   chainSpec: ChainSpec,
 ): {
-  epochMarker: EpochMarkerView | null;
-  ticketsMarker: TicketsMarkerView | null;
+  epochMarker: EpochMarker | null;
+  ticketsMarker: TicketsMarker | null;
 } {
   if (expectedResult.isOk) {
     const { ok } = expectedResult;
@@ -255,7 +249,7 @@ function extractMarkers(
       ok.epochMark === null
         ? null
         : Decoder.decodeObject(
-            EpochMarker.Codec.View,
+            EpochMarker.Codec,
             Encoder.encodeObject(EpochMarker.Codec, ok.epochMark, chainSpec),
             chainSpec,
           );
@@ -263,7 +257,7 @@ function extractMarkers(
       ok.ticketsMark === null
         ? null
         : Decoder.decodeObject(
-            TicketsMarker.Codec.View,
+            TicketsMarker.Codec,
             Encoder.encodeObject(TicketsMarker.Codec, ok.ticketsMark, chainSpec),
             chainSpec,
           );

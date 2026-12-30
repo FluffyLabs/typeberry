@@ -1,9 +1,19 @@
-import type { Descriptor, SequenceView } from "@typeberry/codec";
+import type { Descriptor } from "@typeberry/codec";
 import { asKnownSize, type KnownSizeArray } from "@typeberry/collections";
 import type { ChainSpec } from "@typeberry/config";
-import type { Blake2bHash, OpaqueHash } from "@typeberry/hash";
-import { tryAsU16, tryAsU32, tryAsU64, type U16, type U32, type U64 } from "@typeberry/numbers";
-import { asOpaqueType, Compatibility, check, GpVersion, type Opaque } from "@typeberry/utils";
+import { Compatibility, GpVersion } from "@typeberry/config";
+import type { Blake2bHash, OpaqueHash } from "@typeberry/crypto";
+import {
+  asOpaqueType,
+  check,
+  type Opaque,
+  tryAsU16,
+  tryAsU32,
+  tryAsU64,
+  type U16,
+  type U32,
+  type U64,
+} from "@typeberry/utils";
 import { codecKnownSizeArray, codecWithContext } from "./codec-utils.js";
 
 /**
@@ -69,7 +79,7 @@ export function tryAsPerValidator<T>(array: T[], spec: ChainSpec): PerValidator<
  *
  * TODO [MaSi]: `PerValidator` still assumes `validatorsCount` entries.
  */
-export const codecPerValidator = <T, V>(val: Descriptor<T, V>): Descriptor<PerValidator<T>, SequenceView<T, V>> =>
+export const codecPerValidator = <T>(val: Descriptor<T>): Descriptor<PerValidator<T>> =>
   codecWithContext((context) => {
     if (Compatibility.isGreaterOrEqual(GpVersion.V0_8_0)) {
       return codecKnownSizeArray(val, {
@@ -92,7 +102,7 @@ export function tryAsPerEpochBlock<T>(array: T[], spec: ChainSpec): PerEpochBloc
   `;
   return asKnownSize(array);
 }
-export const codecPerEpochBlock = <T, V>(val: Descriptor<T, V>): Descriptor<PerEpochBlock<T>, SequenceView<T, V>> =>
+export const codecPerEpochBlock = <T>(val: Descriptor<T>): Descriptor<PerEpochBlock<T>> =>
   codecWithContext((context) => {
     return codecKnownSizeArray(val, { fixedLength: context.epochLength });
   });

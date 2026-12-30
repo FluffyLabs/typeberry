@@ -13,7 +13,6 @@ import type { PreimageHash } from "@typeberry/block/preimage.js";
 import type { AuthorizerHash } from "@typeberry/block/refine-context.js";
 import type { Ticket } from "@typeberry/block/tickets.js";
 import { Bytes, type BytesBlob } from "@typeberry/bytes";
-import { codec } from "@typeberry/codec";
 import {
   asKnownSize,
   FixedSizeArray,
@@ -24,18 +23,21 @@ import {
   SortedSet,
 } from "@typeberry/collections";
 import type { ChainSpec } from "@typeberry/config";
-import { BANDERSNATCH_KEY_BYTES, BLS_KEY_BYTES, ED25519_KEY_BYTES, type Ed25519Key } from "@typeberry/crypto";
+import {
+  BANDERSNATCH_KEY_BYTES,
+  BLS_KEY_BYTES,
+  ED25519_KEY_BYTES,
+  type Ed25519Key,
+  HASH_SIZE,
+} from "@typeberry/crypto";
 import { BANDERSNATCH_RING_ROOT_BYTES, type BandersnatchRingRoot } from "@typeberry/crypto/bandersnatch.js";
-import { HASH_SIZE } from "@typeberry/hash";
-import { MAX_VALUE_U32, tryAsU32, type U32 } from "@typeberry/numbers";
-import { asOpaqueType, assertNever, check, OK, Result, WithDebug } from "@typeberry/utils";
+import { assertNever, check, MAX_VALUE_U32, OK, Result, tryAsU32, type U32, WithDebug } from "@typeberry/utils";
 import { type AccumulationOutput, accumulationOutputComparator } from "./accumulation-output.js";
 import type { AccumulationQueue } from "./accumulation-queue.js";
 import type { AvailabilityAssignment } from "./assurances.js";
 import { AUTHORIZATION_QUEUE_SIZE, type AuthorizationPool, type AuthorizationQueue } from "./auth.js";
 import { type PerCore, tryAsPerCore } from "./common.js";
 import { DisputesRecords, hashComparator } from "./disputes.js";
-import { InMemoryStateView } from "./in-memory-state-view.js";
 import { PrivilegedServices } from "./privileged-services.js";
 import { RecentBlocks } from "./recent-blocks.js";
 import type { RecentlyAccumulated } from "./recently-accumulated.js";
@@ -59,7 +61,6 @@ import {
   type UpdateStorage,
   UpdateStorageKind,
 } from "./state-update.js";
-import type { StateView, WithStateView } from "./state-view.js";
 import { CoreStatistics, StatisticsData, ValidatorStatistics } from "./statistics.js";
 import { VALIDATOR_META_BYTES, ValidatorData } from "./validator-data.js";
 
@@ -199,7 +200,7 @@ export class InMemoryService extends WithDebug implements Service {
 /**
  * A special version of state, stored fully in-memory.
  */
-export class InMemoryState extends WithDebug implements State, WithStateView, EnumerableState {
+export class InMemoryState extends WithDebug implements State, EnumerableState {
   /** Create a new `InMemoryState` by providing all required fields. */
   static new(chainSpec: ChainSpec, state: InMemoryStateFields) {
     return new InMemoryState(chainSpec, state);
@@ -462,10 +463,7 @@ export class InMemoryState extends WithDebug implements State, WithStateView, En
     return this.services.get(id) ?? null;
   }
 
-  protected constructor(
-    private readonly chainSpec: ChainSpec,
-    s: InMemoryStateFields,
-  ) {
+  protected constructor(_chainSpec: ChainSpec, s: InMemoryStateFields) {
     super();
     this.availabilityAssignment = s.availabilityAssignment;
     this.designatedValidatorData = s.designatedValidatorData;
@@ -487,10 +485,6 @@ export class InMemoryState extends WithDebug implements State, WithStateView, En
     this.privilegedServices = s.privilegedServices;
     this.accumulationOutputLog = s.accumulationOutputLog;
     this.services = s.services;
-  }
-
-  view(): StateView {
-    return InMemoryStateView.new(this.chainSpec, this);
   }
 
   /**
@@ -619,28 +613,8 @@ export type ServiceEntries = {
   lookupHistory: { hash: PreimageHash; length: U32 }[];
 };
 
-export const serviceEntriesCodec = codec.object<ServiceEntries>({
-  storageKeys: codec.sequenceVarLen(
-    codec.blob.convert(
-      (i) => i,
-      (o) => asOpaqueType(o),
-    ),
-  ),
-  preimages: codec.sequenceVarLen(codec.bytes(HASH_SIZE).asOpaque<PreimageHash>()),
-  lookupHistory: codec.sequenceVarLen(
-    codec.object({
-      hash: codec.bytes(HASH_SIZE).asOpaque<PreimageHash>(),
-      length: codec.u32,
-    }),
-  ),
-});
-
 /** Enumeration of all services and it's internall data. */
 export type ServiceData = Map<ServiceId, ServiceEntries>;
-
-export const serviceDataCodec = codec.dictionary(codec.u32.asOpaque<ServiceId>(), serviceEntriesCodec, {
-  sortKeys: (a, b) => a - b,
-});
 
 /** All non-function properties of the `InMemoryState`. */
 export type InMemoryStateFields = Pick<InMemoryState, FieldNames<InMemoryState>>;

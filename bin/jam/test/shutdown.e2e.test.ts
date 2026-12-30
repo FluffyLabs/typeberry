@@ -3,7 +3,7 @@ import { existsSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
-import { Logger } from "@typeberry/logger";
+import { Logger } from "@typeberry/utils";
 
 const TEST_TIMEOUT = 30_000;
 const BOOT_TIMEOUT_MS = 20_000;

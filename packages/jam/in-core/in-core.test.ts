@@ -11,12 +11,41 @@ import { tryAsWorkItemsCount, WorkPackage } from "@typeberry/block/work-package.
 import { Bytes, BytesBlob } from "@typeberry/bytes";
 import { Encoder } from "@typeberry/codec";
 import { asKnownSize, FixedSizeArray, HashDictionary } from "@typeberry/collections";
-import { type ChainSpec, PvmBackend, tinyChainSpec } from "@typeberry/config";
-import { InMemoryStates } from "@typeberry/database";
-import { Blake2b, HASH_SIZE, type OpaqueHash, WithHash } from "@typeberry/hash";
-import { tryAsU16, tryAsU32, tryAsU64 } from "@typeberry/numbers";
+import { type ChainSpec, tinyChainSpec } from "@typeberry/config";
+import { Blake2b, HASH_SIZE, type OpaqueHash, WithHash } from "@typeberry/crypto";
+import type { StatesDb } from "@typeberry/database";
 import { InMemoryService, InMemoryState, PreimageItem, ServiceAccountInfo } from "@typeberry/state";
+import { StateEntries } from "@typeberry/state/merkleization/index.js";
+import { OK, Result, tryAsU16, tryAsU32, tryAsU64 } from "@typeberry/utils";
 import { InCore, RefineError } from "./in-core.js";
+
+function createInMemoryStates(spec: ChainSpec): StatesDb<InMemoryState> & {
+  insertInitialState(headerHash: HeaderHash, state: InMemoryState): Promise<void>;
+} {
+  const db = HashDictionary.new<HeaderHash, InMemoryState>();
+  return {
+    async insertInitialState(headerHash, state) {
+      db.set(headerHash, InMemoryState.copyFrom(spec, state, state.intoServicesData()));
+    },
+    async getStateRoot(state) {
+      return StateEntries.serializeInMemory(spec, blake2b, state).getRootHash(blake2b);
+    },
+    async updateAndSetState(headerHash, state, update) {
+      state.applyUpdate(update);
+      db.set(headerHash, InMemoryState.copyFrom(spec, state, state.intoServicesData()));
+      return Result.ok(OK);
+    },
+    getState(headerHash) {
+      const state = db.get(headerHash);
+      return state === undefined ? null : InMemoryState.copyFrom(spec, state, state.intoServicesData());
+    },
+    commitFinalized() {},
+    markUnused(headerHash) {
+      db.delete(headerHash);
+    },
+    async close() {},
+  };
+}
 
 // Load the authorizer PVM fixture (checks authToken === authConfiguration).
 const AUTHORIZER_PVM = BytesBlob.blobFrom(readFileSync(resolve(import.meta.dirname, "fixtures/authorizer.pvm")));
@@ -102,8 +131,8 @@ function hashWorkPackage(spec: ChainSpec, workPackage: WorkPackage): WithHash<Wo
 describe("InCore", () => {
   it("should return StateMissing error when anchor block state is not in DB", async () => {
     const spec = tinyChainSpec;
-    const states = InMemoryStates.new(spec);
-    const inCore = InCore.new(spec, states, PvmBackend.BuiltIn, blake2b);
+    const states = createInMemoryStates(spec);
+    const inCore = InCore.new(spec, states, blake2b);
 
     const anchorHash = Bytes.fill(HASH_SIZE, 1).asOpaque<HeaderHash>();
     const stateRoot = Bytes.zero(HASH_SIZE).asOpaque<StateRootHash>();
@@ -123,8 +152,8 @@ describe("InCore", () => {
 
   it("should refine work package and produce a report when state is set up", async () => {
     const spec = tinyChainSpec;
-    const states = InMemoryStates.new(spec);
-    const inCore = InCore.new(spec, states, PvmBackend.BuiltIn, blake2b);
+    const states = createInMemoryStates(spec);
+    const inCore = InCore.new(spec, states, blake2b);
 
     const authCodeHash = getAuthCodeHash();
     const anchorHash = Bytes.fill(HASH_SIZE, 1).asOpaque<HeaderHash>();

@@ -21,6 +21,7 @@ The input type is detected from file extension (`.bin`, `.hex` or `.json`).
 - `to-print` - Print the object to the console (default)
 - `to-json` - JSON format (when supported)
 - `to-hex` - JAM-codec hex-encoded string (when supported)
+- `to-bin` - Binary output written to a destination file
 - `to-repl` - Start a JavaScript REPL with the data loaded into a variable
 
 ### Input Types
@@ -31,16 +32,19 @@ The input type is detected from file extension (`.bin`, `.hex` or `.json`).
 - `work-package`
 - `work-item`
 - `spi`
-- `test-vector-pvm`
 - `state-dump`
-- `state-transition-vector`
+- `stf-genesis`
+- `stf-vector`
+- `fuzz-message`
 
 ### Processing Options
 
 Some input types support additional processing before output:
 
-- **state-dump**: `as-root-hash`, `as-entries`, `as-truncated-entries`
-- **state-transition-vector**: `as-pre-state`, `as-post-state`
+- **header**: `as-hash`
+- **state-dump**: `as-root-hash`, `as-entries`
+- **stf-genesis**: `as-state`, `as-jip4`, `as-fuzz-message`
+- **stf-vector**: `as-pre-state`, `as-post-state`, `as-block-fuzz-message`, `as-state-fuzz-message`, `as-block`
 
 ## Examples
 

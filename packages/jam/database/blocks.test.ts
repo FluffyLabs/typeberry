@@ -1,8 +1,11 @@
 import assert from "node:assert";
 import { before, describe, it } from "node:test";
-import { testBlockView } from "@typeberry/block/test-helpers.js";
+import { Header } from "@typeberry/block";
+import { testBlock } from "@typeberry/block/test-helpers.js";
 import { Bytes } from "@typeberry/bytes";
-import { Blake2b, HASH_SIZE, WithHash } from "@typeberry/hash";
+import { Encoder } from "@typeberry/codec";
+import { tinyChainSpec } from "@typeberry/config";
+import { Blake2b, HASH_SIZE, WithHash } from "@typeberry/crypto";
 import { InMemoryBlocks } from "./index.js";
 
 describe("InMemoryDatabase", () => {
@@ -37,11 +40,11 @@ describe("InMemoryDatabase", () => {
 
   it("should store and retrieve a block", () => {
     const db = InMemoryBlocks.new();
-    const block = testBlockView();
-    const headerHash = blake2b.hashBytes(block.header.view().encoded()).asOpaque();
+    const block = testBlock();
+    const headerHash = blake2b.hashBytes(Encoder.encodeObject(Header.Codec, block.header, tinyChainSpec)).asOpaque();
     db.insertBlock(WithHash.new(headerHash, block));
 
-    assert.deepStrictEqual(db.getHeader(headerHash)?.materialize(), block.header.materialize());
-    assert.deepStrictEqual(db.getExtrinsic(headerHash)?.materialize(), block.extrinsic.materialize());
+    assert.deepStrictEqual(db.getHeader(headerHash), block.header);
+    assert.deepStrictEqual(db.getExtrinsic(headerHash), block.extrinsic);
   });
 });

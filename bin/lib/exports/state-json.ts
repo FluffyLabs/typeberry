@@ -1,9 +1,6 @@
 /**
- * JSON serialization for state structures.
- *
- * This module provides utilities for converting JAM state structures to and from
- * JSON format for debugging, testing, and data interchange.
+ * JSON serialization and deserialization for JAM state dumps.
  *
  * @module state-json
  */
-export * from "@typeberry/state-json";
+export * from "@typeberry/state/json/index.js";

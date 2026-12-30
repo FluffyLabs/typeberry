@@ -1,5 +1,5 @@
 import { MAX_REPORT_DEPENDENCIES } from "@typeberry/block/gp-constants.js";
-import type { GuaranteesExtrinsicView } from "@typeberry/block/guarantees.js";
+import type { GuaranteesExtrinsic } from "@typeberry/block/guarantees.js";
 import { isWorkItemsCount, MAX_NUMBER_OF_WORK_ITEMS, MIN_NUMBER_OF_WORK_ITEMS } from "@typeberry/block/work-package.js";
 import { WorkExecResultKind } from "@typeberry/block/work-result.js";
 import { OK, Result } from "@typeberry/utils";
@@ -12,17 +12,17 @@ import { ReportsError } from "./error.js";
  */
 export const MAX_WORK_REPORT_SIZE_BYTES = 48 * 2 ** 10;
 
-export function verifyReportsBasic(input: GuaranteesExtrinsicView): Result<OK, ReportsError> {
+export function verifyReportsBasic(input: GuaranteesExtrinsic): Result<OK, ReportsError> {
   for (const guarantee of input) {
-    const reportView = guarantee.view().report.view();
+    const reportView = guarantee.report;
     /**
      * Make sure number of results is within correct range.
      */
-    if (!isWorkItemsCount(reportView.results.view().length)) {
+    if (!isWorkItemsCount(reportView.results.length)) {
       return Result.error(
         ReportsError.InvalidWorkItemsCount,
         () => `Number of work results is invalid.
-          Got: ${reportView.results.view().length},
+          Got: ${reportView.results.length},
           expected between ${MIN_NUMBER_OF_WORK_ITEMS} and ${MAX_NUMBER_OF_WORK_ITEMS}
           `,
       );
@@ -34,13 +34,13 @@ export function verifyReportsBasic(input: GuaranteesExtrinsicView): Result<OK, R
      *
      * https://graypaper.fluffylabs.dev/#/ab2cdbd/13fd0113ff01?v=0.7.2
      */
-    const noOfPrerequisites = reportView.context.view().prerequisites.view().length;
-    const noOfSegmentRootLookups = reportView.segmentRootLookup.view().length;
+    const noOfPrerequisites = reportView.context.prerequisites.length;
+    const noOfSegmentRootLookups = reportView.segmentRootLookup.length;
     if (noOfPrerequisites + noOfSegmentRootLookups > MAX_REPORT_DEPENDENCIES) {
       return Result.error(
         ReportsError.TooManyDependencies,
         () =>
-          `Report at ${reportView.coreIndex.materialize()} has too many dependencies. Got ${noOfPrerequisites} + ${noOfSegmentRootLookups}, max: ${MAX_REPORT_DEPENDENCIES}`,
+          `Report at ${reportView.coreIndex} has too many dependencies. Got ${noOfPrerequisites} + ${noOfSegmentRootLookups}, max: ${MAX_REPORT_DEPENDENCIES}`,
       );
     }
 
@@ -55,11 +55,11 @@ export function verifyReportsBasic(input: GuaranteesExtrinsicView): Result<OK, R
     // adding is safe here, since the total-encoded size of the report
     // is limited as well. Even though we just have a view, the size
     // should have been verified earlier.
-    const authOutputSize = reportView.authorizationOutput.view().length;
+    const authOutputSize = reportView.authorizationOutput.length;
     let totalOutputsSize = 0;
-    for (const item of reportView.results.view()) {
-      const workItemView = item.view();
-      const result = workItemView.result.materialize();
+    for (const item of reportView.results) {
+      const workItemView = item;
+      const result = workItemView.result;
       if (result.kind === WorkExecResultKind.ok) {
         totalOutputsSize += result.okBlob?.raw.length ?? 0;
       }
@@ -68,7 +68,7 @@ export function verifyReportsBasic(input: GuaranteesExtrinsicView): Result<OK, R
       return Result.error(
         ReportsError.WorkReportTooBig,
         () =>
-          `Work report at ${reportView.coreIndex.materialize()} too big. Got ${authOutputSize} + ${totalOutputsSize}, max: ${MAX_WORK_REPORT_SIZE_BYTES}`,
+          `Work report at ${reportView.coreIndex} too big. Got ${authOutputSize} + ${totalOutputsSize}, max: ${MAX_WORK_REPORT_SIZE_BYTES}`,
       );
     }
   }

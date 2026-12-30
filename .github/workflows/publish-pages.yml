@@ -34,10 +34,11 @@ jobs:
         run: npm run docs
       - name: Run links-check and generate notes.
         run: npm run reader-notes
-      - name: Copy configs & schemas (configs dir)
-        run: cp -r ./packages/configs/* ./web/configs/
-      - name: Copy configs & schemas (schemas dir)
-        run: cp -r ./packages/configs/* ./web/schemas/
+      - name: Copy configs & schemas
+        run: |
+          mkdir -p ./web/configs ./web/schemas
+          find ./packages/jam/config/node -maxdepth 1 -type f -name '*.json' ! -name '*.schema.json' -exec cp {} ./web/configs/ +
+          cp ./packages/jam/config/node/*.schema.json ./packages/jam/config/node/specs/*.schema.json ./web/schemas/
       - name: Setup Pages
         uses: actions/configure-pages@v6
       - name: Upload artifact

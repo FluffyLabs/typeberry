@@ -10,4 +10,3 @@ export * from "./preimages.js";
 export * from "./recent-history.js";
 export * from "./reports/index.js";
 export * from "./statistics.js";
-export * from "./test.utils.js";
