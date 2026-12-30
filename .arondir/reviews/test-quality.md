@@ -9,6 +9,15 @@ paths:
   - "**/*.test.ts"
   - "**/test/**/*.ts"
   - "benchmarks/**/*.ts"
+  - "packages/core/pvm-*/**/*.ts"
+  - "packages/jam/executor/**/*.ts"
+  - "packages/jam/in-core/**/*.ts"
+  - "packages/jam/jam-host-calls/**/*.ts"
+  - "packages/jam/transition/**/*.ts"
+  - "packages/workers/**/*.ts"
+  - "bin/jam/**/*.ts"
+  - "bin/pvm/**/*.ts"
+  - "bin/test-runner/**/*.ts"
 exclude: []
 requires_issues: false
 ---
