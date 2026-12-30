@@ -8,20 +8,16 @@ Keep review findings concise (1-3 direct sentences), cite only file paths and sy
 [rules.consistency]
 enabled = false
 
-# Include PVM, execution, and worker implementation paths so test-quality can flag
-# missing dual-backend or cross-worker test coverage even when no test file changed.
+# Include PVM, execution, and node implementation paths so test-quality can flag
+# missing coverage even when no test file changed.
 [rules.test-quality]
 paths = [
   "**/*.test.ts",
   "**/test/**/*.ts",
-  "benchmarks/**/*.ts",
-  "packages/core/pvm-*/**/*.ts",
-  "packages/jam/executor/**/*.ts",
+  "packages/jam/pvm/**/*.ts",
   "packages/jam/in-core/**/*.ts",
-  "packages/jam/jam-host-calls/**/*.ts",
   "packages/jam/transition/**/*.ts",
-  "packages/workers/**/*.ts",
+  "packages/jam/node/**/*.ts",
   "bin/jam/**/*.ts",
-  "bin/pvm/**/*.ts",
   "bin/test-runner/**/*.ts",
 ]
