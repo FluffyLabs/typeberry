@@ -1,4 +1,4 @@
-import { instantiate } from "@fluffylabs/anan-as/release-inline";
+import { instantiate } from "@fluffylabs/anan-as/release-mini-inline";
 import { check, OK, Result, tryAsU32, type U32 } from "@typeberry/utils";
 import {
   type Gas,
@@ -14,7 +14,9 @@ import {
   tryAsGas,
 } from "./interface.js";
 
-type Ananas = Awaited<ReturnType<typeof instantiate>>;
+type Ananas = Awaited<ReturnType<typeof instantiate>> & {
+  __collect?: () => void;
+};
 
 const INF_STEPS = 2 ** 32 - 1;
 const USE_BLOCK_GAS = false;
@@ -35,6 +37,7 @@ export async function acquireAnanas(): Promise<AnanasInterpreter> {
 
 /** Return an Ananas instance to the pool for reuse unless its WASM heap grew too large. */
 export function releaseAnanas(instance: AnanasInterpreter): void {
+  instance.collect();
   if (ananasPool.length < MAX_POOL_SIZE && instance.getWasmMemoryBytes() <= MAX_POOLED_MEMORY_BYTES) {
     ananasPool.push(instance);
   }
@@ -127,6 +130,8 @@ export class AnanasInterpreter implements IPvmInterpreter {
   readonly gas: AnanasGasCounter;
   // Ananas's setNextProgramCounter only updates getProgramCounter() after nSteps runs.
   private pendingPc: number | null = null;
+  // Tracks whether WASM allocations occurred since the last `__collect()` sweep.
+  private dirty = false;
 
   private constructor(private readonly instance: Ananas) {
     this.registers = new AnanasRegisters(instance);
@@ -146,18 +151,22 @@ export class AnanasInterpreter implements IPvmInterpreter {
   }
 
   resetJam(program: Uint8Array, args: Uint8Array, pc: number, gas: Gas): void {
+    this.collect();
     const programArr = lowerBytes(program);
     const argsArr = lowerBytes(args);
     this.pendingPc = null;
+    this.dirty = true;
     this.gas.initialGas = gas;
     this.instance.resetJAM(programArr, pc, gas, argsArr, true, USE_BLOCK_GAS, PAGES_TO_PREALLOCATE);
   }
 
   resetGeneric(program: Uint8Array, pc: number, gas: Gas): void {
+    this.collect();
     const programArr = lowerBytes(program);
     const emptyRegisters = Array(NO_OF_REGISTERS * REGISTER_BYTE_SIZE).fill(0);
     const pageMap = new Uint8Array();
     const chunks = new Uint8Array();
+    this.dirty = true;
     this.gas.initialGas = gas;
     this.instance.resetGenericWithMemory(
       programArr,
@@ -175,6 +184,15 @@ export class AnanasInterpreter implements IPvmInterpreter {
     } else {
       this.pendingPc = null;
     }
+  }
+
+  /** Reclaim unreferenced WASM heap objects in AssemblyScript's `minimal` runtime. */
+  collect(): void {
+    if (!this.dirty) {
+      return;
+    }
+    this.instance.__collect?.();
+    this.dirty = false;
   }
 
   runProgram(): void {
